@@ -44,7 +44,7 @@ func main() {
 	}
 
 	// 1. Cargar .env solo en desarrollo.
-	//    En producción (Dokploy/Docker), las vars se inyectan directamente.
+	//    En producción (Render), las vars se inyectan directamente.
 	if os.Getenv("ENV") != "production" {
 		if err := godotenv.Load(); err != nil {
 			log.Println("[Config] Archivo .env no encontrado — usando variables del sistema.")

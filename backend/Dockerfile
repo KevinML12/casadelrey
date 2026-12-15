@@ -58,8 +58,8 @@ USER appuser
 # Exponer el puerto del servidor (configurable via PORT env var)
 EXPOSE 8080
 
-# Healthcheck: Dokploy y Docker lo usan para saber si el contenedor está listo.
-# Verifica el endpoint /health cada 30 segundos.
+# Healthcheck de Docker: consulta /ready (servidor y base de datos) cada 30 s.
+# Render usa su propio healthCheckPath (/ready, en render.yaml).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD wget -qO- http://localhost:${PORT:-8080}/ready || exit 1
 
