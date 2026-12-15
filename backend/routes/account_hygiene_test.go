@@ -143,3 +143,42 @@ func TestVerificationTokenIsHashedAtRest(t *testing.T) {
 	assertStatus(t, f.req(t, "POST", "/api/v1/auth/login", "", login), 200)
 	require.False(t, strings.Contains(token, " "))
 }
+
+func TestEmailChangeRequiresConfirmationFromNewAddress(t *testing.T) {
+	f := newSecurityFixture(t)
+	// Una solicitud de voluntariado de otra persona, enlazada por correo.
+	victim := models.Volunteer{Name: "Otra persona", Email: "victima@example.invalid", Phone: "PRIVATE_PHONE", Status: "pendiente"}
+	require.NoError(t, f.db.Create(&victim).Error)
+
+	// Un miembro escribe el correo de la victima en su perfil.
+	res := f.req(t, "PUT", "/api/v1/profile", "member", map[string]string{"name": "Fixture member", "email": "VICTIMA@example.invalid"})
+	assertStatus(t, res, 200)
+	require.Contains(t, res.Body.String(), "pending_email")
+
+	// El correo de la cuenta no cambio y no puede ver los datos ajenos.
+	var u models.User
+	require.NoError(t, f.db.First(&u, f.users["member"].ID).Error)
+	require.Equal(t, "member@example.invalid", u.Email)
+	me := f.req(t, "GET", "/api/v1/volunteer/me", "member", nil)
+	require.NotContains(t, me.Body.String(), "PRIVATE_PHONE")
+
+	// Solo quien abre el enlace enviado al correo nuevo aplica el cambio.
+	token := tokenFrom(t, outboxHTML(t, f, "email_change"), `verify-email\?token=([^"'<\s&]+)`)
+	token, err := url.QueryUnescape(token)
+	require.NoError(t, err)
+	require.NotNil(t, u.PendingEmailToken)
+	require.Equal(t, auth.HashToken(token), *u.PendingEmailToken)
+	assertStatus(t, f.req(t, "GET", "/api/v1/auth/verify-email?token="+url.QueryEscape(token), "", nil), 200)
+	require.NoError(t, f.db.First(&u, u.ID).Error)
+	require.Equal(t, "victima@example.invalid", u.Email)
+	require.Nil(t, u.PendingEmail)
+	// Las sesiones anteriores quedan cerradas (el JWT llevaba el correo viejo).
+	assertStatus(t, f.req(t, "GET", "/api/v1/profile/goals", "member", nil), 401)
+	assertStatus(t, f.req(t, "GET", "/api/v1/auth/verify-email?token="+url.QueryEscape(token), "", nil), 400)
+}
+
+func TestEmailChangeToTakenAddressIsRejected(t *testing.T) {
+	f := newSecurityFixture(t)
+	res := f.req(t, "PUT", "/api/v1/profile", "member", map[string]string{"email": "Admin@Example.Invalid"})
+	assertStatus(t, res, 409)
+}

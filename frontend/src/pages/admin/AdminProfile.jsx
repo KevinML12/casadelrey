@@ -25,7 +25,9 @@ function EditProfileForm({ user, onClose, onSaved }) {
     try {
       const r = await apiClient.put('/profile', { name: name.trim(), email: email.trim() });
       if (r.data?.token) login(r.data.token);
-      toast.success('Perfil actualizado');
+      // Un correo nuevo no se aplica hasta abrir el enlace enviado a esa direccion.
+      if (r.data?.pending_email) toast.success(r.data.message || `Te enviamos un enlace a ${r.data.pending_email} para confirmar el cambio.`, { duration: 8000 });
+      else toast.success('Perfil actualizado');
       onSaved?.();
       onClose();
     } catch (err) {

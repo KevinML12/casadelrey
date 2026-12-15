@@ -376,6 +376,10 @@ func (h *Handler) VerifyEmail(c echo.Context) error {
 
 	var user User
 	if result := h.DB.Where(TokenMatch("verification_token"), HashToken(token), token).First(&user); result.Error != nil || user.VerificationToken == nil {
+		// El mismo enlace /verify-email confirma tambien un cambio de correo.
+		if h.DB.Where("pending_email_token = ?", HashToken(token)).First(&user).Error == nil {
+			return h.confirmEmailChange(c, user)
+		}
 		return c.JSON(http.StatusBadRequest, map[string]string{
 			"error": "Token inválido o expirado.",
 		})
@@ -405,3 +409,31 @@ func (h *Handler) VerifyEmail(c echo.Context) error {
 }
 
 func ptr(value string) *string { return &value }
+
+// confirmEmailChange aplica el correo pendiente cuando su dueno abre el enlace.
+// Cierra las sesiones abiertas: el JWT lleva el correo en sus claims.
+func (h *Handler) confirmEmailChange(c echo.Context, user User) error {
+	invalid := func() error {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Token inválido o expirado."})
+	}
+	if user.PendingEmail == nil || user.PendingEmailToken == nil || user.PendingEmailTokenExpiry == nil || time.Now().After(*user.PendingEmailTokenExpiry) {
+		return invalid()
+	}
+	newEmail := NormalizeEmail(*user.PendingEmail)
+	var taken User
+	if h.DB.Where("LOWER(email) = ? AND id <> ?", newEmail, user.ID).First(&taken).Error == nil {
+		return c.JSON(http.StatusConflict, map[string]string{"error": "Ese correo ya está en uso por otra cuenta."})
+	}
+	result := h.DB.Model(&User{}).Where("id = ? AND pending_email_token = ?", user.ID, *user.PendingEmailToken).Updates(map[string]interface{}{
+		"email": newEmail, "email_verified": true,
+		"pending_email": nil, "pending_email_token": nil, "pending_email_token_expiry": nil,
+		"refresh_token": nil, "refresh_token_expiry": nil, "session_version": gorm.Expr("session_version + 1"),
+	})
+	if result.Error != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "No se pudo confirmar el correo."})
+	}
+	if result.RowsAffected != 1 {
+		return invalid()
+	}
+	return c.JSON(http.StatusOK, map[string]string{"message": "Correo actualizado. Inicia sesión con tu nuevo correo."})
+}
