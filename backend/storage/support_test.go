@@ -37,7 +37,7 @@ func TestSupportFilesArePrivateAndSeparatedFromReceipts(t *testing.T) {
 	outside := filepath.Join(filepath.Dir(dir), "outside.txt")
 	require.NoError(t, os.WriteFile(outside, []byte("outside"), 0600))
 	name := "11234567-89ab-4cde-8012-3456789abcde.png"
-	require.NoError(t, os.Symlink(outside, filepath.Join(dir+"-private", "soporte", name)))
+	symlinkOrSkip(t, outside, filepath.Join(dir+"-private", "soporte", name))
 	_, _, err = store.OpenSupport(context.Background(), SupportReference(name))
 	require.Error(t, err)
 }
