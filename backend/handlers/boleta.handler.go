@@ -69,7 +69,7 @@ func (h *BoletaHandler) CreateBoleta(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "No se pudo guardar la boleta."})
 	}
 
-	log.Printf("[Boleta] Registrada: %s — %s", b.GuestName, b.Category)
+	log.Printf("[Boleta] Registrada #%d — %s", b.ID, b.Category)
 
 	userName, _ := c.Get("user_name").(string)
 	LogActivity(h.DB, leaderID, userName, "create", "boleta", b.ID, b.GuestName+" ("+b.Category+")", c.RealIP())

@@ -86,7 +86,7 @@ func (h *VolunteerHandler) Register(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "No se pudo registrar. Intenta de nuevo."})
 	}
 
-	log.Printf("[Volunteer] Inscripción: %s (%s) → %s", v.Name, v.Email, v.Department)
+	log.Printf("[Volunteer] Inscripción #%d → %s", v.ID, v.Department)
 	return c.JSON(http.StatusCreated, map[string]interface{}{
 		"message": "¡Gracias por tu interés! El equipo se comunicará contigo pronto.",
 		"id":      v.ID,
