@@ -3,6 +3,7 @@ package handlers
 import (
 	"log"
 	"net/http"
+	"strings"
 	"time"
 
 	"casadelrey/backend/models"
@@ -50,7 +51,20 @@ func (h *CellReportHandler) CreateCellReport(c echo.Context) error {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Nombre de célula y fecha son obligatorios."})
 	}
 
+	if req.TotalAttendees < 0 || req.Converts < 0 || req.Reconciled < 0 || req.Offering < 0 ||
+		req.TotalAttendees > 100000 || req.Converts > 100000 || req.Reconciled > 100000 || req.Offering > 10000000 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Revisa las cifras: no pueden ser negativas ni desproporcionadas."})
+	}
+
 	userID, _ := c.Get("user_id").(uint)
+	// Un lider solo reporta su propia celula: los datos de la celula salen de
+	// la base, no del formulario. Antes podia enviar cell_code/cell_name de
+	// otra celula y alterar sus estadisticas.
+	if role, _ := c.Get("user_role").(string); role == "leader" {
+		if status, msg := h.scopeLeaderCell(userID, &req.CellID, &req.CellCode, &req.CellName, &req.CellType); status != 0 {
+			return c.JSON(status, map[string]string{"error": msg})
+		}
+	}
 	leaderName := req.LeaderName
 	if role, _ := c.Get("user_role").(string); role == "leader" {
 		if name, ok := c.Get("user_name").(string); ok && name != "" {
@@ -198,4 +212,37 @@ func (h *CellReportHandler) GetCellStats(c echo.Context) error {
 		"total_offering":   totalOffering,
 		"by_cell":          byCell,
 	})
+}
+
+// scopeLeaderCell fija la celula de un reporte enviado por un lider:
+//   - si tiene una celula asignada (cells.leader_id), se usan sus datos;
+//   - si solo tiene el codigo heredado en users.cell_code, el codigo y el
+//     tipo salen de ahi y el formulario no puede cambiarlos;
+//   - si no tiene ninguna, no puede reportar a nombre de una celula ajena.
+func (h *CellReportHandler) scopeLeaderCell(userID uint, cellID **uint, code, name, cellType *string) (int, string) {
+	var cell models.Cell
+	if err := h.DB.Where("leader_id = ?", userID).First(&cell).Error; err == nil {
+		id := cell.ID
+		*cellID, *code, *name, *cellType = &id, cell.Code, cell.Name, cell.Type
+		return 0, ""
+	}
+	var user models.User
+	if err := h.DB.Select("id", "cell_code", "cell_type", "cell_id").First(&user, userID).Error; err == nil && user.CellCode != "" {
+		if *code != "" && !strings.EqualFold(*code, user.CellCode) {
+			return http.StatusForbidden, "Solo puedes reportar tu propia célula."
+		}
+		*cellID, *code, *cellType = user.CellID, user.CellCode, user.CellType
+		return 0, ""
+	}
+	*cellID = nil
+	if *code != "" {
+		var other int64
+		h.DB.Model(&models.Cell{}).Where("LOWER(code) = LOWER(?) AND leader_id <> ?", *code, userID).Count(&other)
+		var otherLeader int64
+		h.DB.Model(&models.User{}).Where("LOWER(cell_code) = LOWER(?) AND id <> ? AND role = ?", *code, userID, "leader").Count(&otherLeader)
+		if other > 0 || otherLeader > 0 {
+			return http.StatusForbidden, "Solo puedes reportar tu propia célula."
+		}
+	}
+	return 0, ""
 }
