@@ -85,6 +85,15 @@ func main() {
 
 	// Recover: captura panics inesperados y responde 500 en lugar de crashear.
 	e.Use(middleware.Recover())
+	// nosniff, X-Frame-Options y HSTS (Echo solo envia HSTS cuando la
+	// peticion llego por HTTPS, incluido X-Forwarded-Proto de Render).
+	e.Use(middleware.SecureWithConfig(middleware.SecureConfig{
+		XSSProtection:      "0",
+		ContentTypeNosniff: "nosniff",
+		XFrameOptions:      "DENY",
+		HSTSMaxAge:         31536000,
+		ReferrerPolicy:     "strict-origin-when-cross-origin",
+	}))
 
 	// Sentry Middleware (atrapa panics y traces)
 	if os.Getenv("SENTRY_DSN") != "" {
