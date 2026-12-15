@@ -45,12 +45,16 @@ func (h *ProfileHandler) UpdateProfile(c echo.Context) error {
 		}
 		user.Name = *req.Name
 	}
+	if req.Email != nil {
+		normalized := auth.NormalizeEmail(*req.Email)
+		req.Email = &normalized
+	}
 	if req.Email != nil && *req.Email != user.Email {
 		if *req.Email == "" {
 			return c.JSON(http.StatusBadRequest, map[string]string{"error": "El correo no puede quedar vacío."})
 		}
 		var existing models.User
-		if err := h.DB.Where("email = ? AND id <> ?", *req.Email, uid).First(&existing).Error; err == nil {
+		if err := h.DB.Where("LOWER(email) = ? AND id <> ?", *req.Email, uid).First(&existing).Error; err == nil {
 			return c.JSON(http.StatusConflict, map[string]string{"error": "Ese correo ya está en uso."})
 		}
 		user.Email = *req.Email

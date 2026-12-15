@@ -166,7 +166,7 @@ func (h *VolunteerHandler) GetMyInfo(c echo.Context) error {
 	}
 
 	var v models.Volunteer
-	if err := h.DB.Where("email = ?", user.Email).First(&v).Error; err != nil {
+	if err := h.DB.Where("LOWER(email) = ?", auth.NormalizeEmail(user.Email)).First(&v).Error; err != nil {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "Sin registro de voluntario aún."})
 	}
 
@@ -210,8 +210,9 @@ func (h *VolunteerHandler) CreateUserFromVolunteer(c echo.Context) error {
 		}
 	}
 
+	accountEmail := auth.NormalizeEmail(v.Email)
 	var existing models.User
-	if h.DB.Where("email = ?", v.Email).First(&existing).Error == nil {
+	if h.DB.Where("LOWER(email) = ?", accountEmail).First(&existing).Error == nil {
 		return c.JSON(http.StatusConflict, map[string]string{"error": "Ya existe un usuario con ese correo."})
 	}
 
@@ -225,7 +226,7 @@ func (h *VolunteerHandler) CreateUserFromVolunteer(c echo.Context) error {
 
 	user := models.User{
 		Name:                    v.Name,
-		Email:                   v.Email,
+		Email:                   accountEmail,
 		Password:                hashedPassword,
 		Role:                    "volunteer",
 		VerificationToken:       &verificationToken,

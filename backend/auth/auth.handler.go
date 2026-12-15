@@ -47,6 +47,7 @@ func (h *Handler) Register(c echo.Context) error {
 		})
 	}
 
+	req.Email = NormalizeEmail(req.Email)
 	// Validación básica de campos requeridos
 	if req.Name == "" || req.Email == "" || !ValidNewPassword(req.Password) {
 		return c.JSON(http.StatusBadRequest, map[string]string{
@@ -56,7 +57,7 @@ func (h *Handler) Register(c echo.Context) error {
 
 	// Verificar unicidad del email antes de crear el usuario
 	var existing User
-	if result := h.DB.Where("email = ?", req.Email).First(&existing); result.Error == nil {
+	if result := h.DB.Where("LOWER(email) = ?", req.Email).First(&existing); result.Error == nil {
 		return c.JSON(http.StatusConflict, map[string]string{
 			"error": "Este email ya está registrado.",
 		})
@@ -125,7 +126,7 @@ func (h *Handler) Login(c echo.Context) error {
 	}
 
 	var user User
-	if result := h.DB.Where("email = ?", req.Email).First(&user); result.Error != nil {
+	if result := h.DB.Where("LOWER(email) = ?", NormalizeEmail(req.Email)).First(&user); result.Error != nil {
 		// Respuesta genérica: no revelar si el email existe o no
 		return c.JSON(http.StatusUnauthorized, map[string]string{
 			"error": "Credenciales inválidas.",
@@ -280,7 +281,7 @@ func (h *Handler) ForgotPassword(c echo.Context) error {
 	}
 
 	var user User
-	if result := h.DB.Where("email = ?", req.Email).First(&user); result.Error != nil {
+	if result := h.DB.Where("LOWER(email) = ?", NormalizeEmail(req.Email)).First(&user); result.Error != nil {
 		return c.JSON(http.StatusOK, genericResponse)
 	}
 

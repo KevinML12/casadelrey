@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -13,6 +14,12 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
+
+// NormalizeEmail deja el correo en la forma canonica con que se guarda y se
+// busca: sin espacios alrededor y en minusculas. Las busquedas usan
+// LOWER(email) = ? para encontrar tambien cuentas antiguas guardadas con
+// mayusculas.
+func NormalizeEmail(value string) string { return strings.ToLower(strings.TrimSpace(value)) }
 
 // Bcrypt supports at most 72 bytes. Existing passwords remain valid at login.
 func ValidNewPassword(value string) bool {

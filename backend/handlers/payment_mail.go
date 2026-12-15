@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"casadelrey/backend/auth"
 	"casadelrey/backend/email"
 	"casadelrey/backend/models"
 	"fmt"
@@ -8,14 +9,13 @@ import (
 	"gorm.io/gorm"
 	"math"
 	"net/http"
-	"strings"
 	"time"
 )
 
 func validMoney(amount float64) bool {
 	return !math.IsNaN(amount) && !math.IsInf(amount, 0) && amount > 0 && amount <= 10000000 && math.Abs(amount*100-math.Round(amount*100)) < 0.00001
 }
-func normalizeEmail(value string) string { return strings.ToLower(strings.TrimSpace(value)) }
+func normalizeEmail(value string) string { return auth.NormalizeEmail(value) }
 
 // An opaque file capability can only back one receipt, even across different
 // events/donations and soft deletions. PostgreSQL serializes on the reference.
