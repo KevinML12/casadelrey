@@ -131,7 +131,9 @@ func main() {
 	// deploy. Rate-limit propio: es público (lector del blog) pero manda
 	// texto largo a un proveedor de pago; sin él se puede abusar la cuota.
 	tts := handlers.NewTTSHandler()
-	e.POST("/api/v1/tts", tts.Synthesize, appmw.TTSRateLimit())
+	// Fuera del grupo /api/v1, asi que necesita su propio limite de cuerpo
+	// (el texto se recorta a 12,000 caracteres despues de leerlo).
+	e.POST("/api/v1/tts", tts.Synthesize, middleware.BodyLimit("64K"), appmw.TTSRateLimit())
 	e.GET("/api/v1/tts/health", tts.Health)
 
 	// 7. Iniciar el servidor en el puerto configurado.
