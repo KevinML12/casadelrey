@@ -274,8 +274,16 @@ func (h *PetitionHandler) sendDigest(startOfWeek, endOfWeek time.Time) (recipien
 // POST /api/v1/admin/petitions/weekly/send  [Requiere auth + rol admin o leader]
 // Dispara el envío del correo semanal de inmediato (sin esperar al lunes) --
 // además del disparo automático programado en main.go.
+//
+// Con ?semana=anterior envia la semana anterior completa, igual que el envio
+// automatico de los lunes. Sirve para reponer ese envio si el servidor
+// estaba dormido a las 7:00.
 func (h *PetitionHandler) SendWeeklyDigestNow(c echo.Context) error {
-	recipients, count, err := h.SendWeeklyDigest()
+	send := h.SendWeeklyDigest
+	if c.QueryParam("semana") == "anterior" {
+		send = func() (int, int, error) { return h.SendScheduledDigest(time.Now()) }
+	}
+	recipients, count, err := send()
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{
 			"error": "Error al enviar el correo semanal.",

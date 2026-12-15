@@ -121,10 +121,11 @@ export default function AdminPetitions() {
   // El envío automático corre solo cada lunes (ver scheduleWeeklyPetitionsDigest
   // en routes.go); este botón dispara la misma lógica de inmediato, útil para
   // reenviar o para probar que el correo está configurado.
-  const handleSendWeeklyEmail = async () => {
+  // previous=true repone el envio automatico de los lunes (semana anterior).
+  const handleSendWeeklyEmail = async (previous = false) => {
     setMailLoading(true);
     try {
-      const r = await apiClient.post('/admin/petitions/weekly/send');
+      const r = await apiClient.post('/admin/petitions/weekly/send', null, previous ? { params: { semana: 'anterior' } } : undefined);
       const { recipients, count } = r.data || {};
       toast.success(`Correo enviado a ${recipients ?? 0} intercesor${recipients === 1 ? '' : 'es'} (${count ?? 0} petición${count === 1 ? '' : 'es'})`);
     } catch (err) {
@@ -152,8 +153,11 @@ export default function AdminPetitions() {
           <Button variant="outlined" onClick={handleWeeklyPdf} disabled={pdfLoading}>
             {pdfLoading ? 'Cargando…' : 'PDF semanal'}
           </Button>
-          <Button variant="outlined" onClick={handleSendWeeklyEmail} disabled={mailLoading}>
+          <Button variant="outlined" onClick={() => handleSendWeeklyEmail(false)} disabled={mailLoading}>
             {mailLoading ? 'Enviando…' : 'Enviar por correo'}
+          </Button>
+          <Button variant="outlined" onClick={() => handleSendWeeklyEmail(true)} disabled={mailLoading}>
+            Enviar semana anterior
           </Button>
         </div>
       </div>

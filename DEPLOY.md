@@ -137,13 +137,13 @@ Conviene tener al menos dos administradores, para que perder un acceso no deje e
 
 El backend envia los lunes a las 7:00 (America/Guatemala) un correo a administradores y lideres con las peticiones de la semana anterior completa. Lo programa una goroutine dentro del proceso.
 
-**Problema:** en el plan gratuito, Render duerme el servicio tras ~15 minutos sin trafico. Si esta dormido a las 7:00, la goroutine no existe y el correo no sale. El boton "Enviar por correo" de Peticiones siempre funciona como respaldo manual.
+**Problema:** en el plan gratuito, Render duerme el servicio tras ~15 minutos sin trafico. Si esta dormido a las 7:00, la goroutine no existe y el correo no sale. El boton "Enviar semana anterior" de Peticiones envia lo mismo que el envio automatico y siempre funciona como respaldo manual.
 
 Alternativas, de menor a mayor esfuerzo:
 
 | Opcion | Costo | Cambios de codigo | Fiabilidad |
 | --- | --- | --- | --- |
-| A. Envio manual cada lunes desde Peticiones | 0 | Ninguno | Depende de una persona |
+| A. Envio manual cada lunes desde Peticiones ("Enviar semana anterior") | 0 | Ninguno | Depende de una persona |
 | B. Mantener despierto el servicio el lunes temprano con un cron externo (p. ej. cron-job.org) que pida `/health` cada 10 minutos de 6:30 a 7:10 | 0 | Ninguno | Buena: al despertar, el proceso programa el envio de las 7:00 |
 | C. Endpoint protegido con un secreto (`CRON_SECRET`) que dispare el envio, llamado por cron-job.org o por un `schedule` de GitHub Actions | 0 | Pequeno (endpoint + prueba) | Muy buena; necesita una marca para no enviar dos veces |
 | D. Plan de pago de Render (instancia que no duerme) | Mensual; ver precio vigente en Render | Ninguno | La mejor; tambien quita la espera de ~1 min en la primera visita |
