@@ -397,7 +397,8 @@ func Register(e *echo.Echo, db *gorm.DB, cfg *config.Config, store storage.Store
 	// PDF semanal de peticiones (admin Y líder lo usan para distribuir a intercessores)
 	adminOrLeader.GET("/petitions/weekly", petitionHandler.GetWeeklyPetitions)
 	// Envío manual del correo semanal (además del disparo automático de main.go)
-	adminOrLeader.POST("/petitions/weekly/send", petitionHandler.SendWeeklyDigestNow)
+	// Limitado: cada disparo escribe a todos los admins y lideres.
+	adminOrLeader.POST("/petitions/weekly/send", petitionHandler.SendWeeklyDigestNow, middleware.SubmissionRateLimit())
 
 	// Usuarios
 	adminOrLeader.POST("/users", adminHandler.CreateUser)

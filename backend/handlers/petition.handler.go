@@ -191,6 +191,16 @@ func (h *PetitionHandler) GetWeeklyPetitions(c echo.Context) error {
 		})
 	}
 
+	// Los lideres imprimen la lista para orar; el contacto de quien pidio
+	// oracion (correo y telefono) solo lo ve un administrador, igual que en
+	// el correo semanal, que tampoco lo incluye.
+	if role, _ := c.Get("user_role").(string); role != "admin" {
+		for i := range petitions {
+			petitions[i].Email = ""
+			petitions[i].Phone = ""
+		}
+	}
+
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"petitions":  petitions,
 		"week_start": startOfWeek.Format("2006-01-02"),
