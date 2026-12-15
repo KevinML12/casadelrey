@@ -35,4 +35,10 @@ export default defineConfig([
       'react/jsx-uses-vars': 'error',
     },
   },
+  {
+    // Punto de entrada: monta la app y no exporta nada. Fast Refresh nunca
+    // lo recarga como modulo de componentes, asi que la regla no aplica.
+    files: ['src/main.jsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

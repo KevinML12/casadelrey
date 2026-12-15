@@ -6,7 +6,7 @@ import Input, { Select, Textarea } from '../../components/ui/Input';
 import ModalWrapper from '../../components/ui/ModalWrapper';
 import AdminResourceState from '../../components/ui/AdminResourceState';
 import CellAdminNav from '../../components/ui/CellAdminNav';
-import { CELL_TYPES } from '../../components/ui/CellCodePicker';
+import { CELL_TYPES } from '../../lib/cellCodes';
 
 const EMPTY = { code: '', name: '', type: '', description: '', leader_id: '', zone: '', day: '', time: '', what_to_expect: '', address: '', map_url: '' };
 

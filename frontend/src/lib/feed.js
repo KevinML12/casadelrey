@@ -7,7 +7,7 @@
 // ============================================================
 import { useState, useEffect } from 'react';
 import apiClient from './apiClient';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 
 // BUG REAL reportado por el usuario: bank_account se veía desactualizado
 // en /donate justo después de guardarlo en Admin > Configuración, aunque

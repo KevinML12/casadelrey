@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import StatCard from '../../components/ui/StatCard';
 
 const Spinner = () => (
@@ -22,7 +22,7 @@ export default function LeaderDashboard() {
       .then(r => setKpis(r.data))
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  }, [isAdmin]);
 
   if (loading) return <Spinner />;
 

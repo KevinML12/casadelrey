@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
-import { SiteConfigProvider } from './context/SiteConfigContext';
 import useDarkMode from './hooks/useDarkMode';
 import { router } from './router';
 import './index.css';
@@ -75,14 +74,12 @@ function AppRoot() {
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <SiteConfigProvider>
-        <AuthProvider>
-          {/* reducedMotion="user": framer desactiva transforms si el SO lo pide */}
-          <MotionConfig reducedMotion="user">
-            <AppRoot />
-          </MotionConfig>
-        </AuthProvider>
-      </SiteConfigProvider>
+      <AuthProvider>
+        {/* reducedMotion="user": framer desactiva transforms si el SO lo pide */}
+        <MotionConfig reducedMotion="user">
+          <AppRoot />
+        </MotionConfig>
+      </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

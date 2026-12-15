@@ -6,7 +6,7 @@
 //  rompiendo la consistencia con el resto (Dashboard, Eventos, etc).
 // ============================================================
 import { useEffect, useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/apiClient';
 import Button from '../../components/ui/Button';

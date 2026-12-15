@@ -6,7 +6,7 @@
 // ============================================================
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/apiClient';
 import Reveal from '../../components/ui/Reveal';

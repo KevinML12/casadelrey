@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import CellReportForm from './CellReportForm';
 import Button from '../ui/Button';
 import Chip, { FilterChip } from '../ui/Chip';
@@ -46,7 +46,7 @@ export default function CellReportsPage() {
   const [expanded,  setExpanded]  = useState(null);
   const [approving, setApproving] = useState(null);
 
-  const refresh = () => {
+  const refresh = useCallback(() => {
     setLoading(true);
     const params = filter ? `?status=${filter}` : '';
     Promise.all([
@@ -56,9 +56,9 @@ export default function CellReportsPage() {
       .then(([reps, st]) => { setReports(reps); setStats(st); })
       .catch(console.error)
       .finally(() => setLoading(false));
-  };
+  }, [filter]);
 
-  useEffect(() => { refresh(); }, [filter]);
+  useEffect(() => { refresh(); }, [refresh]);
 
   const approve = async (id, status) => {
     setApproving(id + status);

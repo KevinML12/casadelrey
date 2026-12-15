@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 import { useApi } from "../../lib/feed";
 import { saludo } from "../../lib/greeting";
 import { DUR, EASE_OUT } from "../../lib/motion";

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import Input, { Textarea } from '../ui/Input';
 import Button from '../ui/Button';
 import { compressImageIfNeeded } from '../../lib/compressImage';

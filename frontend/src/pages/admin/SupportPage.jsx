@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import { useApi, useApiResource } from '../../lib/feed';
 import apiClient from '../../lib/apiClient';
 import { submissionKey, clearSubmissionKey } from '../../lib/submissionKey';

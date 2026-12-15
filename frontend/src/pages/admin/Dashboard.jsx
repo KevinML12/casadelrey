@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import apiClient from '../../lib/apiClient';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import { saludo } from '../../lib/greeting';
 import Button from '../../components/ui/Button';
 import AdminResourceState from '../../components/ui/AdminResourceState';
