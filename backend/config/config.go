@@ -69,6 +69,11 @@ func Load() *Config {
 	if cfg.JWTSecret == "" {
 		log.Fatal("FATAL: JWT_SECRET no está configurada. Es requerida.")
 	}
+	// No se detiene el arranque para no tumbar un despliegue existente, pero
+	// un secreto corto permite adivinar la firma de los tokens.
+	if len(cfg.JWTSecret) < 32 {
+		log.Println("ADVERTENCIA: JWT_SECRET tiene menos de 32 caracteres. Genera uno con: openssl rand -hex 32")
+	}
 
 	// Asignar singleton global para retrocompatibilidad con otros paquetes.
 	AppConfig = cfg

@@ -104,14 +104,7 @@ func main() {
 
 	// CORS: permite peticiones desde el frontend (local y producción).
 	//       AllowOrigins acepta la URL del frontend configurada en CLIENT_URL.
-	allowedOrigins := []string{
-		"http://localhost:5173",     // Vite dev server
-		"http://localhost:3000",     // Alternativa local
-		"https://casadelreyhue.org", // Producción
-	}
-	if cfg.ClientURL != "" {
-		allowedOrigins = append(allowedOrigins, cfg.ClientURL)
-	}
+	allowedOrigins := corsOrigins(os.Getenv("ENV"), cfg.ClientURL)
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: allowedOrigins,
 		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
@@ -148,4 +141,17 @@ func main() {
 	if err := e.Start(fmt.Sprintf(":%s", port)); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
+}
+
+// corsOrigins devuelve los origenes permitidos. Los de localhost solo se
+// aceptan fuera de produccion.
+func corsOrigins(env, clientURL string) []string {
+	origins := []string{"https://casadelreyhue.org"}
+	if env != "production" {
+		origins = append(origins, "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000")
+	}
+	if clientURL != "" {
+		origins = append(origins, clientURL)
+	}
+	return origins
 }
