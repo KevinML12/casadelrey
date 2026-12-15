@@ -5,24 +5,48 @@ import ProtectedRoute from './components/layout/ProtectedRoute';
 import AdminLayout from './components/layout/AdminLayout';
 import PageFallback from './components/ui/PageFallback';
 
-// Páginas públicas (eager — sin dependencias pesadas)
+// Páginas públicas inmediatas: Inicio (entrada habitual) y Login. El resto
+// se descarga al visitarla para que el primer render cargue menos JS.
 import Home             from './pages/public/Home';
 import Login            from './pages/public/Login';
-import Register         from './pages/public/Register';
-import ForgotPassword   from './pages/public/ForgotPassword';
-import ResetPassword    from './pages/public/ResetPassword';
-import VerifyEmail      from './pages/public/VerifyEmail';
-import BlogPage         from './pages/public/BlogPage';
-import EventsPage       from './pages/public/EventsPage';
-import PrayerPage       from './pages/public/PrayerPage';
-import VolunteeringPage from './pages/public/VolunteeringPage';
-import AboutPage        from './pages/public/AboutPage';
-import GalleryPage      from './pages/public/GalleryPage';
-import CelulasPage      from './pages/public/CelulasPage';
-import ConnectPage      from './pages/public/ConnectPage';
 import NotFound         from './pages/NotFound';
 
-// Lazy — evita inflar el bundle principal con páginas de uso infrecuente
+// Lazy — se descargan al visitarlas (y se precargan en segundo plano)
+const publicPages = {
+  Register: () => import('./pages/public/Register'),
+  ForgotPassword: () => import('./pages/public/ForgotPassword'),
+  ResetPassword: () => import('./pages/public/ResetPassword'),
+  VerifyEmail: () => import('./pages/public/VerifyEmail'),
+  BlogPage: () => import('./pages/public/BlogPage'),
+  EventsPage: () => import('./pages/public/EventsPage'),
+  PrayerPage: () => import('./pages/public/PrayerPage'),
+  VolunteeringPage: () => import('./pages/public/VolunteeringPage'),
+  AboutPage: () => import('./pages/public/AboutPage'),
+  GalleryPage: () => import('./pages/public/GalleryPage'),
+  CelulasPage: () => import('./pages/public/CelulasPage'),
+  ConnectPage: () => import('./pages/public/ConnectPage'),
+};
+const Register = lazy(publicPages.Register);
+const ForgotPassword = lazy(publicPages.ForgotPassword);
+const ResetPassword = lazy(publicPages.ResetPassword);
+const VerifyEmail = lazy(publicPages.VerifyEmail);
+const BlogPage = lazy(publicPages.BlogPage);
+const EventsPage = lazy(publicPages.EventsPage);
+const PrayerPage = lazy(publicPages.PrayerPage);
+const VolunteeringPage = lazy(publicPages.VolunteeringPage);
+const AboutPage = lazy(publicPages.AboutPage);
+const GalleryPage = lazy(publicPages.GalleryPage);
+const CelulasPage = lazy(publicPages.CelulasPage);
+const ConnectPage = lazy(publicPages.ConnectPage);
+
+// Precarga en segundo plano: el primer render solo baja Inicio/Login, y en
+// cuanto el navegador queda libre se descargan las demas paginas publicas,
+// asi la navegacion siguiente no muestra la pantalla de carga.
+if (typeof window !== 'undefined') {
+  const prefetch = () => Object.values(publicPages).forEach(load => load().catch(() => {}));
+  if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch, { timeout: 4000 });
+  else window.setTimeout(prefetch, 2000);
+}
 const DonatePage     = lazy(() => import('./pages/public/DonatePage'));
 const PaymentSuccess = lazy(() => import('./pages/public/PaymentSuccess'));
 
@@ -168,29 +192,29 @@ export const router = createBrowserRouter([
     element: <App />,
     children: [
       { index: true,                   element: <Home /> },
-      { path: 'about',                 element: <AboutPage /> },
-      { path: 'blog',                  element: <BlogPage /> },
-      { path: 'blog/:slug',            element: <BlogPage /> },
-      { path: 'events',                element: <EventsPage /> },
-      { path: 'gallery',               element: <GalleryPage /> },
-      { path: 'celulas',               element: <CelulasPage /> },
-      { path: 'conectate',             element: <ConnectPage /> },
+      { path: 'about',                 element: <Suspense fallback={<PageFallback />}><AboutPage /></Suspense> },
+      { path: 'blog',                  element: <Suspense fallback={<PageFallback />}><BlogPage /></Suspense> },
+      { path: 'blog/:slug',            element: <Suspense fallback={<PageFallback />}><BlogPage /></Suspense> },
+      { path: 'events',                element: <Suspense fallback={<PageFallback />}><EventsPage /></Suspense> },
+      { path: 'gallery',               element: <Suspense fallback={<PageFallback />}><GalleryPage /></Suspense> },
+      { path: 'celulas',               element: <Suspense fallback={<PageFallback />}><CelulasPage /></Suspense> },
+      { path: 'conectate',             element: <Suspense fallback={<PageFallback />}><ConnectPage /></Suspense> },
       // Pública a propósito: cualquiera manda su petición con sus datos,
       // le llega al equipo pastoral (panel admin) y se leen los domingos.
       // Estuvo por error detrás de ProtectedRoute leaderOrAdmin.
-      { path: 'prayer',                element: <PrayerPage /> },
+      { path: 'prayer',                element: <Suspense fallback={<PageFallback />}><PrayerPage /></Suspense> },
       { path: 'donate',                element: <Suspense fallback={<PageFallback />}><DonatePage /></Suspense> },
       { path: 'payment-success',       element: <Suspense fallback={<PageFallback />}><PaymentSuccess /></Suspense> },
-      { path: 'volunteering',          element: <VolunteeringPage /> },
+      { path: 'volunteering',          element: <Suspense fallback={<PageFallback />}><VolunteeringPage /></Suspense> },
       { path: 'voluntariado',          element: <Navigate to="/volunteering" replace /> },
       { path: 'comprobante',           element: <Suspense fallback={<PageFallback />}><ReceiptPage /></Suspense> },
       { path: 'profile',               element: <ProtectedRoute><ProfilePage /></ProtectedRoute> },
       { path: 'login',                 element: <Login /> },
-      { path: 'register',              element: <Register /> },
-      { path: 'forgot-password',       element: <ForgotPassword /> },
-      { path: 'verify-email',          element: <VerifyEmail /> },
-      { path: 'reset-password', element: <ResetPassword /> },
-      { path: 'reset-password/:token', element: <ResetPassword /> },
+      { path: 'register',              element: <Suspense fallback={<PageFallback />}><Register /></Suspense> },
+      { path: 'forgot-password',       element: <Suspense fallback={<PageFallback />}><ForgotPassword /></Suspense> },
+      { path: 'verify-email',          element: <Suspense fallback={<PageFallback />}><VerifyEmail /></Suspense> },
+      { path: 'reset-password', element: <Suspense fallback={<PageFallback />}><ResetPassword /></Suspense> },
+      { path: 'reset-password/:token', element: <Suspense fallback={<PageFallback />}><ResetPassword /></Suspense> },
       { path: '*',                     element: <NotFound /> },
     ],
   },
