@@ -1,347 +1,192 @@
-# DOC_MAESTRO — Casa del Rey MVP
+# DOC_MAESTRO - Casa del Rey
 
-> Documento único de referencia técnica. Versión post-auditoría: Marzo 2026.
+Guia tecnica de referencia. Actualizada en diciembre de 2026 (auditoria de entrega). Para desplegar, ver `DEPLOY.md`; para el uso diario, `MANUAL_USUARIO_CASADELREY.md`; para el estado de seguridad, `AUDITORIA_FINAL.md`.
 
----
+## 1. Stack
 
-## Índice
+| Capa | Tecnologia |
+| --- | --- |
+| Frontend | React 19, Vite 7, Tailwind CSS 3.4, React Router 7, Axios, TipTap 3 (editor), Recharts 3 (graficas) |
+| Backend | Go 1.26 (toolchain fijado en `go.mod`), Echo v4, GORM |
+| Base de datos | PostgreSQL (Supabase en produccion; 18 en local y CI) |
+| Autenticacion | JWT propio (golang-jwt v5) + refresh token rotativo |
+| Archivos | Cloudflare R2 (bucket publico y bucket privado de comprobantes); disco local en desarrollo |
+| Correo | Brevo, con cola persistente (`email_messages`) y payload cifrado |
+| Despliegue | Vercel (frontend), Render (backend, Docker) |
+| Pruebas | `go test` (sqlite en memoria + PostgreSQL real), Playwright (Chromium) |
+| CI | GitHub Actions: `validation.yml`, `recovery-backup.yml` |
 
-1. [Stack y Arquitectura](#1-stack-y-arquitectura)
-2. [Estructura del Proyecto](#2-estructura-del-proyecto)
-3. [Backend (Go Fiber)](#3-backend-go-fiber)
-4. [Frontend (React + Vite + Tailwind)](#4-frontend-react--vite--tailwind)
-5. [Variables de Entorno](#5-variables-de-entorno)
-6. [API Reference](#6-api-reference)
-7. [Despliegue](#7-despliegue)
-8. [Estado Actual y Roadmap](#8-estado-actual-y-roadmap)
+Lo que **ya no** forma parte del proyecto: Fiber, SendGrid, Fly.io, SiteGround, Dokploy, Supabase Auth. Algunos documentos historicos de `docs/` los mencionan; no aplican.
 
----
-
-## 1. Stack y Arquitectura
-
-| Capa | Tecnología |
-|---|---|
-| Frontend | React 19 + Vite 7 + Tailwind CSS 3 |
-| Backend | Go + Fiber v2 |
-| Base de Datos | PostgreSQL via GORM |
-| Auth | JWT (golang-jwt/jwt v5) |
-| Email | SendGrid |
-| Deploy Backend | Fly.io (región SCL) |
-| Deploy Frontend | SiteGround (build estático) |
-
-**Flujo general:**
 ```
-Browser → React SPA → Axios (+ JWT interceptor) → Go Fiber API → PostgreSQL
+Navegador -> Vercel (SPA) -- /api/* --> Render (Echo) -> PostgreSQL (Supabase)
+                                              |-> R2 publico / R2 privado
+                                              '-> Brevo (cola de correo)
 ```
 
----
-
-## 2. Estructura del Proyecto
+## 2. Estructura del repositorio
 
 ```
 casadelreyhue/
-├── .gitignore
-├── DOC_MAESTRO.md          ← este archivo
-├── frontend/               ← React + Vite
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── layout/    (Header, Footer, ProtectedRoute)
-│   │   │   └── ui/        (Button, Card, Input)
-│   │   ├── context/       (AuthContext, SiteConfigContext)
-│   │   ├── hooks/         (useApiCall, useDarkMode)
-│   │   ├── lib/           (apiClient.js, supabaseClient.js)
-│   │   ├── pages/
-│   │   │   ├── public/    (Home, Login, Register, Blog, Events, Prayer, Donate, About…)
-│   │   │   └── admin/     (Dashboard, AdminBlog, AdminEvents, AdminPetitions, Profile)
-│   │   ├── App.jsx
-│   │   ├── router.jsx
-│   │   └── index.css
-│   ├── tailwind.config.js
-│   ├── vite.config.js
-│   └── package.json
-└── backend/                ← Go Fiber
-    ├── main.go
-    ├── go.mod
-    ├── Dockerfile
-    ├── fly.toml
-    ├── config/            (config.go → LoadConfig + InitDB)
-    ├── models/            (models.go → User, Post, Petition, Donation)
-    ├── auth/              (auth.handler.go, auth.model.go, auth.service.go)
-    ├── handlers/          (blog.handler.go, petition.handler.go, donation.handler.go, events.go, admin.go)
-    ├── middleware/        (supabase.middleware.go)
-    ├── routes/            (routes.go)
-    └── email/             (email.service.go, email.templates.go)
+|-- backend/
+|   |-- main.go              arranque: config, DB, middlewares globales, CORS, TTS
+|   |-- routes/routes.go     todas las rutas y grupos por rol; programador semanal
+|   |-- auth/                registro, login, refresh, verificacion, reset; HashToken, TokenMatch, NormalizeEmail
+|   |-- handlers/            un archivo por modulo (blog, eventos, rsvp, comprobantes, celulas...)
+|   |-- models/              modelos GORM
+|   |-- middleware/          JWT, roles, rate limit, cache publica, IDs numericos
+|   |-- storage/             R2 y disco local; comprobantes privados
+|   |-- email/               cola (Enqueue), plantillas, envio por Brevo
+|   |-- database/            conexion y AutoMigrate
+|   |-- config/              lectura de variables de entorno
+|   |-- cmd/                 seed (solo local), e2eseed, maintenance (respaldos), loadtest, prepare-production
+|   '-- Dockerfile
+|-- frontend/
+|   |-- src/
+|   |   |-- router.jsx       rutas; paginas diferidas con React.lazy
+|   |   |-- context/         AuthContext.jsx (provider), useAuth.js (hook)
+|   |   |-- lib/apiClient.js Axios con token, refresh automatico y timeout
+|   |   |-- pages/public/    sitio publico
+|   |   |-- pages/admin/     panel (admin, lider, voluntario)
+|   |   '-- components/      layout, ui, sections, blog
+|   |-- e2e/                 pruebas Playwright
+|   '-- vercel.json
+|-- ops/                     respaldo y recuperacion (Python + cmd/maintenance)
+|-- .github/workflows/       validation.yml, recovery-backup.yml
+|-- render.yaml              blueprint de Render
+|-- vercel.json              copia del de frontend/ (deben ser identicos)
+'-- docs/                    historial de entregas y auditorias anteriores
 ```
 
----
+## 3. Backend
 
-## 3. Backend (Go Fiber)
+### 3.1 Arranque (`main.go`)
 
-### Entrypoint (`main.go`)
+1. Carga `.env` solo si `ENV != production`.
+2. `config.Load()`: exige `DATABASE_URL` y `JWT_SECRET`; avisa si el secreto tiene menos de 32 caracteres.
+3. Conecta y migra (`AutoMigrate`). El logger de GORM esta en modo Warn con `ParameterizedQueries`: no escribe valores de usuario en los logs.
+4. Middlewares globales: logger HTTP, Recover, encabezados de seguridad (nosniff, `X-Frame-Options: DENY`, HSTS sobre HTTPS, Referrer-Policy), Sentry opcional, CORS, limite global por IP.
+5. CORS: `https://casadelreyhue.org` + `CLIENT_URL`; los origenes `localhost` solo fuera de produccion.
+6. `/health` y `/ready`; `/api/v1/tts` con limite de cuerpo de 64 KB y su propio limitador.
 
-1. `config.LoadConfig()` + `godotenv.Load()`
-2. `config.InitDB()` → conecta PostgreSQL + AutoMigrate
-3. Inicializa Fiber + CORS
-4. Inyecta handlers: `auth`, `blog`, `petition`, `donation`
-5. `routes.SetupRoutes()` → registra todas las rutas
-6. Escucha en `PORT` (default `8080`)
+### 3.2 Roles y grupos de rutas (`routes/routes.go`)
 
-### Modelos activos (`models/models.go`)
+| Grupo | Prefijo | Quien |
+| --- | --- | --- |
+| Publico | `/api/v1/...` | Cualquiera (lecturas con cache; envios con `SubmissionRateLimit`) |
+| Auth | `/api/v1/auth` | Cualquiera, con `AuthRateLimit` |
+| Perfil, soporte, subida | `/api/v1/profile`, `/support`, `/upload` | Usuario autenticado |
+| `adminGroup` | `/api/v1/admin` | Solo `admin` |
+| `adminOrLeader` | `/api/v1/admin` | `admin` y `leader` |
+| `leaderGroup` | `/api/v1/leader` | `leader` (y admin) |
+| `volunteerSelf` | `/api/v1/volunteer` | Voluntario autenticado, sobre sus propios datos |
 
-| Modelo | Campos clave |
-|---|---|
-| `User` | id, name, email, password (hash), role |
-| `Post` | id, title, slug, content, author_id, status |
-| `Petition` | id, name, email, phone, subject, message, is_answered |
-| `Donation` | id, name, email, amount, currency, payment_method, transaction_id, is_successful |
+Reglas de propiedad que aplica el codigo (no solo el rol):
 
-> **Nota:** El modelo `auth.User` (en `auth/auth.model.go`) extiende `User` con campos `ResetToken` y `ResetTokenExpiry` para el flujo de recuperación de contraseña.
+- Un lider ve y edita solo sus reportes, su celula y su ficha del directorio.
+- Un lider solo reporta su propia celula: el backend toma codigo, nombre y tipo de la celula asignada, no del formulario.
+- Las boletas de un lider solo se enlazan a reportes suyos.
+- La lista semanal de peticiones omite correo y telefono para los lideres.
+- Los comprobantes se leen solo por el backend (`/admin/receipts/:id/file`), nunca por URL publica.
 
-### Rutas activas (`routes/routes.go`)
+### 3.3 Autenticacion
 
-| Método | Ruta | Handler | Auth |
-|---|---|---|---|
-| GET | `/health` | inline | — |
-| POST | `/api/v1/auth/register` | auth.Register | — |
-| POST | `/api/v1/auth/login` | auth.Login | — |
-| POST | `/api/v1/auth/forgot-password` | auth.ForgotPassword | — |
-| POST | `/api/v1/auth/reset-password` | auth.ResetPassword | — |
-| GET | `/api/v1/blog/` | blog.GetPublishedPosts | — |
-| GET | `/api/v1/blog/:slug` | blog.GetPostBySlug | — |
-| POST | `/api/v1/contact/petition` | petition.CreatePetition | — |
-| POST | `/api/v1/donations/simulate` | donation.SimulateDonation | — |
-| GET | `/api/v1/events/` | placeholder 503 | — |
-| GET | `/api/v1/admin/dashboard` | placeholder 503 | JWT |
-| POST | `/api/v1/admin/blog/` | blog.CreatePost | JWT |
-| PUT | `/api/v1/admin/blog/:id` | blog.UpdatePost | JWT |
-| GET | `/api/v1/admin/petitions` | petition.GetAll | JWT |
-| PUT | `/api/v1/admin/petitions/:id/read` | petition.MarkAsRead | JWT |
+- Login: correo normalizado (`LOWER(email)`), bcrypt, access token JWT de **15 minutos** con `session_version`, refresh token de **7 dias** guardado como SHA-256 y rotado en cada uso.
+- `session_version` se incrementa al cambiar contrasena, rol o correo: invalida todas las sesiones.
+- Tokens de un solo uso (restablecer contrasena, verificar correo, cambio de correo): se envian por correo en claro y se guardan como SHA-256 (`auth.HashToken`). `auth.TokenMatch` acepta durante la transicion tokens antiguos en claro (longitud distinta de 64).
+- Cambio de correo desde el perfil: queda en `pending_email` hasta abrir el enlace enviado a la direccion nueva (vigencia 24 h); al confirmarse se cierran las sesiones.
 
-### Dependencias Go (`go.mod`)
+### 3.4 Limites de trafico (`middleware/rate_limit.go`)
 
-```
-github.com/gofiber/fiber/v2 v2.52.5
-github.com/golang-jwt/jwt/v5 v5.3.0
-gorm.io/driver/postgres v1.6.0
-gorm.io/gorm v1.31.1
-github.com/sendgrid/sendgrid-go
-github.com/joho/godotenv
-```
+| Limitador | Ritmo | Uso |
+| --- | --- | --- |
+| Global | 50 req/s por IP | Todo el API |
+| `AuthRateLimit` | 1 req/s, rafaga 5 | `/auth/*` |
+| `SubmissionRateLimit` | 1 cada 10 s, rafaga 5 | Formularios publicos, RSVP, donaciones, soporte, envio manual del resumen semanal |
+| `TTSRateLimit` | ~1 cada 3 s | `/tts` |
 
-> `github.com/labstack/echo/v4` debe ser eliminado del `go.mod` ya que todos los handlers Echo fueron removidos en la limpieza.
+La IP sale de `X-Forwarded-For` leido de derecha a izquierda solo detras de proxies internos (`ConfigureClientIP`).
 
----
+### 3.5 Correo
 
-## 4. Frontend (React + Vite + Tailwind)
+`email.Enqueue` guarda el mensaje cifrado (AES-GCM, clave derivada de `JWT_SECRET`) con una clave de idempotencia; un trabajador lo envia por Brevo y reintenta. **Si se cambia `JWT_SECRET`, los mensajes aun en cola no se pueden descifrar**: vaciar o reenviar la cola antes de rotarlo. Estado y reintentos: panel "Correos".
 
-### Paleta de colores (Tailwind config)
+### 3.6 Resumen semanal de peticiones
 
-La paleta está definida en `frontend/tailwind.config.js`. Tonos eclesiales:
+`handlers/church_time.go` fija la zona `America/Guatemala` (respaldo UTC-6). El programador de `routes.go` envia los lunes a las 7:00 las peticiones de la semana anterior completa (`SendScheduledDigest`). En Render gratis el proceso puede estar dormido: ver `DEPLOY.md`, seccion 4.
 
-- **Primary** (`#0066FF`) → acciones principales
-- **Accent / Dorado** (`#D4AF37`) → destacados y CTA premium
-- **Fondo** (`#F5E6D3` crema) → background base
-- **Dark mode** activado via clase `html.dark`
+### 3.7 Archivos
 
-### Componentes UI (`src/components/ui/`)
+`storage/` elige R2 si todas las `CF_R2_*` estan definidas; si no, `./uploads` (solo desarrollo). En produccion la configuracion incompleta impide arrancar. Los comprobantes van al bucket privado con nombres aleatorios y se validan por tipo real del archivo.
 
-| Componente | Descripción |
-|---|---|
-| `Button.jsx` | 6 variantes (primary, secondary, outline, ghost, accent, danger), 4 tamaños |
-| `Card.jsx` | Floating card pattern con subcomponentes (CardHeader, CardContent, CardFooter) |
-| `Input.jsx` | Input + Textarea con soft UI focus states |
+## 4. Frontend
 
-### Contextos
+- `router.jsx`: Inicio, Login y 404 en el bundle inicial; el resto con `React.lazy`. Las paginas publicas se precargan en segundo plano (`requestIdleCallback`). El editor de blog (`PostForm`) y la grafica del panel (`TrendChart`) se cargan al abrirse.
+- `ProtectedRoute` y los layouts `AdminLayout`, `LeaderLayout`, `VolunteerLayout` muestran el menu segun el rol. La autorizacion real la hace el backend.
+- `apiClient.js`: base `VITE_API_URL`, agrega `Authorization`, en un 401 intenta un refresh y, si falla, cierra sesion.
 
-- **`AuthContext.jsx`** — gestiona JWT en `localStorage`, provee `user`, `token`, `login`, `logout`, `isAuthenticated`, `isAdmin`
-- **`SiteConfigContext.jsx`** — centraliza `VITE_*` env vars (`apiUrl`, `stripePublicKey`, etc.)
+### 4.1 Tokens en localStorage (evaluado, sin cambios)
 
-### Cliente HTTP (`src/lib/apiClient.js`)
+El access token y el refresh token se guardan en `localStorage` (`AuthContext.jsx`, `apiClient.js`).
 
-Axios con interceptores:
-- **Request:** inyecta `Authorization: Bearer <token>` desde localStorage
-- **Response:** detecta 401 → limpia token → redirige a `/login`
+**Riesgo.** Cualquier script que logre ejecutarse en el sitio (XSS) puede leerlos y usarlos desde otra maquina; en particular el refresh token da 7 dias de acceso renovable. Una cookie `HttpOnly` no se puede leer desde JavaScript.
 
-### Rutas definidas (`router.jsx`)
+**Mitigaciones que ya existen.**
 
-**Públicas:** `/`, `/about`, `/blog`, `/blog/:slug`, `/events`, `/prayer`, `/donate`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/volunteering`, `/payment-success`
+- CSP estricta en Vercel: `script-src 'self'`, sin `unsafe-inline` ni `unsafe-eval` para scripts; `object-src 'none'`, `frame-ancestors 'none'`.
+- El HTML del blog se sanea con DOMPurify; React escapa el resto.
+- Access token de 15 minutos; refresh rotativo guardado como hash; `session_version` permite cerrar todas las sesiones de un usuario (cambio de contrasena) o de todos (rotar `JWT_SECRET`).
 
-**Admin (requieren `ProtectedRoute adminOnly`):** `/admin`, `/admin/blog`, `/admin/events`, `/admin/petitions`, `/admin/profile`
+**Valoracion.** Riesgo medio-bajo con la CSP actual. No se cambio por indicacion del propietario.
 
-### Dependencias Frontend (`package.json`)
+**Si se decide cambiar:** mover el refresh token a una cookie `HttpOnly; Secure; SameSite=Strict` con `Path=/api/v1/auth`, dejar el access token solo en memoria y agregar proteccion CSRF al endpoint de refresh. Funciona sin cambios de dominio porque Vercel reescribe `/api` al mismo origen. Requiere cambios en backend (login, refresh, logout) y frontend (AuthContext, apiClient) y pruebas de Playwright.
 
-```
-react + react-dom
-react-router-dom ^7
-axios
-@tanstack/react-query ^5
-react-hook-form
-framer-motion
-lucide-react + @heroicons/react
-@supabase/supabase-js
-@stripe/react-stripe-js + @stripe/stripe-js
-react-big-calendar
-recharts
-date-fns
-react-hot-toast
-jwt-decode
-```
+## 5. Variables de entorno
 
----
+Tabla completa en `DEPLOY.md`, seccion 2. Ejemplos comentados en `backend/.env.example` y `frontend/.env.example`.
 
-## 5. Variables de Entorno
+## 6. Desarrollo local
 
-### Frontend (`frontend/.env`)
+Requisitos: Go (el toolchain se descarga solo con `GOTOOLCHAIN=auto`), Node 24, Docker.
 
-```env
-VITE_API_URL=http://localhost:8080/api/v1
-VITE_SUPABASE_URL=https://xxx.supabase.co
-VITE_SUPABASE_ANON_KEY=eyJ...
-VITE_STRIPE_PUBLIC_KEY=pk_test_...
-VITE_APP_ID=casa-del-rey
-VITE_APP_TITLE=Casa del Rey
-```
-
-### Backend (`backend/.env`)
-
-```env
-DATABASE_URL=postgres://user:pass@host/db
-JWT_SECRET=secreto_muy_seguro
-SENDGRID_API_KEY=SG.xxx
-PORT=8080
-ENV=development
-```
-
-> **IMPORTANTE:** Nunca commitear `.env` con secretos reales. El `.gitignore` raíz ya los excluye.
-
----
-
-## 6. API Reference
-
-### Auth
-
-```
-POST /api/v1/auth/register
-Body: { name, email, password }
-Response: { token, user: { id, name, email, role } }
-
-POST /api/v1/auth/login
-Body: { email, password }
-Response: { token, user }
-
-POST /api/v1/auth/forgot-password
-Body: { email }
-Response: { message }
-
-POST /api/v1/auth/reset-password
-Body: { token, password }
-Response: { message }
-```
-
-### Blog
-
-```
-GET  /api/v1/blog/           → lista posts publicados
-GET  /api/v1/blog/:slug      → post por slug
-POST /api/v1/admin/blog/     → crear post (admin JWT)
-PUT  /api/v1/admin/blog/:id  → actualizar post (admin JWT)
-```
-
-### Peticiones de Oración
-
-```
-POST /api/v1/contact/petition
-Body: { name, email, phone, subject, message }
-Response: { id, message }
-
-GET /api/v1/admin/petitions              → listar todas (admin JWT)
-PUT /api/v1/admin/petitions/:id/read     → marcar como leída (admin JWT)
-```
-
-### Donaciones
-
-```
-POST /api/v1/donations/simulate
-Body: { name, email, amount, currency, payment_method }
-Response: { id, status, message }
-```
-
----
-
-## 7. Despliegue
-
-### Backend → Fly.io
-
-```bash
-cd backend
-fly secrets set DATABASE_URL="postgres://..."
-fly secrets set JWT_SECRET="..."
-fly secrets set SENDGRID_API_KEY="..."
-fly deploy
-```
-
-El `Dockerfile` usa build multi-stage (Go 1.24-alpine → alpine:3.18).
-El `fly.toml` usa detección automática del Dockerfile (sin builder explícito).
-
-### Frontend → SiteGround (build estático)
-
-```bash
-cd frontend
-npm run build   # genera dist/
-```
-
-Subir contenido de `dist/` a `public_html/` de SiteGround.
-
-Crear `public_html/.htaccess`:
-```apache
-<IfModule mod_rewrite.c>
-  RewriteEngine On
-  RewriteBase /
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule . /index.html [L]
-</IfModule>
-```
-
-### Scripts locales
-
-```bash
-# Frontend
-cd frontend && npm run dev       # http://localhost:5173
-cd frontend && npm run build
+```sh
+# PostgreSQL local (puerto 5433 para no chocar con otro Postgres)
+docker run -d --name cdr-postgres -m 256m -p 127.0.0.1:5433:5432 \
+  -e POSTGRES_USER=cdr_test -e POSTGRES_PASSWORD=<local> postgres:18-alpine
+docker exec cdr-postgres createdb -U cdr_test casadelrey_dev
 
 # Backend
-cd backend && go run main.go     # http://localhost:8080
-cd backend && go build -o main .
+cp backend/.env.example backend/.env      # completar DATABASE_URL, JWT_SECRET
+go -C backend run ./cmd/seed              # solo acepta bases locales (CDR_ALLOW_LOCAL_SEED=1)
+go -C backend run main.go                 # http://localhost:8080/ready
+
+# Frontend
+cp frontend/.env.example frontend/.env.local
+npm --prefix frontend ci
+npm --prefix frontend run dev             # http://localhost:5173
 ```
 
----
+El seed crea usuarios de ejemplo con las contrasenas de `SEED_*_PASSWORD` del `.env`. Se niega a correr contra un host que no sea local.
 
-## 8. Estado Actual y Roadmap
+## 7. Pruebas
 
-### ✅ Funcional (post-limpieza Marzo 2026)
+| Comando | Que cubre |
+| --- | --- |
+| `go vet ./...` | Analisis estatico |
+| `go test ./...` | Unitarias e integracion con sqlite en memoria |
+| `CDR_TEST_POSTGRES_DSN=... go test -race ./...` | Lo mismo contra PostgreSQL real, con detector de carreras (necesita CGO; en Windows usar un contenedor `golang`) |
+| `govulncheck ./...` | Vulnerabilidades conocidas en dependencias Go |
+| `npm run lint` / `npm run build` | ESLint (0 avisos) y build de produccion |
+| `npx playwright test <suites>` | E2E; la lista exacta esta en `validation.yml` |
+| `npm audit` | Vulnerabilidades en dependencias npm |
 
-- Autenticación completa (register, login, forgot/reset password)
-- Blog público (lectura) + admin (crear/editar)
-- Peticiones de oración (envío público + admin)
-- Donaciones simuladas
-- Header, Footer, ProtectedRoute
-- Dark mode
-- Todas las páginas públicas y admin skeleton
+Las pruebas de regresion de seguridad estan en `backend/routes/*_test.go` (fixture `newSecurityFixture`).
 
-### ⚠️ Pendiente / Deuda técnica
+## 8. Convenciones
 
-- `GET /api/v1/events/` → placeholder 503, necesita implementación real
-- `GET /api/v1/admin/dashboard` → placeholder 503, necesita stats reales
-- Auth inconsistente: `AuthContext` usa JWT propio pero `supabaseClient.js` existe sin uso. Decisión pendiente: migrar auth a Supabase Auth o mantener JWT propio
-- `echo` y `jwt/v4` aún en `go.mod` → ejecutar `go mod tidy` para limpiar
-- Stripe integración: el frontend tiene `@stripe/react-stripe-js` instalado pero la lógica es simulada
-
-### Fase 2 — Nueva Arquitectura (próximo sprint)
-
-- Migrar DB a **Supabase** (PostgreSQL managed)
-- Decidir auth strategy: **Supabase Auth** vs JWT propio
-- Nuevo `HeroSection` premium en `Home.jsx`
-- `PrayerForm` componente dedicado
-- `DonationCard` componente con UI real
-- Conectar backend Go a Supabase via PostgreSQL directo (connection string de Supabase)
+- Un handler por modulo en `handlers/`; las rutas solo se declaran en `routes.go`.
+- Toda comparacion de correo con `LOWER(email) = ?` y el valor pasado por `auth.NormalizeEmail`.
+- Todo token que llegue por correo se guarda con `auth.HashToken`.
+- No registrar en logs nombres, correos, telefonos ni texto libre del usuario; usar IDs.
+- Mensajes de error al cliente genericos; el detalle va al log.
+- Commits en espanol, un tema por commit, prefijo convencional (`fix(...)`, `chore(...)`).
