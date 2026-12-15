@@ -80,7 +80,7 @@ func (h *Handler) Register(c echo.Context) error {
 		Email:                   req.Email,
 		Password:                hashedPassword,
 		Role:                    "member", // Rol por defecto; solo admins pueden promover a otros
-		VerificationToken:       &verificationToken,
+		VerificationToken:       ptr(HashToken(verificationToken)),
 		VerificationTokenExpiry: &verificationExpiry,
 	}
 
@@ -286,13 +286,12 @@ func (h *Handler) ForgotPassword(c echo.Context) error {
 	}
 
 	// Crear token único (UUID v4) con expiración de 1 hora
+	// En la base solo queda el hash: quien lea la tabla users no puede usarlo.
 	resetToken := uuid.New().String()
 	expiry := time.Now().Add(1 * time.Hour)
-	user.ResetToken = &resetToken
-	user.ResetTokenExpiry = &expiry
 
 	if err := h.DB.Transaction(func(tx *gorm.DB) error {
-		if err := tx.Model(&user).Updates(map[string]interface{}{"reset_token": resetToken, "reset_token_expiry": expiry}).Error; err != nil {
+		if err := tx.Model(&user).Updates(map[string]interface{}{"reset_token": HashToken(resetToken), "reset_token_expiry": expiry}).Error; err != nil {
 			return err
 		}
 		return email.Enqueue(tx, email.Message{Key: "reset:" + HashToken(resetToken), Kind: "password_reset", To: user.Email, Subject: "Restablecer contraseña — Casa del Rey", HTML: email.GetPasswordResetTemplate(resetToken), ExpiresAt: expiry})
@@ -326,7 +325,7 @@ func (h *Handler) ResetPassword(c echo.Context) error {
 	}
 
 	var user User
-	if result := h.DB.Where("reset_token = ?", req.Token).First(&user); result.Error != nil {
+	if result := h.DB.Where(TokenMatch("reset_token"), HashToken(req.Token), req.Token).First(&user); result.Error != nil || user.ResetToken == nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{
 			"error": "Token inválido o expirado.",
 		})
@@ -347,7 +346,7 @@ func (h *Handler) ResetPassword(c echo.Context) error {
 	}
 
 	// Consume the reset token atomically and invalidate every previous session.
-	result := h.DB.Model(&User{}).Where("id = ? AND reset_token = ? AND reset_token_expiry > ?", user.ID, req.Token, time.Now()).Updates(map[string]interface{}{
+	result := h.DB.Model(&User{}).Where("id = ? AND reset_token = ? AND reset_token_expiry > ?", user.ID, *user.ResetToken, time.Now()).Updates(map[string]interface{}{
 		"password": hashedPassword, "reset_token": nil, "reset_token_expiry": nil,
 		"refresh_token": nil, "refresh_token_expiry": nil,
 		"session_version": gorm.Expr("session_version + 1"),
@@ -376,7 +375,7 @@ func (h *Handler) VerifyEmail(c echo.Context) error {
 	}
 
 	var user User
-	if result := h.DB.Where("verification_token = ?", token).First(&user); result.Error != nil {
+	if result := h.DB.Where(TokenMatch("verification_token"), HashToken(token), token).First(&user); result.Error != nil || user.VerificationToken == nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{
 			"error": "Token inválido o expirado.",
 		})
@@ -388,18 +387,21 @@ func (h *Handler) VerifyEmail(c echo.Context) error {
 		})
 	}
 
-	user.EmailVerified = true
-	user.VerificationToken = nil
-	user.VerificationTokenExpiry = nil
-
-	if result := h.DB.Model(&user).Updates(map[string]interface{}{"email_verified": true, "verification_token": nil, "verification_token_expiry": nil}); result.Error != nil {
+	// Consumo atomico: dos clics simultaneos no verifican dos veces.
+	result := h.DB.Model(&User{}).Where("id = ? AND verification_token = ?", user.ID, *user.VerificationToken).Updates(map[string]interface{}{"email_verified": true, "verification_token": nil, "verification_token_expiry": nil})
+	if result.Error != nil {
 		log.Printf("[Auth] Error al verificar correo: %v", result.Error)
 		return c.JSON(http.StatusInternalServerError, map[string]string{
 			"error": "Error interno al verificar el correo.",
 		})
+	}
+	if result.RowsAffected != 1 {
+		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Token inválido o expirado."})
 	}
 
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"message": "Correo verificado exitosamente. Ya puedes iniciar sesión.",
 	})
 }
+
+func ptr(value string) *string { return &value }

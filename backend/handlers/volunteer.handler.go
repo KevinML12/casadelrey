@@ -229,7 +229,7 @@ func (h *VolunteerHandler) CreateUserFromVolunteer(c echo.Context) error {
 		Email:                   accountEmail,
 		Password:                hashedPassword,
 		Role:                    "volunteer",
-		VerificationToken:       &verificationToken,
+		VerificationToken:       ptrString(auth.HashToken(verificationToken)),
 		VerificationTokenExpiry: &verificationExpiry,
 	}
 	if err := h.DB.Create(&user).Error; err != nil {

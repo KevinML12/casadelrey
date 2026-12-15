@@ -350,7 +350,7 @@ func (h *AdminHandler) CreateUser(c echo.Context) error {
 		Email:                   req.Email,
 		Password:                hashedPassword,
 		Role:                    role,
-		VerificationToken:       &verificationToken,
+		VerificationToken:       ptrString(auth.HashToken(verificationToken)),
 		VerificationTokenExpiry: &verificationExpiry,
 	}
 	if err := h.DB.Transaction(func(tx *gorm.DB) error {
@@ -372,3 +372,5 @@ func (h *AdminHandler) CreateUser(c echo.Context) error {
 		},
 	})
 }
+
+func ptrString(value string) *string { return &value }
