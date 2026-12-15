@@ -4,7 +4,7 @@
 # El binario resultante es estático (CGO_ENABLED=0) y no necesita libc.
 # Toolchain con versión fija; CI comprueba avisos aplicables con govulncheck.
 # ─────────────────────────────────────────────────────────────────────────────
-FROM golang:1.26.10-alpine AS builder
+FROM golang:1.26.12-alpine AS builder
 
 # git es necesario para go mod download con dependencias de VCS
 RUN apk add --no-cache git
