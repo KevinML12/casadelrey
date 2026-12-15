@@ -24,6 +24,9 @@ docs/CONTEXTO_IGLESIA.md
 node_modules/
 **/node_modules/
 vendor/
+# La raiz no tiene dependencias propias: el unico lockfile valido es
+# frontend/package-lock.json (el que usa el CI y Vercel).
+/package-lock.json
 
 # ── Builds y binarios ───────────────────────────────────────────────
 dist/
