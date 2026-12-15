@@ -89,6 +89,9 @@ fotos/
 # Local recovery artifacts and Python caches never belong in this public repo.
 __pycache__/
 *.dump
+*.db
+*.sqlite
+*.sqlite3
 *.dump.aes
 *.manifest.aes
 ops/private/
