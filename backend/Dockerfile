@@ -4,7 +4,7 @@
 # El binario resultante es estático (CGO_ENABLED=0) y no necesita libc.
 # Toolchain con versión fija; CI comprueba avisos aplicables con govulncheck.
 # ─────────────────────────────────────────────────────────────────────────────
-FROM golang:1.26.10-alpine AS builder
+FROM golang:1.26.12-alpine AS builder
 
 # git es necesario para go mod download con dependencias de VCS
 RUN apk add --no-cache git
@@ -58,8 +58,8 @@ USER appuser
 # Exponer el puerto del servidor (configurable via PORT env var)
 EXPOSE 8080
 
-# Healthcheck: Dokploy y Docker lo usan para saber si el contenedor está listo.
-# Verifica el endpoint /health cada 30 segundos.
+# Healthcheck de Docker: consulta /ready (servidor y base de datos) cada 30 s.
+# Render usa su propio healthCheckPath (/ready, en render.yaml).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD wget -qO- http://localhost:${PORT:-8080}/ready || exit 1
 

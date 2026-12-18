@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -13,6 +14,22 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
+
+// NormalizeEmail deja el correo en la forma canonica con que se guarda y se
+// busca: sin espacios alrededor y en minusculas. Las busquedas usan
+// LOWER(email) = ? para encontrar tambien cuentas antiguas guardadas con
+// mayusculas.
+func NormalizeEmail(value string) string { return strings.ToLower(strings.TrimSpace(value)) }
+
+// TokenMatch devuelve la condicion SQL para buscar un token de un solo uso
+// guardado como HashToken (64 hex). Acepta tambien, durante la transicion,
+// tokens antiguos guardados en texto plano: esos nunca miden 64 caracteres
+// (UUID = 36), asi que un hash filtrado de la base no sirve como token.
+// column es siempre una constante del codigo, nunca entrada del usuario.
+// Argumentos: HashToken(token), token.
+func TokenMatch(column string) string {
+	return "(" + column + " = ? OR (length(" + column + ") <> 64 AND " + column + " = ?))"
+}
 
 // Bcrypt supports at most 72 bytes. Existing passwords remain valid at login.
 func ValidNewPassword(value string) bool {

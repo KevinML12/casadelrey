@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Button from '../../components/ui/Button';
-import { CELL_TYPES } from '../../components/ui/CellCodePicker';
+import { CELL_TYPES } from '../../lib/cellCodes';
 import Input, { Select, Textarea } from '../../components/ui/Input';
 import ModalWrapper from '../../components/ui/ModalWrapper';
 import AdminResourceState from '../../components/ui/AdminResourceState';

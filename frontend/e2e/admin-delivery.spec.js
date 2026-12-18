@@ -191,13 +191,13 @@ for(const width of [320,768,1440])test(`support creates one case and retries pri
  const detail=page.getByRole('dialog',{name:'Caso de soporte SUP-00071'});await expect(detail.getByRole('heading',{name:'No puedo guardar el reporte de asistencia'})).toBeVisible();expect(state.creates).toHaveLength(1);expect(state.uploads).toHaveLength(2);expect(state.uploads[0]).toEqual(state.uploads[1]);
  if([320,1440].includes(width)){
  await expect.poll(()=>detail.evaluate(element=>`${getComputedStyle(element).opacity}|${getComputedStyle(element.parentElement).opacity}`)).toBe('1|1');
- await page.screenshot({path:`../docs/soporte-2026-11-02/caso-${width}.png`});
+ await page.screenshot({path:`test-results/evidencia-soporte/caso-${width}.png`});
  }
  await detail.getByRole('button',{name:/captura.png/}).click();const capture=page.getByRole('dialog',{name:'Captura: captura.png'});await expect(capture.getByRole('img',{name:'captura.png',exact:true})).toHaveAttribute('src',/^blob:/);
  expect(await capture.evaluate(element=>{const r=element.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth && r.bottom<=innerHeight;})).toBe(true);await capture.getByRole('button',{name:'Cerrar',exact:true}).click();await expect(capture).toHaveCount(0);await expect(detail).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await detail.getByRole('button',{name:'Cerrar',exact:true}).click();await expect(detail).toHaveCount(0);
  await expect(page.getByRole('region',{name:'Casos de soporte'}).getByRole('button',{name:/No puedo guardar el reporte/})).toBeVisible();
- if([320,1440].includes(width))await page.screenshot({path:`../docs/soporte-2026-11-02/lista-${width}.png`});
+ if([320,1440].includes(width))await page.screenshot({path:`test-results/evidencia-soporte/lista-${width}.png`});
 });
 test('support preserves replies on errors and handles concurrent state changes',async({page})=>{
  const state=await supportFixture(page);state.tickets=[{ID:71,subject:'Error en el reporte',module:'celulas',owner_name:'Líder de célula',status:'abierto',revision:0,CreatedAt:'2026-11-02T12:00:00Z',UpdatedAt:'2026-11-02T12:00:00Z'}];state.messages=[{ID:1,kind:'mensaje',author_name:'Líder de célula',body:'El reporte no se guarda.',CreatedAt:'2026-11-02T12:00:00Z'}];state.failReply=true;

@@ -1,7 +1,7 @@
 import PhotoImage from '../ui/PhotoImage';
 import { useId, useRef, useState, useEffect } from 'react';
 import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import { useNotificationCounts } from '../../hooks/useNotificationCounts';
 import { useApi } from '../../lib/feed';
 import ModalWrapper from '../ui/ModalWrapper';

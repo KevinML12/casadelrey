@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"casadelrey/backend/auth"
@@ -308,6 +309,8 @@ func (h *AdminHandler) CreateUser(c echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Datos inválidos."})
 	}
+	req.Name = strings.TrimSpace(req.Name)
+	req.Email = auth.NormalizeEmail(req.Email)
 	if req.Name == "" || req.Email == "" || !auth.ValidNewPassword(req.Password) {
 		return c.JSON(http.StatusBadRequest, map[string]string{
 			"error": "Nombre, email y contraseña (entre 10 caracteres y 72 bytes) son requeridos.",
@@ -329,7 +332,7 @@ func (h *AdminHandler) CreateUser(c echo.Context) error {
 	}
 
 	var existing models.User
-	if h.DB.Where("email = ?", req.Email).First(&existing).Error == nil {
+	if h.DB.Where("LOWER(email) = ?", req.Email).First(&existing).Error == nil {
 		return c.JSON(http.StatusConflict, map[string]string{"error": "Este email ya está registrado."})
 	}
 
@@ -347,7 +350,7 @@ func (h *AdminHandler) CreateUser(c echo.Context) error {
 		Email:                   req.Email,
 		Password:                hashedPassword,
 		Role:                    role,
-		VerificationToken:       &verificationToken,
+		VerificationToken:       ptrString(auth.HashToken(verificationToken)),
 		VerificationTokenExpiry: &verificationExpiry,
 	}
 	if err := h.DB.Transaction(func(tx *gorm.DB) error {
@@ -369,3 +372,5 @@ func (h *AdminHandler) CreateUser(c echo.Context) error {
 		},
 	})
 }
+
+func ptrString(value string) *string { return &value }

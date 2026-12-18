@@ -50,6 +50,14 @@ func (h *BoletaHandler) CreateBoleta(c echo.Context) error {
 	}
 
 	leaderID, _ := c.Get("user_id").(uint)
+	// Un lider solo puede enlazar la boleta a un reporte suyo.
+	if role, _ := c.Get("user_role").(string); role != "admin" && req.CellReportID != nil {
+		var owned int64
+		h.DB.Model(&models.CellReport{}).Where("id = ? AND leader_id = ?", *req.CellReportID, leaderID).Count(&owned)
+		if owned == 0 {
+			return c.JSON(http.StatusForbidden, map[string]string{"error": "Ese reporte no es tuyo."})
+		}
+	}
 
 	b := models.MemberBoleta{
 		Date:         req.Date,
@@ -69,7 +77,7 @@ func (h *BoletaHandler) CreateBoleta(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "No se pudo guardar la boleta."})
 	}
 
-	log.Printf("[Boleta] Registrada: %s — %s", b.GuestName, b.Category)
+	log.Printf("[Boleta] Registrada #%d — %s", b.ID, b.Category)
 
 	userName, _ := c.Get("user_name").(string)
 	LogActivity(h.DB, leaderID, userName, "create", "boleta", b.ID, b.GuestName+" ("+b.Category+")", c.RealIP())

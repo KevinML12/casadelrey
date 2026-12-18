@@ -10,6 +10,7 @@ import (
 	"os"
 	"regexp"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
@@ -92,7 +93,7 @@ func fetchElevenLabsTTS(text, apiKey string) ([]byte, error) {
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "audio/mpeg")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := ttsClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +124,7 @@ func fetchGoogleTranslateTTS(text string) ([]byte, error) {
 	req.Header.Set("Accept", "audio/mpeg,audio/*;q=0.9,*/*;q=0.8")
 	req.Header.Set("Accept-Language", "es-ES,es;q=0.9,en;q=0.8")
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := ttsClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("conexión: %w", err)
 	}
@@ -147,6 +148,12 @@ func fetchGoogleTranslateTTS(text string) ([]byte, error) {
 	return body, nil
 }
 
+// ttsClient limita cada llamada a un proveedor: sin timeout, un proveedor
+// colgado dejaba goroutines esperando indefinidamente.
+var ttsClient = &http.Client{Timeout: 20 * time.Second}
+
+var googleTTSEndpoint = "https://texttospeech.googleapis.com/v1/text:synthesize"
+
 func fetchGoogleCloudTTS(text, apiKey string) ([]byte, error) {
 	payload := fmt.Sprintf(`{
 		"input":      { "text": %q },
@@ -154,8 +161,15 @@ func fetchGoogleCloudTTS(text, apiKey string) ([]byte, error) {
 		"audioConfig":{ "audioEncoding": "MP3", "speakingRate": 0.9 }
 	}`, text)
 
-	endpoint := "https://texttospeech.googleapis.com/v1/text:synthesize?key=" + apiKey
-	resp, err := http.Post(endpoint, "application/json", strings.NewReader(payload))
+	// La clave va en un encabezado, no en la URL: un *url.Error incluye la
+	// URL completa y terminaria en logs.
+	req, err := http.NewRequest("POST", googleTTSEndpoint, strings.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Goog-Api-Key", apiKey)
+	resp, err := ttsClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -257,13 +271,13 @@ func (h *TTSHandler) Synthesize(c echo.Context) error {
 					if err != nil {
 						log.Printf("[TTS] Error chunk %d: %v", j, err)
 						return c.JSON(http.StatusInternalServerError, map[string]interface{}{
-							"error": "Error al generar el audio.", "detail": err.Error(), "engine": "google-translate",
+							"error": "Error al generar el audio.", "engine": "google-translate",
 						})
 					}
 					combined = append(combined, audio...)
 				}
 				return c.JSON(http.StatusOK, map[string]interface{}{
-					"audio": base64.StdEncoding.EncodeToString(combined),
+					"audio":  base64.StdEncoding.EncodeToString(combined),
 					"engine": "google-translate",
 					"chunks": len(chunks),
 				})
@@ -278,7 +292,6 @@ func (h *TTSHandler) Synthesize(c echo.Context) error {
 			log.Printf("[TTS] Error en chunk %d (%s): %v", i, engine, err)
 			return c.JSON(http.StatusInternalServerError, map[string]interface{}{
 				"error":  "Error al generar el audio.",
-				"detail": err.Error(),
 				"engine": engine,
 			})
 		}

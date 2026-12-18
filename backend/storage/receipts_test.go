@@ -30,7 +30,7 @@ func TestLocalReceiptIsOutsidePublicDirectory(t *testing.T) {
 	require.Error(t, err)
 	info, err := os.Stat(filepath.Join(dir+"-private", testReceiptName))
 	require.NoError(t, err)
-	require.EqualValues(t, 0600, info.Mode().Perm())
+	requirePrivatePerm(t, info)
 	f, contentType, err := s.OpenReceipt(context.Background(), ref)
 	require.NoError(t, err)
 	defer f.Close()
@@ -56,7 +56,7 @@ func TestReceiptPathsAndSymlinksCannotEscape(t *testing.T) {
 	require.NoError(t, os.MkdirAll(dir+"-private", 0700))
 	outside := filepath.Join(filepath.Dir(dir), "outside.txt")
 	require.NoError(t, os.WriteFile(outside, []byte("outside secret"), 0600))
-	require.NoError(t, os.Symlink(outside, filepath.Join(dir+"-private", testReceiptName)))
+	symlinkOrSkip(t, outside, filepath.Join(dir+"-private", testReceiptName))
 	_, _, err = s.OpenReceipt(context.Background(), ReceiptReference(testReceiptName))
 	require.Error(t, err)
 }

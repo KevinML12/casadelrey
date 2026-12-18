@@ -397,7 +397,8 @@ func Register(e *echo.Echo, db *gorm.DB, cfg *config.Config, store storage.Store
 	// PDF semanal de peticiones (admin Y líder lo usan para distribuir a intercessores)
 	adminOrLeader.GET("/petitions/weekly", petitionHandler.GetWeeklyPetitions)
 	// Envío manual del correo semanal (además del disparo automático de main.go)
-	adminOrLeader.POST("/petitions/weekly/send", petitionHandler.SendWeeklyDigestNow)
+	// Limitado: cada disparo escribe a todos los admins y lideres.
+	adminOrLeader.POST("/petitions/weekly/send", petitionHandler.SendWeeklyDigestNow, middleware.SubmissionRateLimit())
 
 	// Usuarios
 	adminOrLeader.POST("/users", adminHandler.CreateUser)
@@ -456,31 +457,35 @@ func Register(e *echo.Echo, db *gorm.DB, cfg *config.Config, store storage.Store
 	leaderGroup.GET("/notifications/counts", notificationHandler.GetCounts)
 
 	// Envío automático semanal del correo de peticiones a los intercesores.
-	// Sigue vivo mientras el servidor esté arriba (fly.toml
-	// min_machines_running=1 mantiene al menos una máquina despierta) --
-	// para una iglesia de este tamaño un goroutine que se despierta una vez
-	// por semana es más simple que meter un scheduler/cron externo.
+	// Solo es confiable si el proceso sigue vivo el lunes a las 7:00: en el
+	// plan gratis de Render el servicio se duerme tras 15 minutos sin
+	// tráfico y la goroutine se pierde. Ver DEPLOY.md, "Resumen semanal de
+	// peticiones", para las alternativas (cron externo o plan pagado). El
+	// envío manual desde el panel (POST /admin/petitions/weekly/send) sigue
+	// disponible en cualquier caso.
 	go scheduleWeeklyPetitionsDigest(petitionHandler)
 }
 
-// scheduleWeeklyPetitionsDigest duerme hasta el próximo lunes 07:00 (hora
-// del servidor), envía el digest, y repite semana tras semana. También se
+// scheduleWeeklyPetitionsDigest duerme hasta el próximo lunes 07:00 (hora de
+// Guatemala, aunque el servidor corra en UTC), envía el resumen de la semana
+// anterior y repite semana tras semana. También se
 // puede disparar de inmediato desde el panel (POST /admin/petitions/weekly/send).
 func scheduleWeeklyPetitionsDigest(h *handlers.PetitionHandler) {
 	for {
-		next := nextWeekdayAt(time.Monday, 7, 0)
+		next := nextWeekdayAt(time.Now(), handlers.ChurchLocation, time.Monday, 7, 0)
 		time.Sleep(time.Until(next))
-		if _, _, err := h.SendWeeklyDigest(); err != nil {
+		if _, _, err := h.SendScheduledDigest(time.Now()); err != nil {
 			log.Printf("[Petition] Error en el envío automático semanal: %v", err)
 		}
 	}
 }
 
-// nextWeekdayAt calcula la próxima ocurrencia futura de un día+hora dados.
-func nextWeekdayAt(day time.Weekday, hour, min int) time.Time {
-	now := time.Now()
+// nextWeekdayAt calcula la próxima ocurrencia futura de un día+hora dados en
+// la zona loc (no en la del servidor).
+func nextWeekdayAt(now time.Time, loc *time.Location, day time.Weekday, hour, min int) time.Time {
+	now = now.In(loc)
 	daysUntil := (int(day) - int(now.Weekday()) + 7) % 7
-	candidate := time.Date(now.Year(), now.Month(), now.Day()+daysUntil, hour, min, 0, 0, now.Location())
+	candidate := time.Date(now.Year(), now.Month(), now.Day()+daysUntil, hour, min, 0, 0, loc)
 	if !candidate.After(now) {
 		candidate = candidate.AddDate(0, 0, 7)
 	}

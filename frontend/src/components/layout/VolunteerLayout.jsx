@@ -1,6 +1,6 @@
 import PhotoImage from '../ui/PhotoImage';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 import { useApi } from '../../lib/feed';
 import toast from 'react-hot-toast';
 

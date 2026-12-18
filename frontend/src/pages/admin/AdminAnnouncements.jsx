@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Button from '../../components/ui/Button';
@@ -95,15 +95,15 @@ export default function AdminAnnouncements() {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing]   = useState(null);
 
-  const load = (p = page) => {
+  const load = useCallback((p) => {
     setLoading(true);
     apiClient.get(`/admin/announcements/?page=${p}&limit=20`)
       .then(r => { setItems(r.data.data || []); setMeta(r.data.meta); })
       .catch(console.error)
       .finally(() => setLoading(false));
-  };
+  }, []);
 
-  useEffect(() => { load(page); }, [page]);
+  useEffect(() => { load(page); }, [load, page]);
 
   const handleDelete = async (id) => {
     if (!confirm('¿Eliminar este anuncio?')) return;

@@ -40,9 +40,17 @@ func Connect(databaseURL string) (*gorm.DB, error) {
 		log.Println("[DB] Iniciando conexión a PostgreSQL...")
 
 		db, err := gorm.Open(postgres.Open(databaseURL), &gorm.Config{
-			// En producción: Logger en modo Warn (solo consultas lentas + errores).
-			// Cambiar a logger.Info en desarrollo para ver todas las queries SQL.
-			Logger: logger.Default.LogMode(logger.Warn),
+			// Modo Warn: consultas lentas (>200 ms) y errores. ParameterizedQueries
+			// escribe "$1" en vez del valor: sin esto, una consulta lenta o
+			// fallida dejaba en los logs de Render nombres, correos, telefonos y
+			// el texto de las peticiones.
+			Logger: logger.New(log.New(os.Stdout, "\r\n", log.LstdFlags), logger.Config{
+				SlowThreshold:             200 * time.Millisecond,
+				LogLevel:                  logger.Warn,
+				IgnoreRecordNotFoundError: true,
+				ParameterizedQueries:      true,
+				Colorful:                  false,
+			}),
 		})
 		if err != nil {
 			connectErr = err

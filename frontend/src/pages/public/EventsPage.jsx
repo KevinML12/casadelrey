@@ -8,7 +8,7 @@ import { RevealList, RevealItem } from '../../components/ui/Reveal';
 import SceneCarousel from '../../components/ui/SceneCarousel';
 import WindowStack from '../../components/ui/WindowStack';
 import ModalWrapper from '../../components/ui/ModalWrapper';
-import { useBankInfo } from '../../components/sections/BankDetails';
+import { useBankInfo } from '../../lib/useBankInfo';
 import { useSitePhoto, useApi } from '../../lib/feed';
 import { socialProfiles } from '../../lib/socialProfiles';
 import { PRESS_PRIMARY } from '../../lib/motion';

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { motion, useScroll, useMotionValueEvent, useReducedMotion } from 'framer-motion';
 import { DUR, EASE_OUT } from '../../lib/motion';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../context/useAuth';
 
 // Espeja las secciones reales del sitio (mismo orden que el Footer).
 // "Dar" no va aquí: es el CTA de la derecha cuando hay sesión.

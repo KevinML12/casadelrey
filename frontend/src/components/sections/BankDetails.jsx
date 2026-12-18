@@ -6,12 +6,7 @@
 //  el depósito por contacto. Compartido por Donar, Comprobante y el
 //  banner de pago de Eventos.
 // ============================================================
-import { useApi } from '../../lib/feed';
-import { bankInfo } from '../../lib/bankInfo';
-
-export function useBankInfo() {
-  return bankInfo(useApi('/settings') || {});
-}
+import { useBankInfo } from '../../lib/useBankInfo';
 
 // `on="light"` cuando el contenedor que lo envuelve es glass-light
 // (blanco) -- por defecto asume el liquid-glass oscuro de siempre, que

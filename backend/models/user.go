@@ -27,6 +27,11 @@ type User struct {
 	VerificationTokenExpiry *time.Time `json:"-"`
 	RefreshToken            *string    `json:"-" gorm:"index"`
 	RefreshTokenExpiry      *time.Time `json:"-"`
+	// Cambio de correo pendiente: el correo nuevo solo se aplica cuando su
+	// dueno abre el enlace enviado a esa direccion (token guardado como hash).
+	PendingEmail            *string    `json:"-" gorm:"size:254"`
+	PendingEmailToken       *string    `json:"-" gorm:"index"`
+	PendingEmailTokenExpiry *time.Time `json:"-"`
 }
 
 type UserGoal struct {

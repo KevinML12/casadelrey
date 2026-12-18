@@ -18,8 +18,6 @@ type Config struct {
 	MailFromEmail string
 	MailFromName  string
 	MailReplyTo   string
-	SupabaseURL   string // URL de Supabase (si se usa como proveedor de auth)
-	SupabaseKey   string // Clave de Supabase
 	Port          string // Puerto HTTP del servidor (default: 8080)
 	BaseURL       string // URL pública del backend (para URLs locales de uploads)
 
@@ -50,8 +48,6 @@ func Load() *Config {
 		MailFromEmail: os.Getenv("MAIL_FROM_EMAIL"),
 		MailFromName:  getEnvOrDefault("MAIL_FROM_NAME", "Casa del Rey"),
 		MailReplyTo:   os.Getenv("MAIL_REPLY_TO"),
-		SupabaseURL:   os.Getenv("SUPABASE_URL"),
-		SupabaseKey:   os.Getenv("SUPABASE_KEY"),
 		Port:          getEnvOrDefault("PORT", "8080"),
 		BaseURL:       getEnvOrDefault("BASE_URL", "http://localhost:8080"),
 		// Cloudflare R2
@@ -68,6 +64,11 @@ func Load() *Config {
 	}
 	if cfg.JWTSecret == "" {
 		log.Fatal("FATAL: JWT_SECRET no está configurada. Es requerida.")
+	}
+	// No se detiene el arranque para no tumbar un despliegue existente, pero
+	// un secreto corto permite adivinar la firma de los tokens.
+	if len(cfg.JWTSecret) < 32 {
+		log.Println("ADVERTENCIA: JWT_SECRET tiene menos de 32 caracteres. Genera uno con: openssl rand -hex 32")
 	}
 
 	// Asignar singleton global para retrocompatibilidad con otros paquetes.

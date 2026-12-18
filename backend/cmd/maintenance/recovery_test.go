@@ -99,7 +99,7 @@ func TestRecoveryDownloadsAuthenticatedBackupsAndDeduplicates(t *testing.T) {
 		t.Fatalf("duplicate contents downloaded %d times", reads.Load())
 	}
 	stat, err := os.Stat(dir)
-	if err != nil || stat.Mode().Perm() != 0700 {
+	if err != nil || !hasPerm(stat, 0700) {
 		t.Fatal("recovery directory must be private")
 	}
 	var report struct {
@@ -111,7 +111,7 @@ func TestRecoveryDownloadsAuthenticatedBackupsAndDeduplicates(t *testing.T) {
 	}
 	for _, name := range []string{"active-20261101T090000Z.dump.aes", "active-20261101T090000Z.manifest.aes"} {
 		stat, err := os.Stat(filepath.Join(dir, name))
-		if err != nil || stat.Mode().Perm() != 0600 {
+		if err != nil || !hasPerm(stat, 0600) {
 			t.Fatal("recovered snapshots must be private")
 		}
 	}

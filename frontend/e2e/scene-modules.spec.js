@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { fileURLToPath } from 'node:url';
 const image = '/images/backgrounds/congregacion.webp';
 async function isolate(page, custom = () => undefined) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -130,7 +131,7 @@ test.describe('Oración y lectura editorial', () => {
 
 const photo = '/e2e/editorial/one.webp';
 const nextPhoto = '/e2e/editorial/two.webp';
-const imageFile = new URL('../public/images/backgrounds/congregacion.webp', import.meta.url).pathname;
+const imageFile = fileURLToPath(new URL('../public/images/backgrounds/congregacion.webp', import.meta.url));
 const posts = [
   { ID: 71, slug: 'mensaje-administrado', title: 'Un mensaje administrado para caminar juntos como comunidad', category: 'Comunidad', cover_image: photo, excerpt: 'Un resumen editado desde el panel.', content: '<p>Contenido administrado con suficiente extensión para la lectura.</p>', CreatedAt: '2026-10-15T12:00:00Z' },
   { ID: 72, slug: 'otra-ensenanza', title: 'Otra enseñanza publicada', category: 'Enseñanza', cover_image: nextPhoto, content: '<p>Un segundo mensaje publicado por administración.</p>' },

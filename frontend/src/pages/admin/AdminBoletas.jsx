@@ -2,7 +2,7 @@ import Paginator from "../../components/ui/Paginator";
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "../../lib/apiClient";
 import toast from "react-hot-toast";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 import Button from "../../components/ui/Button";
 import Input, { Textarea } from "../../components/ui/Input";
 import Chip, { FilterChip } from "../../components/ui/Chip";

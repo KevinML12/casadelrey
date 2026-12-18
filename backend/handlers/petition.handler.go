@@ -169,15 +169,9 @@ func (h *PetitionHandler) DeletePetition(c echo.Context) error {
 // currentWeekBounds calcula el lunes 00:00 y el lunes siguiente (exclusivo)
 // de la semana en curso -- compartido por GetWeeklyPetitions (impresión) y
 // SendWeeklyDigest (correo automático) para que ambos cuenten la misma semana.
+// Se calcula en hora de Guatemala (ver church_time.go), no en la del servidor.
 func currentWeekBounds() (startOfWeek, endOfWeek time.Time) {
-	now := time.Now()
-	weekday := int(now.Weekday())
-	if weekday == 0 {
-		weekday = 7 // domingo = 7
-	}
-	startOfWeek = time.Date(now.Year(), now.Month(), now.Day()-(weekday-1), 0, 0, 0, 0, now.Location())
-	endOfWeek = startOfWeek.AddDate(0, 0, 7)
-	return
+	return weekBoundsAt(time.Now())
 }
 
 // GetWeeklyPetitions godoc
@@ -197,6 +191,16 @@ func (h *PetitionHandler) GetWeeklyPetitions(c echo.Context) error {
 		})
 	}
 
+	// Los lideres imprimen la lista para orar; el contacto de quien pidio
+	// oracion (correo y telefono) solo lo ve un administrador, igual que en
+	// el correo semanal, que tampoco lo incluye.
+	if role, _ := c.Get("user_role").(string); role != "admin" {
+		for i := range petitions {
+			petitions[i].Email = ""
+			petitions[i].Phone = ""
+		}
+	}
+
 	return c.JSON(http.StatusOK, map[string]interface{}{
 		"petitions":  petitions,
 		"week_start": startOfWeek.Format("2006-01-02"),
@@ -211,6 +215,18 @@ func (h *PetitionHandler) GetWeeklyPetitions(c echo.Context) error {
 // manual de abajo -- misma lógica, dos disparadores.
 func (h *PetitionHandler) SendWeeklyDigest() (recipients int, petitionCount int, err error) {
 	startOfWeek, endOfWeek := currentWeekBounds()
+	return h.sendDigest(startOfWeek, endOfWeek)
+}
+
+// SendScheduledDigest es el envio automatico de los lunes: resume la semana
+// completa anterior (lunes a domingo, hora de Guatemala). Antes usaba la
+// semana en curso, que el lunes a las 7:00 solo tenia 7 horas de peticiones.
+func (h *PetitionHandler) SendScheduledDigest(now time.Time) (recipients int, petitionCount int, err error) {
+	start, end := previousWeekBoundsAt(now)
+	return h.sendDigest(start, end)
+}
+
+func (h *PetitionHandler) sendDigest(startOfWeek, endOfWeek time.Time) (recipients int, petitionCount int, err error) {
 
 	var petitions []models.Petition
 	if dbErr := h.DB.
@@ -258,8 +274,16 @@ func (h *PetitionHandler) SendWeeklyDigest() (recipients int, petitionCount int,
 // POST /api/v1/admin/petitions/weekly/send  [Requiere auth + rol admin o leader]
 // Dispara el envío del correo semanal de inmediato (sin esperar al lunes) --
 // además del disparo automático programado en main.go.
+//
+// Con ?semana=anterior envia la semana anterior completa, igual que el envio
+// automatico de los lunes. Sirve para reponer ese envio si el servidor
+// estaba dormido a las 7:00.
 func (h *PetitionHandler) SendWeeklyDigestNow(c echo.Context) error {
-	recipients, count, err := h.SendWeeklyDigest()
+	send := h.SendWeeklyDigest
+	if c.QueryParam("semana") == "anterior" {
+		send = func() (int, int, error) { return h.SendScheduledDigest(time.Now()) }
+	}
+	recipients, count, err := send()
 	if err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{
 			"error": "Error al enviar el correo semanal.",

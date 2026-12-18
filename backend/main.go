@@ -44,7 +44,7 @@ func main() {
 	}
 
 	// 1. Cargar .env solo en desarrollo.
-	//    En producción (Dokploy/Docker), las vars se inyectan directamente.
+	//    En producción (Render), las vars se inyectan directamente.
 	if os.Getenv("ENV") != "production" {
 		if err := godotenv.Load(); err != nil {
 			log.Println("[Config] Archivo .env no encontrado — usando variables del sistema.")
@@ -85,6 +85,15 @@ func main() {
 
 	// Recover: captura panics inesperados y responde 500 en lugar de crashear.
 	e.Use(middleware.Recover())
+	// nosniff, X-Frame-Options y HSTS (Echo solo envia HSTS cuando la
+	// peticion llego por HTTPS, incluido X-Forwarded-Proto de Render).
+	e.Use(middleware.SecureWithConfig(middleware.SecureConfig{
+		XSSProtection:      "0",
+		ContentTypeNosniff: "nosniff",
+		XFrameOptions:      "DENY",
+		HSTSMaxAge:         31536000,
+		ReferrerPolicy:     "strict-origin-when-cross-origin",
+	}))
 
 	// Sentry Middleware (atrapa panics y traces)
 	if os.Getenv("SENTRY_DSN") != "" {
@@ -104,14 +113,7 @@ func main() {
 
 	// CORS: permite peticiones desde el frontend (local y producción).
 	//       AllowOrigins acepta la URL del frontend configurada en CLIENT_URL.
-	allowedOrigins := []string{
-		"http://localhost:5173",     // Vite dev server
-		"http://localhost:3000",     // Alternativa local
-		"https://casadelreyhue.org", // Producción
-	}
-	if cfg.ClientURL != "" {
-		allowedOrigins = append(allowedOrigins, cfg.ClientURL)
-	}
+	allowedOrigins := corsOrigins(os.Getenv("ENV"), cfg.ClientURL)
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: allowedOrigins,
 		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
@@ -131,7 +133,9 @@ func main() {
 	// deploy. Rate-limit propio: es público (lector del blog) pero manda
 	// texto largo a un proveedor de pago; sin él se puede abusar la cuota.
 	tts := handlers.NewTTSHandler()
-	e.POST("/api/v1/tts", tts.Synthesize, appmw.TTSRateLimit())
+	// Fuera del grupo /api/v1, asi que necesita su propio limite de cuerpo
+	// (el texto se recorta a 12,000 caracteres despues de leerlo).
+	e.POST("/api/v1/tts", tts.Synthesize, middleware.BodyLimit("64K"), appmw.TTSRateLimit())
 	e.GET("/api/v1/tts/health", tts.Health)
 
 	// 7. Iniciar el servidor en el puerto configurado.
@@ -146,4 +150,17 @@ func main() {
 	if err := e.Start(fmt.Sprintf(":%s", port)); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
+}
+
+// corsOrigins devuelve los origenes permitidos. Los de localhost solo se
+// aceptan fuera de produccion.
+func corsOrigins(env, clientURL string) []string {
+	origins := []string{"https://casadelreyhue.org"}
+	if env != "production" {
+		origins = append(origins, "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:3000")
+	}
+	if clientURL != "" {
+		origins = append(origins, clientURL)
+	}
+	return origins
 }

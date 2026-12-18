@@ -56,7 +56,7 @@ func (h *VolunteerReportHandler) CreateVolunteerReport(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "No se pudo guardar el reporte."})
 	}
 
-	log.Printf("[VolunteerReport] Reporte creado: %s — %s (%s)", r.VolunteerName, r.Area, r.ServiceDate)
+	log.Printf("[VolunteerReport] Reporte creado #%d — %s (%s)", r.ID, r.Area, r.ServiceDate)
 
 	userName, _ := c.Get("user_name").(string)
 	LogActivity(h.DB, userID, userName, "create", "volunteer_report", r.ID, r.VolunteerName+" — "+r.Area, c.RealIP())
