@@ -100,7 +100,7 @@ test('events keeps its hero visible while loading and can retry a failed feed', 
   await expect(page.getByRole('alert')).toContainText('No pudimos cargar');
   recovered = true;
   await page.getByRole('button', { name: 'Reintentar' }).click();
-  await expect(page.getByText('Sin eventos publicados aún.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Sin eventos publicados aún', { exact: true })).toBeVisible();
 });
 
 test('first photo is prioritized and local photos use responsive WebP', async ({ page }) => {

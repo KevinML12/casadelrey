@@ -4,6 +4,7 @@ import Lenis from 'lenis';
 import useDeviceTier from './hooks/useDeviceTier';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
+import WhatsAppButton from './components/ui/WhatsAppButton';
 import { useApi } from './lib/feed';
 import { photoSource } from './lib/photos';
 
@@ -111,13 +112,14 @@ export default function App() {
   const bgImage = settings[ROUTE_BG_KEYS[bgHit]] || null;
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-bg text-ink overflow-clip" style={bgImage ? { backgroundImage: `linear-gradient(rgba(10,21,38,.8), rgba(10,21,38,.8)), url(${JSON.stringify(photoSource(bgImage))})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+    <div className="relative min-h-screen flex flex-col bg-bg text-ink overflow-clip" style={bgImage ? { backgroundImage: `linear-gradient(rgba(10,21,38,.88), rgba(10,21,38,.88)), url(${JSON.stringify(photoSource(bgImage))})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
       <a href="#main-content" className="skip-link">Ir al contenido</a>
       <Header />
       <div id="main-content" tabIndex={-1} className="flex-1 w-full relative z-10 outline-none">
         <Outlet />
       </div>
       <Footer />
+      <WhatsAppButton />
     </div>
   );
 }
