@@ -15,6 +15,7 @@ import { PRESS_PRIMARY } from '../../lib/motion';
 import ReceiptUploadForm from '../../components/sections/ReceiptUploadForm';
 import { submissionKey, clearSubmissionKey } from '../../lib/submissionKey';
 import PageHero from '../../components/layout/PageHero';
+import EmptyInvite from '../../components/ui/EmptyInvite';
 
 // El modal de RSVP es glass-light (blanco/translucido) -- .input-light es
 // el mismo campo claro del panel admin/VolunteeringPage, funciona igual
@@ -489,24 +490,9 @@ export default function EventsPage() {
              sitio ya tiene: el mismo Instagram del footer y de Células.
              El label "Próximos eventos" que iba encima se elimina: era un
              eyebrow puesto sobre el único titular del bloque. */
-          <div className="py-32 flex flex-col items-center gap-5 text-center">
-            <p className="text-d3 text-white/50">Sin eventos publicados aún.</p>
-            <p className="text-white/40 text-16 max-w-md">
-              Cuando se publique el próximo, aparece en esta página.
-            </p>
-            {socialProfile && <a
-              href={socialProfile.href}
-              target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center justify-center px-6 py-3 rounded-pill bg-white text-bg text-14 font-bold hover:opacity-90 transition-opacity focus-ring"
-            >
-              Síguenos en {socialProfile.label}
-            </a>}
-          </div>
+          <div className="mx-auto max-w-4xl px-6"><EmptyInvite className="my-10" title="Sin eventos publicados aún" body="Cuando se publique el próximo, aparece en esta página. Mientras tanto, te esperamos." secondary={socialProfile && { href: socialProfile.href, label: `Síguenos en ${socialProfile.label}` }} /></div>
         ) : upcomingEvents.length === 0 ? (
-          <div className="py-16 text-center">
-            <p className="text-white/50 font-bold text-20">No hay próximos eventos por ahora.</p>
-            <p className="text-white/40 text-15 mt-2">Revisa los eventos pasados más abajo.</p>
-          </div>
+          <div className="mx-auto max-w-4xl px-6"><EmptyInvite className="my-10" title="No hay próximos eventos por ahora" body="Revisa los eventos pasados más abajo, o ven a conocernos." /></div>
         ) : (
           <SceneCarousel key={highlightId || 'upcoming'} initialKey={upcomingEvents.find(event => String(event.ID) === highlightId)?.ID} items={upcomingEvents.map(event => ({ ...event, key: event.ID, image: event.cover_image || heroImg }))} label="Próximos eventos" photoPreview renderContent={event => <EventCard ev={event} preview onDetails={event => setDetailsEvent(event.ID)} onRsvp={setRsvpEvent} />} />
         )}
@@ -518,7 +504,7 @@ export default function EventsPage() {
                 fijo contra el que llegan las cards de abajo, no una pieza más
                 que entra. Y `uppercase tracking-tightish` era la fórmula del
                 eyebrow -- las versales piden MÁS aire, no menos. */}
-            <p className="text-13 font-semibold text-white/40 mb-6">Eventos pasados</p>
+            <h2 className="mx-auto max-w-4xl px-6 text-24 md:text-28 font-bold tracking-tight text-white">Eventos pasados</h2>
             <SceneCarousel key={highlightId || 'past'} initialKey={pastEvents.find(event => String(event.ID) === highlightId)?.ID} items={pastEvents.map(event => ({ ...event, key: event.ID, image: event.cover_image || heroImg }))} label="Eventos pasados" photoPreview renderContent={event => <EventCard ev={event} past preview onDetails={event => setDetailsEvent(event.ID)} />} />
           </div>
         )}
