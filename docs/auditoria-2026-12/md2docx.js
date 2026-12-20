@@ -1,4 +1,4 @@
-// Requiere: npm install docx@9 (en una carpeta aparte, no en el proyecto).
+// Requiere: npm install docx@9 (en una carpeta aparte). Uso: node md2docx.js MANUAL.md salida.docx frontend/public/logo.png
 // Convierte el manual en Markdown a .docx (Carta, Arial), con indice.
 // Uso: node md2docx.js entrada.md salida.docx
 const fs = require('fs');
@@ -7,7 +7,10 @@ const [, , input, output] = process.argv;
 const lines = fs.readFileSync(input, 'utf8').replace(/\r/g, '').split('\n');
 
 const FONT = 'Arial';
-const ACCENT = '1F3A5F';
+const ACCENT = '0A1526'; // navy del sitio (#0A1526)
+const PAPER = 'F2F5FA';   // 'paper' del sitio
+const MUTED = '5B6576';
+const LOGO = process.argv[4];
 const PAGE_W = 12240, MARGIN = 1300, CONTENT_W = PAGE_W - 2 * MARGIN;
 
 function runs(text, base = {}) {
@@ -40,13 +43,13 @@ function table(rows) {
   const n = header.length;
   const w = Math.floor(CONTENT_W / n);
   const widths = Array(n).fill(w);
-  const border = { style: d.BorderStyle.SINGLE, size: 4, color: 'BFC7D1' };
+  const border = { style: d.BorderStyle.SINGLE, size: 4, color: 'D5DBE4' };
   const borders = { top: border, bottom: border, left: border, right: border };
   const mk = (txt, head) => new d.TableCell({
     width: { size: w, type: d.WidthType.DXA }, borders,
-    shading: head ? { type: d.ShadingType.CLEAR, color: 'auto', fill: 'E8EEF5' } : undefined,
+    shading: head ? { type: d.ShadingType.CLEAR, color: 'auto', fill: ACCENT } : undefined,
     margins: { top: 60, bottom: 60, left: 100, right: 100 },
-    children: [new d.Paragraph({ children: runs(txt, head ? { bold: true } : {}) })],
+    children: [new d.Paragraph({ spacing: { after: 0 }, children: runs(txt, head ? { bold: true, color: 'FFFFFF' } : {}) })],
   });
   return new d.Table({
     width: { size: w * n, type: d.WidthType.DXA }, columnWidths: widths,
@@ -105,7 +108,7 @@ while (i < lines.length) {
   if (t === '') { children.__inNum = children.__inNum && /^\s*\d+[.)]\s/.test(lines[i + 1] || ''); i++; continue; }
   children.__inNum = false;
   if (t.startsWith('>')) {
-    children.push(new d.Paragraph({ indent: { left: 360 }, border: { left: { style: d.BorderStyle.SINGLE, size: 12, color: ACCENT, space: 8 } }, children: runs(t.replace(/^>\s?/, ''), { italics: false }) }));
+    children.push(new d.Paragraph({ indent: { left: 240, right: 240 }, shading: { type: d.ShadingType.CLEAR, color: 'auto', fill: PAPER }, border: { left: { style: d.BorderStyle.SINGLE, size: 18, color: ACCENT, space: 10 } }, children: runs(t.replace(/^>\s?/, '')) }));
     i++; continue;
   }
   // Une lineas consecutivas del mismo parrafo.
@@ -114,13 +117,27 @@ while (i < lines.length) {
   children.push(new d.Paragraph({ children: runs(para) }));
 }
 
+const W = CONTENT_W;
+const navyCell = (children, h) => new d.Table({
+  width: { size: W, type: d.WidthType.DXA }, columnWidths: [W],
+  rows: [new d.TableRow({ height: { value: h, rule: d.HeightRule.EXACT }, children: [new d.TableCell({
+    width: { size: W, type: d.WidthType.DXA }, verticalAlign: d.VerticalAlign.CENTER,
+    shading: { type: d.ShadingType.CLEAR, color: 'auto', fill: ACCENT },
+    borders: { top: { style: d.BorderStyle.NONE, size: 0, color: 'FFFFFF' }, bottom: { style: d.BorderStyle.NONE, size: 0, color: 'FFFFFF' }, left: { style: d.BorderStyle.NONE, size: 0, color: 'FFFFFF' }, right: { style: d.BorderStyle.NONE, size: 0, color: 'FFFFFF' } },
+    margins: { left: 720, right: 720 }, children })] })],
+});
+const white = (text, size, extra = {}) => new d.TextRun({ text, font: FONT, size, color: 'FFFFFF', ...extra });
 const cover = [
-  new d.Paragraph({ spacing: { before: 3200, after: 240 }, alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ text: 'Casa del Rey', font: FONT, size: 56, bold: true, color: ACCENT })] }),
-  new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { after: 240 }, children: [new d.TextRun({ text: 'Manual de usuario', font: FONT, size: 36 })] }),
-  new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ text: 'Sitio web y panel de administración', font: FONT, size: 24, color: '555555' })] }),
-  new d.Paragraph({ alignment: d.AlignmentType.CENTER, spacing: { before: 2400 }, children: [new d.TextRun({ text: 'Diciembre de 2026', font: FONT, size: 22, color: '555555' })] }),
-  new d.Paragraph({ children: [new d.PageBreak()] }),
-  new d.Paragraph({ spacing: { after: 200 }, children: [new d.TextRun({ text: 'Contenido', font: FONT, size: 34, bold: true, color: ACCENT })] }),
+  navyCell([
+    new d.Paragraph({ children: [new d.ImageRun({ type: 'png', data: fs.readFileSync(LOGO), transformation: { width: 120, height: 120 } })] }),
+    new d.Paragraph({ spacing: { before: 600, after: 120 }, children: [white('IGLESIA CRISTIANA \u00B7 HUEHUETENANGO', 18, { bold: true, characterSpacing: 40 })] }),
+    new d.Paragraph({ spacing: { after: 0, line: 240 }, children: [white('CASA', 96, { bold: true })] }),
+    new d.Paragraph({ spacing: { after: 360, line: 240 }, children: [white('DEL REY', 96, { bold: true })] }),
+    new d.Paragraph({ spacing: { after: 120 }, children: [white('Manual de usuario', 40, { bold: true })] }),
+    new d.Paragraph({ spacing: { after: 0 }, children: [white('Sitio web y panel de administraci\u00F3n. Gu\u00EDa paso a paso por rol.', 24, { color: 'C9D2DF' })] }),
+    new d.Paragraph({ spacing: { before: 1400 }, children: [white('Diciembre de 2026', 20, { color: 'C9D2DF' })] }),
+  ], 12600),
+  new d.Paragraph({ pageBreakBefore: true, spacing: { after: 200 }, border: { bottom: { style: d.BorderStyle.SINGLE, size: 12, color: ACCENT, space: 6 } }, children: [new d.TextRun({ text: 'Contenido', font: FONT, size: 36, bold: true, color: ACCENT })] }),
   new d.TableOfContents('Contenido', { hyperlink: true, headingStyleRange: '1-2' }),
   new d.Paragraph({ children: [new d.PageBreak()] }),
 ];
@@ -132,9 +149,9 @@ const doc = new d.Document({
   styles: {
     default: { document: { run: { font: FONT, size: 22 }, paragraph: { spacing: { after: 120, line: 288 } } } },
     paragraphStyles: [
-      { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 34, bold: true, color: ACCENT }, paragraph: { spacing: { before: 240, after: 160 }, keepNext: true, outlineLevel: 0 } },
+      { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 36, bold: true, color: ACCENT }, paragraph: { spacing: { before: 120, after: 240 }, keepNext: true, outlineLevel: 0, border: { bottom: { style: d.BorderStyle.SINGLE, size: 12, color: ACCENT, space: 6 } } } },
       { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 27, bold: true, color: ACCENT }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true, outlineLevel: 1 } },
-      { id: 'Heading3', name: 'Heading 3', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 23, bold: true, color: '333333' }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true, outlineLevel: 2 } },
+      { id: 'Heading3', name: 'Heading 3', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 23, bold: true, color: MUTED }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true, outlineLevel: 2 } },
     ],
   },
   numbering: { config: [
@@ -142,8 +159,9 @@ const doc = new d.Document({
     { reference: 'steps', levels: lvlCfg(d.LevelFormat.DECIMAL, ['%1.', '%2.', '%3.']) },
   ] },
   sections: [{
-    properties: { page: { size: { width: PAGE_W, height: 15840 }, margin: { top: 1300, bottom: 1300, left: MARGIN, right: MARGIN } } },
-    footers: { default: new d.Footer({ children: [new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ text: 'Casa del Rey - Manual de usuario   |   ', size: 18, color: '777777' }), new d.TextRun({ children: [d.PageNumber.CURRENT], size: 18, color: '777777' })] })] }) },
+    properties: { titlePage: true, page: { size: { width: PAGE_W, height: 15840 }, margin: { top: 1300, bottom: 1300, left: MARGIN, right: MARGIN } } },
+    headers: { default: new d.Header({ children: [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, border: { bottom: { style: d.BorderStyle.SINGLE, size: 4, color: 'D5DBE4', space: 4 } }, children: [new d.TextRun({ text: 'CASA DEL REY', bold: true, size: 16, color: ACCENT, characterSpacing: 30 }), new d.TextRun({ text: '   Manual de usuario', size: 16, color: MUTED })] })] }), first: new d.Header({ children: [] }) },
+    footers: { first: new d.Footer({ children: [] }), default: new d.Footer({ children: [new d.Paragraph({ alignment: d.AlignmentType.CENTER, children: [new d.TextRun({ children: [d.PageNumber.CURRENT], size: 18, color: MUTED })] })] }) },
     children: [...cover, ...children],
   }],
 });

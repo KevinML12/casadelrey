@@ -104,7 +104,7 @@ Solo para el respaldo diario: `CDR_BACKUP_DATABASE_URL` (cuenta de solo lectura 
 
 1. New > Blueprint, apuntando al repositorio; Render lee `render.yaml` (servicio Docker con `rootDir: backend` y `healthCheckPath: /ready`).
 2. Completar las variables marcadas `sync: false` (tabla de la seccion 2).
-3. `autoDeployTrigger` esta en `off`: cada despliegue se lanza a mano (Manual Deploy > Deploy latest commit). Asi un push no publica nada sin revision.
+3. `autoDeployTrigger` esta en `checksPass`: Render despliega cada commit de `main` solo despues de que pasa el CI de GitHub. Si el servicio no quedo enlazado al Blueprint, el despliegue se lanza a mano (Manual Deploy > Deploy latest commit).
 4. Verificar: `https://<servicio>.onrender.com/ready` debe responder 200.
 
 ### 3.5 Vercel (frontend)
@@ -168,7 +168,7 @@ Detalle completo en `ops/README.md`.
 
 1. Abrir un PR hacia `main`. `validation.yml` corre `go vet`, `go test -race` con PostgreSQL, `npm run lint`, `npm run build` y las suites de Playwright.
 2. Al fusionar, Vercel publica el frontend solo.
-3. En Render, Manual Deploy > Deploy latest commit. Esperar a que `/ready` responda 200.
+3. Render despliega el backend solo cuando el commit fusionado pasa el CI. Si no arranca, usar Manual Deploy > Deploy latest commit. Esperar a que `/ready` responda 200.
 4. Revisar en el sitio: inicio, login, panel y una accion de escritura de prueba.
 
 Si el cambio incluye columnas nuevas, `AutoMigrate` las crea al arrancar. Solo agrega; no borra columnas ni datos.
