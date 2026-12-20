@@ -10,7 +10,8 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /ready
-    autoDeployTrigger: "off"
+    # Despliega solo cuando el commit de main pasa el CI de GitHub.
+    autoDeployTrigger: "checksPass"
     envVars:
       - key: ENV
         value: production

@@ -94,7 +94,7 @@ Ninguno de estos pendientes permite tomar una cuenta ajena ni leer comprobantes.
 - Comprobantes: bucket privado, nombres aleatorios, tipo real del archivo, lectura solo por el backend con sesion de admin; produccion no arranca sin bucket privado separado.
 - Refresh token: guardado como hash, rotado en cada uso, actualizacion atomica.
 - Ambos `vercel.json` identicos; rewrite `/api`, CSP `connect-src` y `frontend/.env.production` apuntan al mismo backend.
-- `render.yaml`: health check en `/ready`; despliegue manual (`autoDeployTrigger: off`).
+- `render.yaml`: health check en `/ready`; el backend se despliega solo cuando el commit de `main` pasa el CI (`autoDeployTrigger: checksPass`).
 - Dockerfile: imagen fijada, usuario sin privilegios, `tzdata` incluido.
 - Seed: se niega a correr contra hosts no locales.
 - Respaldo diario cifrado con cuenta de solo lectura y ensayos de restauracion documentados.
