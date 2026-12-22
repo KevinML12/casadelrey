@@ -232,15 +232,17 @@ func (h *VolunteerHandler) CreateUserFromVolunteer(c echo.Context) error {
 		VerificationToken:       ptrString(auth.HashToken(verificationToken)),
 		VerificationTokenExpiry: &verificationExpiry,
 	}
-	if err := h.DB.Create(&user).Error; err != nil {
-		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Error al crear el usuario."})
+	// La cuenta y su correo de verificación se guardan juntos, igual que en
+	// AdminHandler.CreateUser: el token en claro solo viaja en ese correo y no
+	// hay reenvío, así que sin correo encolado la cuenta no podría activarse.
+	if err := h.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&user).Error; err != nil {
+			return err
+		}
+		return email.Enqueue(tx, email.Message{Key: "verify:" + auth.HashToken(verificationToken), Kind: "verification", To: user.Email, Subject: "Verifica tu correo — Casa del Rey", HTML: email.GetVerificationEmailTemplate(user.Name, verificationToken), ExpiresAt: verificationExpiry})
+	}); err != nil {
+		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "No se pudo crear el usuario y preparar su correo."})
 	}
-
-	email.SendEmailAsync(
-		user.Email,
-		"Verifica tu correo — Casa del Rey",
-		email.GetVerificationEmailTemplate(user.Name, verificationToken),
-	)
 
 	v.Status = "usuario_creado"
 	h.DB.Save(&v)

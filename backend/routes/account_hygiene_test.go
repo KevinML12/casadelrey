@@ -144,6 +144,56 @@ func TestVerificationTokenIsHashedAtRest(t *testing.T) {
 	require.False(t, strings.Contains(token, " "))
 }
 
+// La cuenta de un voluntario y su correo de verificacion se guardan juntos: el
+// token en claro solo viaja en ese correo y no hay reenvio, asi que una cuenta
+// sin correo encolado no podria activarse nunca.
+func TestVolunteerAccountIsCreatedTogetherWithItsVerificationMail(t *testing.T) {
+	f := newSecurityFixture(t)
+	v := models.Volunteer{Name: "Servidora", Email: "Servidora@Example.INVALID", Status: "pendiente"}
+	require.NoError(t, f.db.Create(&v).Error)
+	path := fmt.Sprintf("/api/v1/admin/volunteers/%d/create-user", v.ID)
+	body := map[string]string{"password": "ValidPassword123!"}
+
+	// Si el correo no puede encolarse no queda cuenta ni cambia la solicitud,
+	// y el mismo intento puede repetirse despues.
+	require.NoError(t, f.db.Exec(`CREATE TRIGGER fail_mail BEFORE INSERT ON email_messages BEGIN SELECT RAISE(FAIL, 'simulated outbox failure'); END`).Error)
+	assertStatus(t, f.req(t, "POST", path, "admin", body), 500)
+	var n int64
+	require.NoError(t, f.db.Model(&models.User{}).Where("email = ?", "servidora@example.invalid").Count(&n).Error)
+	require.Zero(t, n)
+	require.NoError(t, f.db.First(&v, v.ID).Error)
+	require.Equal(t, "pendiente", v.Status)
+	require.NoError(t, f.db.Exec(`DROP TRIGGER fail_mail`).Error)
+
+	assertStatus(t, f.req(t, "POST", path, "admin", body), 201)
+	var u models.User
+	require.NoError(t, f.db.Where("email = ?", "servidora@example.invalid").First(&u).Error)
+	require.Equal(t, "volunteer", u.Role)
+	require.NoError(t, f.db.First(&v, v.ID).Error)
+	require.Equal(t, "usuario_creado", v.Status)
+
+	// Un solo correo, de tipo verificacion (carril prioritario de la bandeja)
+	// y que vence junto con el token, no a los siete dias por defecto.
+	var rows []models.EmailMessage
+	require.NoError(t, f.db.Where("recipient = ?", "servidora@example.invalid").Find(&rows).Error)
+	require.Len(t, rows, 1)
+	require.Equal(t, "verification", rows[0].Kind)
+	require.NotNil(t, u.VerificationTokenExpiry)
+	require.WithinDuration(t, *u.VerificationTokenExpiry, rows[0].ExpiresAt, time.Second)
+
+	// El enlace del correo activa la cuenta; el hash guardado en la base no.
+	token := tokenFrom(t, outboxHTML(t, f, "verification"), `verify-email\?token=([^"'<\s&]+)`)
+	token, err := url.QueryUnescape(token)
+	require.NoError(t, err)
+	require.NotNil(t, u.VerificationToken)
+	require.Equal(t, auth.HashToken(token), *u.VerificationToken)
+	login := map[string]string{"email": "servidora@example.invalid", "password": "ValidPassword123!"}
+	assertStatus(t, f.req(t, "POST", "/api/v1/auth/login", "", login), 403)
+	assertStatus(t, f.req(t, "GET", "/api/v1/auth/verify-email?token="+url.QueryEscape(*u.VerificationToken), "", nil), 400)
+	assertStatus(t, f.req(t, "GET", "/api/v1/auth/verify-email?token="+url.QueryEscape(token), "", nil), 200)
+	assertStatus(t, f.req(t, "POST", "/api/v1/auth/login", "", login), 200)
+}
+
 func TestEmailChangeRequiresConfirmationFromNewAddress(t *testing.T) {
 	f := newSecurityFixture(t)
 	// Una solicitud de voluntariado de otra persona, enlazada por correo.
