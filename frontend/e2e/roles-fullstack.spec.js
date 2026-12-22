@@ -3,7 +3,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
-import { localAuthToken, localMailLinks } from "./fixtures/local-database";
+import { localMailLinks } from "./fixtures/local-database";
 
 const enabled = process.env.CDR_LOCAL_E2E === "1";
 const API = `${process.env.PW_API_URL || ""}/api/v1`;
@@ -106,6 +106,15 @@ async function headers(page) {
   return {
     Authorization: `Bearer ${await page.evaluate(() => localStorage.getItem("token"))}`,
   };
+}
+// The person only ever holds the link in their email: the database keeps a
+// hash of each single-use token, which is useless as a token.
+function mailedLink(email, path) {
+  const link = localMailLinks(email).find((href) =>
+    new URL(href).pathname.startsWith(path),
+  );
+  expect(link, `latest email carries a ${path} link`).toBeTruthy();
+  return new URL(link);
 }
 async function visit(page, route) {
   await page.goto(route);
@@ -595,9 +604,9 @@ for (const role of ["admin", "leader"])
         })
       ).status(),
     ).toBe(403);
-    const verification = localAuthToken(email, "verification_token");
-    expect(verification.length).toBeGreaterThan(20);
-    await page.goto("/verify-email?token=" + encodeURIComponent(verification));
+    const verification = mailedLink(email, "/verify-email");
+    expect(verification.searchParams.get("token").length).toBeGreaterThan(20);
+    await page.goto(verification.href);
     await expect(
       page.getByRole("heading", { name: "¡Correo verificado!", exact: true }),
     ).toBeVisible();
@@ -618,10 +627,11 @@ for (const role of ["admin", "leader"])
     await expect(
       page.getByRole("heading", { name: "Correo enviado", exact: true }),
     ).toBeVisible();
-    const reset = localAuthToken(email, "reset_token");
+    const recovery = mailedLink(email, "/reset-password/");
+    const reset = decodeURIComponent(recovery.pathname.split("/").pop());
     expect(reset.length).toBeGreaterThan(20);
     const newPassword = randomBytes(24).toString("base64url");
-    await page.goto("/reset-password?token=" + encodeURIComponent(reset));
+    await page.goto(recovery.href);
     await page
       .getByLabel("Nueva contraseña", { exact: true })
       .fill(newPassword);
@@ -1130,8 +1140,7 @@ test("volunteer application becomes an assigned verified account and a reviewed 
     .click();
   await expect(modal).toHaveCount(0);
   await page.waitForTimeout(2100);
-  const token = localAuthToken(email, "verification_token");
-  await page.goto("/verify-email?token=" + encodeURIComponent(token));
+  await page.goto(mailedLink(email, "/verify-email").href);
   await expect(
     page.getByRole("heading", { name: "¡Correo verificado!", exact: true }),
   ).toBeVisible();

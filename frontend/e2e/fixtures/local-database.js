@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { createHash, createDecipheriv } from "node:crypto";
 
-// Only controlled test identities in the disposable local database. This reads
-// the token an email would carry; transport credentials never enter the runner.
-function localValue(email, expression, table, extra = "") {
+// Only controlled test identities in the disposable local database. Links are
+// read from the queued email, as the recipient would get them: the users table
+// keeps only a hash of each single-use token, and the API rejects that hash.
+// Transport credentials never enter the runner.
+function latestMailPayload(email) {
   const db = new URL(process.env.DATABASE_URL || "http://invalid");
   if (
     process.env.CDR_LOCAL_E2E !== "1" ||
@@ -11,8 +13,7 @@ function localValue(email, expression, table, extra = "") {
     db.pathname !== "/cdr_e2e" ||
     !/^[\w.+-]+@example\.invalid$/.test(email)
   )
-    throw new Error("Only isolated authentication fixtures may be read");
-  const recipient = table === "users" ? "email" : "recipient";
+    throw new Error("Only isolated mail fixtures may be read");
   return execFileSync(
     "psql",
     [
@@ -22,7 +23,7 @@ function localValue(email, expression, table, extra = "") {
       "-v",
       "ON_ERROR_STOP=1",
       "-c",
-      `SELECT ${expression} FROM ${table} WHERE ${recipient}='${email}' AND deleted_at IS NULL ${extra};`,
+      `SELECT payload FROM email_messages WHERE recipient='${email}' AND deleted_at IS NULL AND payload <> '' ORDER BY id DESC LIMIT 1;`,
     ],
     {
       encoding: "utf8",
@@ -38,18 +39,10 @@ function localValue(email, expression, table, extra = "") {
     },
   ).trim();
 }
-export function localAuthToken(email, column) {
-  if (!["verification_token", "reset_token"].includes(column))
-    throw new Error("Unsupported fixture field");
-  return localValue(email, column, "users");
-}
+// Links of the latest email queued for the recipient.
 export function localMailLinks(email) {
-  const encoded = localValue(
-    email,
-    "payload",
-    "email_messages",
-    "AND payload <> '' ORDER BY id DESC LIMIT 1",
-  );
+  const encoded = latestMailPayload(email);
+  if (!encoded) throw new Error("No queued email for this recipient");
   const encrypted = Buffer.from(encoded, "base64");
   const key = createHash("sha256")
     .update("casadelrey/email-outbox/v1/" + process.env.JWT_SECRET)
