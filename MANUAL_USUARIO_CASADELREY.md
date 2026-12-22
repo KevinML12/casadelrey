@@ -46,23 +46,24 @@ No necesita cuenta para nada de esto. Casi todas las páginas muestran una cosa 
 
 Al entrar verá su panel, con el nombre de su líder. Si él ya publicó su ficha, verá también los botones para escribirle.
 
-- **Reportar un servicio.** Toque "Nuevo Reporte", llene el nombre, el área y la fecha, y toque "Enviar Reporte". La ventana se cierra sola y el reporte queda en la lista como "Pendiente"; no lo envíe otra vez. Un administrador lo aprueba.
+- **Reportar un servicio.** Toque "Nuevo Reporte", llene el nombre, el área y la fecha, y toque "Enviar Reporte". Cuando vea "¡Reporte enviado!", toque "Cerrar". El reporte queda en la lista como "Pendiente"; un administrador lo aprueba.
 - **Llevar sus metas.** Toque "Nueva meta", escríbala y toque "Guardar".
 - **Cambiar su contraseña.** Use "¿Olvidaste tu contraseña?" en la pantalla de entrada. Su nombre y su correo no se cambian desde este panel.
 
 ## Si es líder de célula
 
-Al entrar verá el "Panel Líder". Un número rojo junto a un menú avisa de pendientes.
+Al entrar verá el "Panel Líder". Un número rojo junto a un menú avisa de pendientes suyos: en "Conéctate", personas que le asignaron y aún no contacta; en "Voluntarios", los que le asignaron y aún no tienen cuenta.
 
 | Quiero… | Menú | Qué hacer |
 |---|---|---|
-| Reportar la reunión | "Células" | Toque "Nuevo reporte", llene los datos y toque "Enviar Reporte". El "Tipo y código de célula" sale vacío y bloqueado; es normal, el sitio pone el de su célula. El formulario se cierra solo y el reporte queda como "Pendiente". |
+| Reportar la reunión | "Células" | Toque "Nuevo reporte". El tipo, el código y el nombre de su célula ya vienen puestos. Llene la fecha y lo demás, y toque "Enviar Reporte". Cuando vea "¡Reporte enviado!", toque "Cerrar". El reporte queda como "Pendiente". |
 | Registrar a una persona nueva | "Nuevos" | Toque "Nueva boleta", llene los datos y toque "Guardar boleta". |
 | Crear la cuenta de un miembro | "Nuevos" | Toque "Crear cuenta". Escriba el nombre, el correo y una contraseña inicial de 10 caracteres o más, y désela a la persona en privado. |
 | Atender a quien pidió contacto | "Conéctate" | Comuníquese con la persona y toque "Marcar como contactado". Más adelante, "Marcar como integrado". |
 | Dar acceso a un voluntario | "Voluntarios" | Toque "Crear usuario" y escriba una contraseña temporal. |
 | Cambiar el día o la hora de mi célula | "Mi célula" | Edite y toque "Guardar cambios". El sitio lo muestra en unos minutos. |
-| Cambiar mi foto o mi WhatsApp | "Mi ficha" | Edite y toque "Guardar cambios". Escriba el WhatsApp con 502 delante. |
+| Ver cuál es mi célula | "Directorio" | Muestra la célula que el administrador le asignó. Si dice "Sin células asignadas", pídale que lo elija como líder en "Células". |
+| Cambiar mi foto o mi WhatsApp | "Mi ficha" | Edite y toque "Guardar cambios". Escriba el WhatsApp con 502 delante. Su ficha la ven los voluntarios que le asignan. |
 
 Cada lunes a las 7:00 de la mañana le llega un correo con las peticiones de oración de la semana anterior. No trae el teléfono ni el correo de quien pidió oración.
 
@@ -75,6 +76,7 @@ Al entrar verá el panel de "Administración". El menú está ordenado por secci
 | Quiero… | Menú | Qué hacer |
 |---|---|---|
 | Publicar un evento | "Eventos" | Toque "Nuevo evento", llene el título y la fecha, y toque "Guardar evento". Si cobra, marque "Este evento requiere pago" y escriba el precio. |
+| Quitar un evento del sitio | "Eventos" | Toque "Ocultar" en el evento. No se borra ni pierde sus inscripciones: queda en la lista como "Oculto" y vuelve al sitio con "Mostrar". |
 | Escribir en el blog | "Blog" | Toque "Nuevo post", escriba el título y el contenido, marque "Publicar inmediatamente" y toque "Guardar". |
 | Subir fotos | "Galería" | En "Subir fotografías a un álbum", elija el álbum, seleccione hasta 20 fotos y toque "Subir y publicar". |
 | Poner un anuncio | "Anuncios" | Toque "Nuevo anuncio", escriba el título y el contenido, y toque "Crear anuncio". En "Inicio" se ven los dos más recientes. |
@@ -91,6 +93,8 @@ Al entrar verá el panel de "Administración". El menú está ordenado por secci
 
 > Sin los cuatro datos bancarios, los eventos con pago no aceptan inscripciones.
 
+> Las listas largas (peticiones, comprobantes, reportes e inscripciones de un evento) muestran 20 por página. Al final de la lista están "Anterior", "Siguiente" y los números de página.
+
 ### Personas
 
 > La dirección exacta y el mapa de una célula se publican en el sitio. Si la reunión es en una casa particular, deje vacíos esos dos datos.
@@ -103,7 +107,7 @@ Al entrar verá el panel de "Administración". El menú está ordenado por secci
 | Aprobar un reporte de célula | "Reportes de célula" | Toque "Ver más" y luego "Aprobar" o "Rechazar". |
 | Atender a un voluntario inscrito | "Voluntarios" | En "Inscripciones", asígnele un líder. Cuando esté listo, toque "Crear usuario". |
 | Repartir a quienes pidieron contacto | "Conéctate" | Elija un líder en la lista que dice "Sin asignar". |
-| Ver las peticiones de oración | "Peticiones" | Verá las 20 más recientes. "PDF semanal" arma la lista para imprimir. Si el lunes no salió el correo, toque "Enviar semana anterior". |
+| Ver las peticiones de oración | "Peticiones" | Toque "Sin responder" para ver las que faltan y, al atender una, "Marcar como respondida". Para encontrar una, escriba en "Buscar peticiones". "PDF semanal" arma la lista para imprimir. Si el lunes no salió el correo, toque "Enviar semana anterior". |
 
 ## Si algo falla
 
