@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
 import Chip from '../../components/ui/Chip';
+import Paginator from '../../components/ui/Paginator';
 
 const Spinner = () => (
   <div className="flex items-center justify-center py-16">
@@ -31,17 +32,25 @@ function EventRSVPs({ eventId }) {
   const [rsvps,   setRsvps]   = useState(null);
   const [loading, setLoading] = useState(true);
   const [totAtts, setTotAtts] = useState(0);
+  // El servidor entrega 20 inscripciones por página: sin paginador solo se
+  // veían las 20 más recientes de cada evento.
+  const [page,    setPage]    = useState(1);
+  const [meta,    setMeta]    = useState(null);
 
   useEffect(() => {
-    apiClient.get(`/leader/events/${eventId}/rsvps`)
+    let active = true;
+    apiClient.get(`/leader/events/${eventId}/rsvps`, { params: { page } })
       .then(r => {
+        if (!active) return;
         const data = r.data?.data || [];
         setRsvps(data);
+        setMeta(r.data?.meta || null);
         setTotAtts(r.data?.total_attendees || data.reduce((s, x) => s + (x.attendee_count || 1), 0));
       })
-      .catch(() => setRsvps([]))
-      .finally(() => setLoading(false));
-  }, [eventId]);
+      .catch(() => { if (active) setRsvps([]); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [eventId, page]);
 
   if (loading) return (
     <div className="px-5 pb-4 flex items-center gap-2 text-body-s text-bg/50">
@@ -58,7 +67,7 @@ function EventRSVPs({ eventId }) {
     <div className="px-5 pb-4">
       <div className="flex items-center gap-2 mb-3">
         <span className="text-label-s text-bg/50 uppercase tracking-widest">
-          {rsvps.length} confirmaciones · {totAtts} asistentes estimados
+          {meta?.total ?? rsvps.length} confirmaciones · {totAtts} asistentes estimados
         </span>
       </div>
       <div className="bg-bg/4 border border-bg/10 rounded-xl overflow-hidden divide-y divide-bg/8">
@@ -72,6 +81,7 @@ function EventRSVPs({ eventId }) {
           </div>
         ))}
       </div>
+      <Paginator meta={meta} onPage={setPage} />
     </div>
   );
 }

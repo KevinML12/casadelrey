@@ -24,14 +24,19 @@ const EMPTY = {
   team_attendance: 0, notes: '', photo_url: '',
 };
 
+// onSuccess: el reporte ya se guardó (el panel refresca su lista). La
+// confirmación se queda a la vista hasta que la persona cierra la ventana o
+// elige «Enviar otro»: antes onSuccess la cerraba en el mismo paso y el
+// mensaje «¡Reporte enviado!» nunca llegaba a verse.
 export default function VolunteerReportForm({ onSuccess }) {
   const { user } = useAuth();
-  const [form, setForm] = useState({
+  const blank = () => ({
     ...EMPTY,
     volunteer_name: user?.name || '',
     area: user?.area || '',
     leader_name: user?.role === 'leader' ? (user?.name || '') : '',
   });
+  const [form, setForm] = useState(blank);
   const [submitted,  setSubmitted]  = useState(false);
   const [loading,    setLoading]    = useState(false);
   const [uploading,  setUploading]  = useState(false);
@@ -79,8 +84,8 @@ export default function VolunteerReportForm({ onSuccess }) {
     return (
       <div className="flex flex-col items-center text-center py-12 animate-fade-in">
         <h3 className="text-title-l text-bg font-bold mb-2">¡Reporte enviado!</h3>
-        <p className="text-body-m text-bg/50 mb-6">Gracias por tu servicio en la casa de Dios.</p>
-        <Button variant="outlined" onClick={() => { setSubmitted(false); setForm({ ...EMPTY, volunteer_name: user?.name || '' }); }}>
+        <p className="text-body-m text-bg/50 mb-6">Gracias por tu servicio en la casa de Dios. Queda en tu lista como «Pendiente» hasta que lo aprueben.</p>
+        <Button variant="outlined" onClick={() => { setSubmitted(false); setForm(blank()); }}>
           Enviar otro
         </Button>
       </div>

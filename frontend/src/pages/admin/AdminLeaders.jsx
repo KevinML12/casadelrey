@@ -1,9 +1,10 @@
 // ============================================================
 //  AdminLeaders — directorio de líderes (foto + contacto), NO
-//  estático: alimenta el apartado "comunícate con tu líder" en
-//  Células (público) y en el dashboard de voluntarios. Usa el
-//  mismo sistema glass-light del resto del panel admin (ver
-//  docs/DISENO_LIQUID_GLASS_ADMIN.md).
+//  estático: alimenta el apartado «Tu líder» del panel de cada
+//  voluntario (VolunteerDashboard). La página pública de Células
+//  no muestra estas fichas: solo el nombre del líder de cada
+//  célula. Usa el mismo sistema glass-light del resto del panel
+//  admin (ver docs/DISENO_LIQUID_GLASS_ADMIN.md).
 // ============================================================
 import { useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
@@ -89,7 +90,7 @@ function LeaderForm({ onSave, onCancel, initialData }) {
         <input type="checkbox" checked={form.is_active}
           onChange={e => setForm(p => ({ ...p, is_active: e.target.checked }))}
           className="rounded" />
-        <span className="text-body-s text-bg">Visible en el sitio (células y voluntarios)</span>
+        <span className="text-body-s text-bg">Visible para los voluntarios</span>
       </label>
 
       <div className="flex gap-3 pt-2 border-t border-bg/10">
@@ -121,7 +122,7 @@ export default function AdminLeaders() {
   const handleToggle = async (l) => {
     try {
       await apiClient.put(`/admin/leader-directory/${l.ID}`, { is_active: !l.is_active });
-      toast.success(l.is_active ? 'Ocultado del sitio' : 'Visible en el sitio');
+      toast.success(l.is_active ? 'Oculto para los voluntarios' : 'Visible para los voluntarios');
       load();
     } catch { toast.error('Error al actualizar'); }
   };
@@ -141,8 +142,8 @@ export default function AdminLeaders() {
         <div>
           <h1 className="text-title-l text-bg mb-1">Directorio de líderes</h1>
           <p className="text-body-m text-bg/50">
-            Foto y contacto de cada líder. Aparecen en Células (público) y en el
-            dashboard de los voluntarios para que puedan comunicarse.
+            Foto y contacto de cada líder. Los ve cada voluntario en su panel,
+            en «Tu líder», para poder comunicarse con quien le asignaron.
           </p>
         </div>
         <Button variant="filled" onClick={() => { setEditing(null); setShowForm(!showForm); }}>

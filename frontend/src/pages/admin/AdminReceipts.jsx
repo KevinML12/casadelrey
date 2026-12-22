@@ -4,6 +4,7 @@ import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Chip, { FilterChip } from '../../components/ui/Chip';
 import ReceiptFile from '../../components/sections/ReceiptFile';
+import Paginator from '../../components/ui/Paginator';
 import { Link } from 'react-router-dom';
 
 const STATUS = {
@@ -191,22 +192,32 @@ export default function AdminReceipts() {
   const [filter,   setFilter]   = useState('');
   const [selected, setSelected] = useState(null);
   const [error,setError]=useState('');
+  // El servidor entrega 20 por página: sin paginador solo se veían los 20
+  // comprobantes más recientes.
+  const [page,     setPage]     = useState(1);
+  const [meta,     setMeta]     = useState(null);
 
   const load = useCallback(() => {
     setError('');
     setLoading(true);
-    const params = filter ? `?status=${filter}` : '';
-    apiClient.get(`/admin/receipts${params}`)
-      .then(r => setReceipts(r.data?.data || r.data || []))
+    const params = { page };
+    if (filter) params.status = filter;
+    apiClient.get('/admin/receipts', { params })
+      .then(r => {
+        setReceipts(r.data?.data || []);
+        setMeta(r.data?.meta || null);
+        if (r.data?.meta?.pages && page > r.data.meta.pages) setPage(r.data.meta.pages);
+      })
       .catch(()=>setError('No se pudieron cargar los comprobantes. Vuelve a intentarlo.'))
       .finally(() => setLoading(false));
-  },[filter]);
+  },[filter, page]);
 
   useEffect(() => { load(); }, [load]);
 
+  // Solo cuenta la página a la vista; el total real lo da el servidor.
   const pending   = receipts.filter(r => r.status === 'pendiente').length;
-  const counts    = { pendiente: 0, verificado: 0, rechazado: 0 };
-  receipts.forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++; });
+  const total     = meta?.total ?? receipts.length;
+  const pick      = value => { setPage(1); setFilter(value); };
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
@@ -218,19 +229,19 @@ export default function AdminReceipts() {
         <div>
           <h1 className="text-headline-s text-bg font-black">Comprobantes</h1>
           <p className="text-body-s text-bg/50 mt-0.5">
-            {pending > 0
-              ? <><span className="text-bg font-semibold">{pending}</span> pendiente{pending > 1 ? 's' : ''} de verificar</>
-              : 'Todos verificados'}
+            {filter === 'pendiente'
+              ? <><span className="text-bg font-semibold">{total}</span> pendiente{total !== 1 ? 's' : ''} de verificar</>
+              : <>{total} registros · En esta página: <span className="text-bg font-semibold">{pending}</span> pendiente{pending !== 1 ? 's' : ''} de verificar</>}
           </p>
         </div>
       </div>
 
       {/* Filtros */}
       <div className="flex gap-2 mb-6 flex-wrap">
-        <FilterChip selected={filter === ''} onClick={() => setFilter('')}>Todos</FilterChip>
-        <FilterChip selected={filter === 'pendiente'}  count={counts.pendiente}  onClick={() => setFilter('pendiente')}>Pendientes</FilterChip>
-        <FilterChip selected={filter === 'verificado'} count={counts.verificado} onClick={() => setFilter('verificado')}>Verificados</FilterChip>
-        <FilterChip selected={filter === 'rechazado'}  count={counts.rechazado}  onClick={() => setFilter('rechazado')}>Rechazados</FilterChip>
+        <FilterChip selected={filter === ''} onClick={() => pick('')}>Todos</FilterChip>
+        <FilterChip selected={filter === 'pendiente'}  onClick={() => pick('pendiente')}>Pendientes</FilterChip>
+        <FilterChip selected={filter === 'verificado'} onClick={() => pick('verificado')}>Verificados</FilterChip>
+        <FilterChip selected={filter === 'rechazado'}  onClick={() => pick('rechazado')}>Rechazados</FilterChip>
       </div>
 
       {/* Lista */}
@@ -297,6 +308,8 @@ export default function AdminReceipts() {
           })}
         </div>
       )}
+
+      {!loading && <Paginator meta={meta} onPage={setPage} />}
     </div>
   );
 }

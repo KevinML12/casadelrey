@@ -128,7 +128,7 @@ function PaymentBanner({ event, attendeeCount = 1 }) {
 function RSVPModal({ event, onClose }) {
   const [form, setForm]         = useState({ name: '', email: '', phone: '', attendee_count: 1, notes: '' });
   const [loading, setLoading]   = useState(false);
-  const [step, setStep]         = useState('form'); // form | success | need_payment | retry_failed | pending_payment
+  const [step, setStep]         = useState('form'); // form | success | need_payment | pending_payment
   const [successMsg, setSuccessMsg] = useState('');
 
   // Si el evento cobra pero el admin todavía no cargó una cuenta bancaria
@@ -185,6 +185,9 @@ function RSVPModal({ event, onClose }) {
 
   // El comprobante ya quedó creado (status "pendiente") -- reintentar el
   // registro de inmediato, sin que el usuario tenga que hacer nada más.
+  // Si ese registro falla, el error se lanza para que ReceiptUploadForm lo
+  // muestre ahí mismo y conserve los datos: se reintenta con el mismo botón.
+  // (Hubo una pantalla aparte, "retry_failed", que ningún camino mostraba.)
   const handleReceiptUploaded = async data => {
     const ok = await attemptRSVP(data);
     if (!ok) throw new Error('No se pudo completar la inscripción. Conservamos el archivo para reintentar.');
@@ -268,22 +271,6 @@ function RSVPModal({ event, onClose }) {
         <button onClick={() => setStep('form')}
           className="w-full h-10 rounded-full border border-bg/15 text-14 text-bg/60 hover:text-bg hover:bg-bg/5 transition-colors">
           Volver
-        </button>
-      </div>
-    </ModalWrapper>
-  );
-
-  // ── Pantalla: el comprobante se subió pero el reintento de registro
-  // falló (ej. se cayó la red justo en ese momento) -- el comprobante YA
-  // quedó guardado, solo falta completar el registro con un toque.
-  if (step === 'retry_failed') return (
-    <ModalWrapper onClose={onClose}>
-      <div className="text-center py-6">
-        <h3 className="text-19 text-bg font-bold mb-2">Comprobante guardado</h3>
-        <p className="text-14 text-bg/60 mb-5">No se pudo completar el registro automáticamente. Intenta de nuevo.</p>
-        <button onClick={() => attemptRSVP()} disabled={loading}
-          className="w-full flex items-center justify-center gap-2 h-11 rounded-full bg-bg text-white text-14 font-semibold shadow-card hover:opacity-90 disabled:opacity-50">
-          {loading ? 'Completando…' : 'Completar registro'}
         </button>
       </div>
     </ModalWrapper>
