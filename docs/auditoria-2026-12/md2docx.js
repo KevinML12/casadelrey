@@ -1,10 +1,19 @@
-// Requiere: npm install docx@9 (en una carpeta aparte). Uso: node md2docx.js MANUAL.md salida.docx frontend/public/logo.png
-// Convierte el manual en Markdown a .docx (Carta, Arial), con indice.
-// Uso: node md2docx.js entrada.md salida.docx
+// Convierte un manual en Markdown a .docx (Carta, Arial) con portada.
+// Requiere docx@9 instalado en una carpeta aparte (npm install docx@9) y NODE_PATH apuntando a su node_modules.
+// Uso: node md2docx.js MANUAL.md salida.docx frontend/public/logo.png
+//
+// Indice: solo se genera si el Markdown trae una seccion "## Indice". Ese indice es un campo de Word:
+// Word pregunta si lo actualiza al abrir, y en un telefono o en Google Docs sale sin numeros de pagina.
+// El manual breve no trae esa seccion, asi que su .docx no lleva indice ni nada que actualizar y abre
+// igual en cualquier parte. Sin indice tampoco se fuerza una pagina nueva en cada seccion.
 const fs = require('fs');
 const d = require('docx');
 const [, , input, output] = process.argv;
 const lines = fs.readFileSync(input, 'utf8').replace(/\r/g, '').split('\n');
+const hasToc = lines.some(l => /^##\s+(indice|índice)/i.test(l.trim()));
+// Sin indice, lo primero que se escribe abre la pagina siguiente a la portada.
+let afterCover = !hasToc;
+const breakOnce = () => { const b = afterCover; afterCover = false; return b; };
 
 const FONT = 'Arial';
 const ACCENT = '0A1526'; // navy del sitio (#0A1526)
@@ -41,20 +50,31 @@ function table(rows) {
   const header = cells[0];
   const body = cells.slice(2);
   const n = header.length;
-  const w = Math.floor(CONTENT_W / n);
-  const widths = Array(n).fill(w);
+  // Cada columna se reparte el ancho segun su texto mas largo, con tope: una
+  // columna de etiquetas cortas no le quita sitio a la de explicaciones.
+  const plain = r => k => (r[k] || '').replace(/\*\*|`/g, '');
+  const weights = header.map((_, k) => {
+    const texts = [header, ...body].map(r => plain(r)(k));
+    const longest = Math.max(...texts.map(t => t.length));
+    // Una palabra no se parte: la columna cabe al menos su palabra mas larga.
+    const word = Math.max(...texts.flatMap(t => t.split(/\s+/).map(x => x.length)));
+    return Math.min(46, Math.max(12, longest, Math.ceil(word * 1.6)));
+  });
+  const total = weights.reduce((a, b) => a + b, 0);
+  const widths = weights.map(x => Math.floor(CONTENT_W * x / total));
+  widths[n - 1] += CONTENT_W - widths.reduce((a, b) => a + b, 0);
   const border = { style: d.BorderStyle.SINGLE, size: 4, color: 'D5DBE4' };
   const borders = { top: border, bottom: border, left: border, right: border };
-  const mk = (txt, head) => new d.TableCell({
-    width: { size: w, type: d.WidthType.DXA }, borders,
+  const mk = (txt, head, k) => new d.TableCell({
+    width: { size: widths[k], type: d.WidthType.DXA }, borders,
     shading: head ? { type: d.ShadingType.CLEAR, color: 'auto', fill: ACCENT } : undefined,
     margins: { top: 60, bottom: 60, left: 100, right: 100 },
     children: [new d.Paragraph({ spacing: { after: 0 }, children: runs(txt, head ? { bold: true, color: 'FFFFFF' } : {}) })],
   });
   return new d.Table({
-    width: { size: w * n, type: d.WidthType.DXA }, columnWidths: widths,
-    rows: [new d.TableRow({ tableHeader: true, children: header.map(h => mk(h, true)) }),
-      ...body.map(r => new d.TableRow({ children: Array.from({ length: n }, (_, k) => mk(r[k] || '', false)) }))],
+    width: { size: CONTENT_W, type: d.WidthType.DXA }, columnWidths: widths,
+    rows: [new d.TableRow({ tableHeader: true, cantSplit: true, children: header.map((h, k) => mk(h, true, k)) }),
+      ...body.map(r => new d.TableRow({ cantSplit: true, children: Array.from({ length: n }, (_, k) => mk(r[k] || '', false, k)) }))],
   });
 }
 
@@ -68,8 +88,8 @@ while (i < lines.length) {
   const h = t.match(/^(#{2,4})\s+(.*)$/);
   if (h) {
     const level = [d.HeadingLevel.HEADING_1, d.HeadingLevel.HEADING_2, d.HeadingLevel.HEADING_3][h[1].length - 2];
-    if (h[1].length === 2 && children.some(c => c.__h1)) children.push(new d.Paragraph({ children: [new d.PageBreak()] }));
-    const hp = new d.Paragraph({ heading: level, children: runs(h[2]) }); if (h[1].length === 2) hp.__h1 = true;
+    if (hasToc && h[1].length === 2 && children.some(c => c.__h1)) children.push(new d.Paragraph({ children: [new d.PageBreak()] }));
+    const hp = new d.Paragraph({ heading: level, pageBreakBefore: breakOnce(), children: runs(h[2]) }); if (h[1].length === 2) hp.__h1 = true;
     children.push(hp);
     i++; continue;
   }
@@ -114,7 +134,7 @@ while (i < lines.length) {
   // Une lineas consecutivas del mismo parrafo.
   let para = t; i++;
   while (i < lines.length && lines[i].trim() && !/^(#|\||[-*]\s|\d+[.)]\s|>|```)/.test(lines[i].trim())) para += ' ' + lines[i++].trim();
-  children.push(new d.Paragraph({ children: runs(para) }));
+  children.push(new d.Paragraph({ pageBreakBefore: breakOnce(), children: runs(para) }));
 }
 
 const W = CONTENT_W;
@@ -137,18 +157,21 @@ const cover = [
     new d.Paragraph({ spacing: { after: 0 }, children: [white('Sitio web y panel de administraci\u00F3n. Gu\u00EDa paso a paso por rol.', 24, { color: 'C9D2DF' })] }),
     new d.Paragraph({ spacing: { before: 1400 }, children: [white('Diciembre de 2026', 20, { color: 'C9D2DF' })] }),
   ], 12600),
+  ...(!hasToc ? [] : [
   new d.Paragraph({ pageBreakBefore: true, spacing: { after: 200 }, border: { bottom: { style: d.BorderStyle.SINGLE, size: 12, color: ACCENT, space: 6 } }, children: [new d.TextRun({ text: 'Contenido', font: FONT, size: 36, bold: true, color: ACCENT })] }),
   new d.TableOfContents('Contenido', { hyperlink: true, headingStyleRange: '1-2' }),
   new d.Paragraph({ children: [new d.PageBreak()] }),
+  ]),
 ];
 
 const lvlCfg = (fmt, texts) => texts.map((text, level) => ({ level, format: fmt, text, alignment: d.AlignmentType.LEFT, style: { paragraph: { indent: { left: 540 + level * 360, hanging: 300 } } } }));
 const doc = new d.Document({
   creator: 'Casa del Rey', title: 'Manual de usuario - Casa del Rey',
-  features: { updateFields: true },
+  features: { updateFields: hasToc },
   styles: {
     default: { document: { run: { font: FONT, size: 22 }, paragraph: { spacing: { after: 120, line: 288 } } } },
     paragraphStyles: [
+      { id: 'Normal', name: 'Normal', quickFormat: true, run: { font: FONT, size: 22 }, paragraph: { spacing: { after: 120, line: 288 } } },
       { id: 'Heading1', name: 'Heading 1', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 36, bold: true, color: ACCENT }, paragraph: { spacing: { before: 120, after: 240 }, keepNext: true, outlineLevel: 0, border: { bottom: { style: d.BorderStyle.SINGLE, size: 12, color: ACCENT, space: 6 } } } },
       { id: 'Heading2', name: 'Heading 2', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 27, bold: true, color: ACCENT }, paragraph: { spacing: { before: 280, after: 120 }, keepNext: true, outlineLevel: 1 } },
       { id: 'Heading3', name: 'Heading 3', basedOn: 'Normal', next: 'Normal', quickFormat: true, run: { font: FONT, size: 23, bold: true, color: MUTED }, paragraph: { spacing: { before: 200, after: 80 }, keepNext: true, outlineLevel: 2 } },
