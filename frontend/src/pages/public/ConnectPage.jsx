@@ -5,6 +5,7 @@ import { FieldLight } from "../../components/ui/Glass";
 import Reveal from "../../components/ui/Reveal";
 import { useSitePhoto } from "../../lib/feed";
 import SectionBg from "../../components/ui/SectionBg";
+import { useBankInfo } from "../../lib/useBankInfo";
 
 const CATEGORIES = [
   { value: "primera_vez", label: "Es mi primera vez" },
@@ -33,6 +34,7 @@ export default function ConnectPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const { whatsapp } = useBankInfo();
   const set = (key) => (event) =>
     setForm((previous) => ({ ...previous, [key]: event.target.value }));
   const submit = async (event) => {
@@ -185,6 +187,19 @@ export default function ConnectPage() {
                     >
                       {loading ? "Enviando…" : "Enviar"}
                     </button>
+                    {whatsapp && (
+                      <p className="text-center text-14 text-bg/75">
+                        ¿Prefieres escribirnos?{" "}
+                        <a
+                          href={`https://wa.me/${whatsapp}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-11 items-center rounded-[8px] font-bold text-bg underline underline-offset-4 focus-ring"
+                        >
+                          WhatsApp
+                        </a>
+                      </p>
+                    )}
                   </div>
                 </fieldset>
               </form>

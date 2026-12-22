@@ -4,7 +4,6 @@ import Lenis from 'lenis';
 import useDeviceTier from './hooks/useDeviceTier';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
-import WhatsAppButton from './components/ui/WhatsAppButton';
 import { useApi } from './lib/feed';
 import { photoSource } from './lib/photos';
 
@@ -119,7 +118,6 @@ export default function App() {
         <Outlet />
       </div>
       <Footer />
-      <WhatsAppButton />
     </div>
   );
 }

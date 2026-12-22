@@ -319,8 +319,8 @@ test('photo scenes share one named glass variant and no component overrides the 
   const message = page.locator('section[aria-label="Mensajes de la comunidad"] .liquid-glass--photo');
   await expect(message).toBeVisible();
   const expected = await material(message);
-  expect(expected.blur).toBe('blur(10px) saturate(1.15)');
-  expect(expected.fill).toContain('rgba(10, 21, 38, 0.46)');
+  expect(expected.blur).toBe('blur(14px) saturate(1.4) brightness(0.48)');
+  expect(expected.fill).toContain('rgba(255, 255, 255, 0.05)');
   expect(expected.inline).not.toContain('--glass');
   await page.goto('/volunteering');
   const department = page.locator('button.liquid-glass--photo[aria-haspopup="dialog"]');
@@ -336,9 +336,9 @@ for (const [device, memory, cores, low] of [['a 2 GB phone', 2, 8, true], ['a 4 
       Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => deviceMemory ?? undefined, configurable: true });
       Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => hardwareConcurrency, configurable: true });
     }, [memory, cores]);
-    await isolate(page, path => path === '/settings' ? { body: { contact_whatsapp: '5555 0000' } } : undefined);
+    await isolate(page);
     await page.goto('/');
-    const action = page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true });
+    const action = page.getByRole('link', { name: 'Ver calendario completo', exact: true });
     await expect(action).toBeVisible();
     const blurred = () => page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.getClientRects().length && getComputedStyle(el).backdropFilter !== 'none').length);
     if (low) {

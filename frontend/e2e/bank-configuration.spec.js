@@ -66,44 +66,37 @@ test('administrator readiness follows saved fields and clearing removes the publ
 
 // wa.me rechaza un numero sin codigo de pais. El de 8 digitos es como se
 // escribe a mano en Guatemala, asi que se publica completado con el 502.
+const footerWhatsApp = page => page.getByRole('contentinfo').getByRole('link', { name: 'WhatsApp', exact: true });
 for (const [typed, linked] of [['5555 0000', '50255550000'], ['+502 5555-0000', '50255550000'], ['0050255550000', '50255550000']]) {
   test(`WhatsApp saved as "${typed}" is linked in international format`, async ({ page }) => {
-    await isolate(page, { contact_whatsapp: typed }); await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true })).toHaveAttribute('href', `https://wa.me/${linked}`);
+    await isolate(page, { contact_whatsapp: typed }); await page.goto('/conectate');
+    await expect(footerWhatsApp(page)).toHaveAttribute('href', `https://wa.me/${linked}`);
+    await expect(page.getByRole('main').getByRole('link', { name: 'WhatsApp', exact: true })).toHaveAttribute('href', `https://wa.me/${linked}`);
     await payment(page);
     await expect(page.getByRole('link', { name: /coordinar tu depósito/i })).toHaveAttribute('href', `https://wa.me/${linked}`);
   });
 }
 
 test('a WhatsApp value that cannot be a phone number publishes no link', async ({ page }) => {
-  await isolate(page, { contact_whatsapp: '5555' }); await page.goto('/');
+  await isolate(page, { contact_whatsapp: '5555' }); await page.goto('/conectate');
   await expect(page.getByText(/Todos los derechos reservados/)).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveCount(0);
 });
 
-for (const width of [320, 390, 768]) {
-  test(`the floating WhatsApp action leaves the footer legible at ${width}px`, async ({ page }) => {
+// WhatsApp es un canal mas del pie y de Conectate, con su nombre. Un boton
+// flotante sobre las fotos es el widget de toda plantilla: no vuelve.
+for (const width of [390, 1440]) {
+  test(`nothing floats over the public pages besides the navigation at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await isolate(page, { contact_whatsapp: '5555 0000' }); await page.goto('/');
-    const action = page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true });
-    const legal = page.getByText(/Todos los derechos reservados/);
-    await expect(action).toBeVisible();
-    await expect.poll(async () => {
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      const [button, text] = [await action.boundingBox(), await legal.boundingBox()];
-      return Math.round(button.y - (text.y + text.height));
-    }).toBeGreaterThanOrEqual(8);
-    await expect(legal).toBeInViewport({ ratio: 1 });
+    await isolate(page, { contact_whatsapp: '5555 0000' });
+    for (const path of ['/', '/events', '/conectate']) {
+      await page.goto(path);
+      await expect(footerWhatsApp(page)).toBeVisible();
+      const floating = await page.evaluate(() => [...document.querySelectorAll('a, button')]
+        .filter(el => el.getClientRects().length && !el.closest('header') && !el.classList.contains('skip-link'))
+        .filter(el => { for (let node = el; node && node !== document.body; node = node.parentElement) if (getComputedStyle(node).position === 'fixed') return true; return false; })
+        .map(el => `${el.tagName.toLowerCase()} ${(el.textContent || '').trim().slice(0, 30)}`));
+      expect(floating, path).toEqual([]);
+    }
   });
 }
-
-test('the floating WhatsApp action shortens what a phone shows, not its accessible name', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  await isolate(page, { contact_whatsapp: '5555 0000' }); await page.goto('/');
-  const action = page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true });
-  await expect(action).toBeVisible();
-  const phone = (await action.boundingBox()).width;
-  expect(phone).toBeLessThan(130);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await expect.poll(async () => (await action.boundingBox()).width).toBeGreaterThan(phone + 60);
-});
