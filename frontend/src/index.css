@@ -70,6 +70,13 @@
   --glass-dark-fill: linear-gradient(145deg, rgba(255,255,255,.05), rgba(255,255,255,.014) 55%, rgba(255,255,255,.008));
   --glass-dark-blur: blur(8px) saturate(130%);
   --glass-dark-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 2px -1px rgba(0,0,0,.22), 0 12px 28px -22px rgba(0,0,0,.35);
+  /* Variantes del cristal oscuro: ver .liquid-glass--photo y --float. */
+  --glass-photo-fill: linear-gradient(145deg, rgba(10,21,38,.46), rgba(10,21,38,.34) 55%, rgba(10,21,38,.28));
+  --glass-photo-blur: blur(10px) saturate(115%);
+  --glass-float-fill: linear-gradient(145deg, rgba(10,21,38,.72), rgba(10,21,38,.6));
+  /* El material sin desenfoque: reducir transparencia y equipos de gama baja. */
+  --glass-dark-flat: rgba(15, 25, 43, 0.97);
+  --glass-light-flat: rgba(255, 255, 255, 0.97);
 
   /* ── ELEVATION (whisper-soft) ────────────────────────────────── */
   --sh-glass:   0 8px 32px rgba(10, 21, 38, 0.08);
@@ -274,6 +281,23 @@ html.lenis, html.lenis body { height: auto; }
     box-shadow: var(--glass-dark-shadow);
     position: relative;
     overflow: hidden;
+  }
+
+  /* Variantes del cristal oscuro. Van JUNTO a .liquid-glass y solo cambian
+     sus tokens. Ningun componente redefine --glass-dark-* en linea: una
+     variante nueva se nombra aqui (lo vigila scene-modules.spec.js).
+     · --photo → ficha breve sobre una fotografia (escenas de Inicio,
+                 Celulas, Eventos, Blog y Voluntariado): tinte navy y mas
+                 desenfoque, para que el texto blanco se lea tambien
+                 sobre fotos claras.
+     · --float → accion fija bajo la que pasa el contenido (boton de
+                 WhatsApp): casi opaca, legible sobre cualquier cosa. */
+  .liquid-glass--photo {
+    --glass-dark-fill: var(--glass-photo-fill);
+    --glass-dark-blur: var(--glass-photo-blur);
+  }
+  .liquid-glass--float {
+    --glass-dark-fill: var(--glass-float-fill);
   }
 
   .glass-light {
@@ -592,12 +616,12 @@ html.lenis, html.lenis body { height: auto; }
   .glass, .liquid-glass {
     -webkit-backdrop-filter: none;
             backdrop-filter: none;
-    background: rgba(15, 25, 43, 0.97);
+    background: var(--glass-dark-flat);
   }
   .glass-nav, .glass-light {
     -webkit-backdrop-filter: none;
             backdrop-filter: none;
-    background: rgba(255, 255, 255, 0.97);
+    background: var(--glass-light-flat);
   }
 }
 
@@ -677,10 +701,17 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ═══════════════════════════════════════════════════════════════════
    LOW-TIER DEVICE FALLBACKS
-   Disables expensive backdrop-filter effects when html.low-tier is active
+   html.low-tier (hooks/useDeviceTier.js) apaga TODO backdrop-filter: es lo
+   mas caro del material y en un telefono modesto se nota al desplazarse.
+   Cada material cae al mismo aspecto que con "reducir transparencia".
 ═══════════════════════════════════════════════════════════════════ */
-.low-tier .glass {
-  background: rgba(30, 30, 30, 0.95);
+.low-tier .glass, .low-tier .liquid-glass {
+  background: var(--glass-dark-flat);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.low-tier .glass-light {
+  background: var(--glass-light-flat);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -689,13 +720,13 @@ html.lenis, html.lenis body { height: auto; }
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-.low-tier .glass-dark-nested, .low-tier .liquid-glass-nested {
-  background: rgba(30, 35, 45, 0.95);
+.low-tier .glass-light-nested {
+  background: rgba(250, 250, 250, 0.95);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-.low-tier .glass-light-nested {
-  background: rgba(250, 250, 250, 0.95);
+/* Velos a pantalla completa detras de ventanas y del menu lateral. */
+.low-tier .backdrop-blur-md, .low-tier .backdrop-blur-lg {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }

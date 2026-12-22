@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 const image = '/images/backgrounds/congregacion.webp';
 async function isolate(page, custom = () => undefined) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -303,3 +305,51 @@ test('stopping an audio request prevents late playback and permits retry', async
 });
 
 });
+
+// El cristal oscuro tiene variantes con nombre en index.css. Un estilo en linea
+// que redefina sus tokens crea una variante que nadie ve desde el sistema.
+test('photo scenes share one named glass variant and no component overrides the glass tokens', async ({ page }) => {
+  const src = fileURLToPath(new URL('../src', import.meta.url));
+  const sources = dir => readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? sources(join(dir, entry.name)) : /\.jsx?$/.test(entry.name) ? [join(dir, entry.name)] : []);
+  expect(sources(src).filter(file => readFileSync(file, 'utf8').includes('--glass-dark-')).map(file => relative(src, file))).toEqual([]);
+
+  await isolate(page, path => path === '/blog/' ? { body: [{ ID: 1, title: 'Mensaje', slug: 'mensaje', excerpt: 'Resumen' }] } : path === '/volunteer-areas' ? { body: [{ value: 'alabanza', title: 'Alabanza', description: 'Musica en los servicios' }] } : undefined);
+  const material = card => card.evaluate(el => ({ blur: getComputedStyle(el).backdropFilter, fill: getComputedStyle(el).backgroundImage, inline: el.getAttribute('style') || '' }));
+  await page.goto('/');
+  const message = page.locator('section[aria-label="Mensajes de la comunidad"] .liquid-glass--photo');
+  await expect(message).toBeVisible();
+  const expected = await material(message);
+  expect(expected.blur).toBe('blur(10px) saturate(1.15)');
+  expect(expected.fill).toContain('rgba(10, 21, 38, 0.46)');
+  expect(expected.inline).not.toContain('--glass');
+  await page.goto('/volunteering');
+  const department = page.locator('button.liquid-glass--photo[aria-haspopup="dialog"]');
+  await expect(department).toBeVisible();
+  expect(await material(department)).toEqual(expected);
+});
+
+// Gama baja = poca memoria reportada por Chromium. Safari no la reporta y
+// recorta los nucleos de todo iPhone, asi que los nucleos solos no clasifican.
+for (const [device, memory, cores, low] of [['a 2 GB phone', 2, 8, true], ['a 4 GB quad-core phone', 4, 4, true], ['a 4 GB octa-core phone', 4, 8, false], ['an iPhone, with no memory hint and clamped cores,', null, 4, false]]) {
+  test(`${device} ${low ? 'drops every blur and keeps solid surfaces' : 'keeps the glass'}`, async ({ page }) => {
+    await page.addInitScript(([deviceMemory, hardwareConcurrency]) => {
+      Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: () => deviceMemory ?? undefined, configurable: true });
+      Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: () => hardwareConcurrency, configurable: true });
+    }, [memory, cores]);
+    await isolate(page, path => path === '/settings' ? { body: { contact_whatsapp: '5555 0000' } } : undefined);
+    await page.goto('/');
+    const action = page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true });
+    await expect(action).toBeVisible();
+    const blurred = () => page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.getClientRects().length && getComputedStyle(el).backdropFilter !== 'none').length);
+    if (low) {
+      await expect(page.locator('html')).toHaveClass(/low-tier/);
+      expect(await blurred()).toBe(0);
+      expect(await action.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(15, 25, 43, 0.97)');
+      expect(await page.locator('.glass-nav').first().evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(255, 255, 255, 0.98)');
+    } else {
+      await expect(page.locator('html')).not.toHaveClass(/low-tier/);
+      expect(await blurred()).toBeGreaterThan(0);
+      expect(await action.evaluate(el => getComputedStyle(el).backdropFilter)).toContain('blur(8px)');
+    }
+  });
+}

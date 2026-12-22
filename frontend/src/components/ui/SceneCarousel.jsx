@@ -7,13 +7,6 @@ import { DUR, EASE_OUT } from '../../lib/motion';
 
 const FALLBACK = '/images/backgrounds/congregacion.webp';
 
-// Mismo liquid glass (blur, bordes y gradiente asimetrico), con un tinte navy
-// para que el texto blanco se lea tambien sobre fotografias claras.
-const PREVIEW_GLASS = {
-  '--glass-dark-blur': 'blur(10px) saturate(115%)',
-  '--glass-dark-fill': 'linear-gradient(145deg, rgba(10,21,38,.46), rgba(10,21,38,.34) 55%, rgba(10,21,38,.28))',
-};
-
 // One stationary glass surface over the current admin-owned photograph.
 // Identity (rather than position) survives insertions, filtering and reordering.
 export default function SceneCarousel({ items, label, onOpen, renderContent, empty = 'Sin contenido publicado aún.', emptyContent, initialKey, className = '', photoPreview = Boolean(onOpen), panelClassName = 'h-[310px]', header, fallbackImage = FALLBACK, previewPanelClassName = 'h-[264px]' }) {
@@ -36,7 +29,7 @@ export default function SceneCarousel({ items, label, onOpen, renderContent, emp
         if (items.length > 1 && event.key === 'ArrowRight') { event.preventDefault(); navigationRef.current?.focus(); go(1); }
         if (items.length > 1 && event.key === 'ArrowLeft') { event.preventDefault(); navigationRef.current?.focus(); go(-1); }
       }}>
-        <GlassCard as={onOpen ? 'button' : 'div'} {...(onOpen ? { type: 'button', onClick: () => onOpen(current.key), 'aria-haspopup': 'dialog' } : {})} glass data-lenis-prevent style={photoPreview ? PREVIEW_GLASS : undefined} className={`liquid-glass block w-full ${photoPreview ? `${previewPanelClassName} p-5 sm:p-6` : `${panelClassName} p-7 sm:p-9`} overflow-y-auto [overflow-wrap:anywhere] rounded-[16px] text-left text-white focus-ring`}>
+        <GlassCard as={onOpen ? 'button' : 'div'} {...(onOpen ? { type: 'button', onClick: () => onOpen(current.key), 'aria-haspopup': 'dialog' } : {})} glass data-lenis-prevent className={`liquid-glass block w-full ${photoPreview ? `liquid-glass--photo ${previewPanelClassName} p-5 sm:p-6` : `${panelClassName} p-7 sm:p-9`} overflow-y-auto [overflow-wrap:anywhere] rounded-[16px] text-left text-white focus-ring`}>
           <motion.div key={current.key} initial={{ opacity: reducedMotion ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : DUR.base, ease: EASE_OUT }}>
             {renderContent ? renderContent(current) : <>
               <h2 className={photoPreview ? "text-24 sm:text-28 font-bold tracking-tight line-clamp-2" : "text-28 sm:text-32 font-bold tracking-tight"}>{current.title}</h2>

@@ -300,8 +300,8 @@ function VolunteerForm({ department: initialDepartment, areas, onClose }) {
 function DepartmentSlide({ area, onClick }) {
   const reducedMotion = useReducedMotion();
   return (
-    <GlassCard as="button" type="button" onClick={onClick} aria-haspopup="dialog" glass style={{ '--glass-dark-blur': 'blur(5px) saturate(115%)' }}
-      className="liquid-glass relative flex flex-col w-full min-h-[220px] rounded-[16px] p-6 md:p-8 text-left focus-ring"
+    <GlassCard as="button" type="button" onClick={onClick} aria-haspopup="dialog" glass
+      className="liquid-glass liquid-glass--photo relative flex flex-col w-full min-h-[220px] rounded-[16px] p-6 md:p-8 text-left focus-ring"
     >
       <motion.div key={area.value} className="flex flex-col h-full w-full" initial={{ opacity: reducedMotion ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : DUR.base, ease: EASE_OUT }}>
         <h3 className="text-26 font-bold text-white tracking-tight leading-tight">{area.title}</h3>

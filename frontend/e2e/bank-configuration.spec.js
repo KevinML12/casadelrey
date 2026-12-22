@@ -96,3 +96,14 @@ for (const width of [320, 390, 768]) {
     await expect(legal).toBeInViewport({ ratio: 1 });
   });
 }
+
+test('the floating WhatsApp action shortens what a phone shows, not its accessible name', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await isolate(page, { contact_whatsapp: '5555 0000' }); await page.goto('/');
+  const action = page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true });
+  await expect(action).toBeVisible();
+  const phone = (await action.boundingBox()).width;
+  expect(phone).toBeLessThan(130);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect.poll(async () => (await action.boundingBox()).width).toBeGreaterThan(phone + 60);
+});
