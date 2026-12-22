@@ -136,10 +136,12 @@ func TestRegister_Exito_Retorna201(t *testing.T) {
 	// Email no existe
 	mock.ExpectQuery(`SELECT .* FROM "users"`).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}))
-	// Crear usuario
+	// Crear usuario y encolar su correo de verificación en la misma transacción
 	mock.ExpectBegin()
 	mock.ExpectQuery(`INSERT INTO "users"`).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(10))
+	mock.ExpectQuery(`SELECT .* FROM "site_photos"`).WillReturnRows(sqlmock.NewRows([]string{"id", "key", "image_url"}))
+	mock.ExpectQuery(`INSERT INTO "email_messages"`).WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
 	mock.ExpectCommit()
 
 	c, rec := newAuthCtx(t, "POST", map[string]interface{}{
@@ -147,6 +149,7 @@ func TestRegister_Exito_Retorna201(t *testing.T) {
 	}, nil)
 	require.NoError(t, h.Register(c))
 	assert.Equal(t, http.StatusCreated, rec.Code)
+	require.NoError(t, mock.ExpectationsWereMet())
 
 	var resp map[string]interface{}
 	decodeAuthBody(t, rec, &resp)

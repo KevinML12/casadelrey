@@ -1,12 +1,14 @@
 package routes_test
 
 import (
+	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net/http/httptest"
 	"net/url"
 	"regexp"
 	"strings"
@@ -188,6 +190,56 @@ func TestVolunteerAccountIsCreatedTogetherWithItsVerificationMail(t *testing.T) 
 	require.NotNil(t, u.VerificationToken)
 	require.Equal(t, auth.HashToken(token), *u.VerificationToken)
 	login := map[string]string{"email": "servidora@example.invalid", "password": "ValidPassword123!"}
+	assertStatus(t, f.req(t, "POST", "/api/v1/auth/login", "", login), 403)
+	assertStatus(t, f.req(t, "GET", "/api/v1/auth/verify-email?token="+url.QueryEscape(*u.VerificationToken), "", nil), 400)
+	assertStatus(t, f.req(t, "GET", "/api/v1/auth/verify-email?token="+url.QueryEscape(token), "", nil), 200)
+	assertStatus(t, f.req(t, "POST", "/api/v1/auth/login", "", login), 200)
+}
+
+// El registro propio esta desactivado (la ruta responde 403), pero el handler
+// se conserva: si vuelve a habilitarse debe crear la cuenta junto con su correo
+// de verificacion, igual que las cuentas que crean el admin y el lider.
+func TestRegisterHandlerCreatesAccountTogetherWithItsVerificationMail(t *testing.T) {
+	f := newSecurityFixture(t)
+	body := map[string]string{"name": "Persona", "email": " Persona@Example.INVALID ", "password": "ValidPassword123!"}
+	assertStatus(t, f.req(t, "POST", "/api/v1/auth/register", "", body), 403)
+
+	register := func() *httptest.ResponseRecorder {
+		data, err := json.Marshal(body)
+		require.NoError(t, err)
+		req := httptest.NewRequest("POST", "/", bytes.NewReader(data))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		require.NoError(t, auth.NewHandler(f.db).Register(f.e.NewContext(req, rec)))
+		return rec
+	}
+
+	// Si el correo no puede encolarse no queda cuenta y el intento puede repetirse.
+	require.NoError(t, f.db.Exec(`CREATE TRIGGER fail_mail BEFORE INSERT ON email_messages BEGIN SELECT RAISE(FAIL, 'simulated outbox failure'); END`).Error)
+	assertStatus(t, register(), 500)
+	var n int64
+	require.NoError(t, f.db.Model(&models.User{}).Where("email = ?", "persona@example.invalid").Count(&n).Error)
+	require.Zero(t, n)
+	require.NoError(t, f.db.Exec(`DROP TRIGGER fail_mail`).Error)
+
+	assertStatus(t, register(), 201)
+	var u models.User
+	require.NoError(t, f.db.Where("email = ?", "persona@example.invalid").First(&u).Error)
+	require.Equal(t, "member", u.Role)
+
+	var rows []models.EmailMessage
+	require.NoError(t, f.db.Where("recipient = ?", "persona@example.invalid").Find(&rows).Error)
+	require.Len(t, rows, 1)
+	require.Equal(t, "verification", rows[0].Kind)
+	require.NotNil(t, u.VerificationTokenExpiry)
+	require.WithinDuration(t, *u.VerificationTokenExpiry, rows[0].ExpiresAt, time.Second)
+
+	token := tokenFrom(t, outboxHTML(t, f, "verification"), `verify-email\?token=([^"'<\s&]+)`)
+	token, err := url.QueryUnescape(token)
+	require.NoError(t, err)
+	require.NotNil(t, u.VerificationToken)
+	require.Equal(t, auth.HashToken(token), *u.VerificationToken)
+	login := map[string]string{"email": "persona@example.invalid", "password": "ValidPassword123!"}
 	assertStatus(t, f.req(t, "POST", "/api/v1/auth/login", "", login), 403)
 	assertStatus(t, f.req(t, "GET", "/api/v1/auth/verify-email?token="+url.QueryEscape(*u.VerificationToken), "", nil), 400)
 	assertStatus(t, f.req(t, "GET", "/api/v1/auth/verify-email?token="+url.QueryEscape(token), "", nil), 200)
