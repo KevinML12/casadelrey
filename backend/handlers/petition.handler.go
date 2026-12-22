@@ -86,8 +86,15 @@ func (h *PetitionHandler) GetAllPetitions(c echo.Context) error {
 		like := "%" + search + "%"
 		q = q.Where("name ILIKE ? OR subject ILIKE ? OR message ILIKE ?", like, like, like)
 	}
-	if isRead := c.QueryParam("is_read"); isRead != "" {
-		q = q.Where("is_read = ?", isRead == "true")
+	// answered=false deja solo las que faltan por responder; answered=true,
+	// las ya respondidas. Sin el filtro, una peticion antigua sin responder
+	// quedaba enterrada detras de las 20 mas recientes. (El filtro anterior,
+	// is_read, apuntaba a una columna que no existe y respondia 500.)
+	switch c.QueryParam("answered") {
+	case "false":
+		q = q.Where("is_answered = ?", false)
+	case "true":
+		q = q.Where("is_answered = ?", true)
 	}
 
 	var total int64

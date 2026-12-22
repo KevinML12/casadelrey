@@ -220,18 +220,15 @@ func (h *CellReportHandler) GetCellStats(c echo.Context) error {
 //     tipo salen de ahi y el formulario no puede cambiarlos;
 //   - si no tiene ninguna, no puede reportar a nombre de una celula ajena.
 func (h *CellReportHandler) scopeLeaderCell(userID uint, cellID **uint, code, name, cellType *string) (int, string) {
-	var cell models.Cell
-	if err := h.DB.Where("leader_id = ?", userID).First(&cell).Error; err == nil {
-		id := cell.ID
-		*cellID, *code, *name, *cellType = &id, cell.Code, cell.Name, cell.Type
-		return 0, ""
-	}
-	var user models.User
-	if err := h.DB.Select("id", "cell_code", "cell_type", "cell_id").First(&user, userID).Error; err == nil && user.CellCode != "" {
-		if *code != "" && !strings.EqualFold(*code, user.CellCode) {
+	if own, ok := resolveLeaderCell(h.DB, userID); ok {
+		if own.Assigned {
+			*cellID, *code, *name, *cellType = own.CellID, own.Code, own.Name, own.Type
+			return 0, ""
+		}
+		if *code != "" && !strings.EqualFold(*code, own.Code) {
 			return http.StatusForbidden, "Solo puedes reportar tu propia célula."
 		}
-		*cellID, *code, *cellType = user.CellID, user.CellCode, user.CellType
+		*cellID, *code, *cellType = own.CellID, own.Code, own.Type
 		return 0, ""
 	}
 	*cellID = nil

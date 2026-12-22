@@ -90,6 +90,11 @@ func (h *LeaderDashboardHandler) GetLeaderKPIs(c echo.Context) error {
 
 // GetCellDirectory GET /api/v1/admin/cell-directory — admin ve todos los líderes + células.
 // GET /api/v1/leader/cell-directory — líder ve su propia célula.
+//
+// La célula de cada líder sale de resolveLeaderCell: primero la asignación
+// hecha en «Células» y, si no hay, el código heredado de «Usuarios». Antes
+// solo se leía el código heredado, así que un líder con célula asignada veía
+// «Sin células asignadas» aunque «Mi célula» funcionara.
 func (h *LeaderDashboardHandler) GetCellDirectory(c echo.Context) error {
 	role, _ := c.Get("user_role").(string)
 	uid, _ := c.Get("user_id").(uint)
@@ -98,31 +103,47 @@ func (h *LeaderDashboardHandler) GetCellDirectory(c echo.Context) error {
 		ID       uint   `json:"id"`
 		Name     string `json:"name"`
 		Email    string `json:"email"`
+		CellID   *uint  `json:"cell_id"`
 		CellCode string `json:"cell_code"`
+		CellName string `json:"cell_name"`
 		CellType string `json:"cell_type"`
 		Members  int64  `json:"member_count"`
 	}
 
-	q := h.DB.Model(&models.User{}).Where("role = ? AND cell_code != ''", "leader")
+	q := h.DB.Model(&models.User{}).Where("role = ?", "leader")
 	if role == "leader" {
 		q = q.Where("id = ?", uid)
 	}
 
 	var leaders []models.User
-	if err := q.Find(&leaders).Error; err != nil {
+	if err := q.Order("name").Find(&leaders).Error; err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "Error al obtener el directorio."})
 	}
 
 	result := make([]LeaderEntry, 0, len(leaders))
 	for _, l := range leaders {
+		cell, ok := resolveLeaderCell(h.DB, l.ID)
+		if !ok {
+			continue
+		}
+		// Un miembro pertenece a la célula por su id (enlace nuevo) o por el
+		// código heredado; se cuentan ambos sin duplicar.
+		members := h.DB.Model(&models.User{}).Where("role = ?", "member")
+		if cell.CellID != nil {
+			members = members.Where("cell_id = ? OR LOWER(cell_code) = LOWER(?)", *cell.CellID, cell.Code)
+		} else {
+			members = members.Where("LOWER(cell_code) = LOWER(?)", cell.Code)
+		}
 		var count int64
-		h.DB.Model(&models.User{}).Where("cell_code = ? AND role = ?", l.CellCode, "member").Count(&count)
+		members.Count(&count)
 		result = append(result, LeaderEntry{
 			ID:       l.ID,
 			Name:     l.Name,
 			Email:    l.Email,
-			CellCode: l.CellCode,
-			CellType: l.CellType,
+			CellID:   cell.CellID,
+			CellCode: cell.Code,
+			CellName: cell.Name,
+			CellType: cell.Type,
 			Members:  count,
 		})
 	}

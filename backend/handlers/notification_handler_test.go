@@ -52,10 +52,12 @@ func TestGetCounts_Leader_SoloPropios_Retorna200(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	mock.ExpectQuery(`SELECT count\(\*\) FROM "cell_reports"`).
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(1))
-	mock.ExpectQuery(`SELECT count\(\*\) FROM "volunteers"`).
+	// Solo los voluntarios que le asignaron y aún no tienen cuenta.
+	mock.ExpectQuery(`SELECT count\(\*\) FROM "volunteers"`).WithArgs(7, "usuario_creado").
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 
-	mock.ExpectQuery(`SELECT count\(\*\) FROM "connect_cards"`).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+	// Solo las tarjetas nuevas asignadas a él.
+	mock.ExpectQuery(`SELECT count\(\*\) FROM "connect_cards"`).WithArgs("nuevo", 7).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	mock.ExpectQuery(`SELECT count\(\*\) FROM "support_tickets"`).WithArgs(7, "esperando_respuesta").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(1))
 	c, rec := newCtx(t, ctxOpts{method: "GET", role: "leader", userID: 7})
 	require.NoError(t, h.GetCounts(c))

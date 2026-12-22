@@ -149,7 +149,7 @@ func TestDeleteEvent_IDInvalido_Retorna400(t *testing.T) {
 	assert.Equal(t, http.StatusBadRequest, rec.Code)
 }
 
-func TestDeleteEvent_OK_SoftDelete_Retorna200(t *testing.T) {
+func TestDeleteEvent_OK_OcultaElEvento_Retorna200(t *testing.T) {
 	db, mock, sqlDB := newMockDB(t)
 	defer sqlDB.Close()
 	h := handlers.NewEventHandler(db)
@@ -167,5 +167,5 @@ func TestDeleteEvent_OK_SoftDelete_Retorna200(t *testing.T) {
 
 	var resp map[string]string
 	decodeBody(t, rec, &resp)
-	assert.Contains(t, resp["message"], "eliminado")
+	assert.Contains(t, resp["message"], "ocultado")
 }
