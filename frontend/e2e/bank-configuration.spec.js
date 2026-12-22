@@ -63,3 +63,36 @@ test('administrator readiness follows saved fields and clearing removes the publ
   await payment(page); await expect(page.getByRole('link', { name: /coordinar tu depósito/i })).toBeVisible();
   await expect(page.getByText(complete.bank_account, { exact: true })).toHaveCount(0);
 });
+
+// wa.me rechaza un numero sin codigo de pais. El de 8 digitos es como se
+// escribe a mano en Guatemala, asi que se publica completado con el 502.
+for (const [typed, linked] of [['5555 0000', '50255550000'], ['+502 5555-0000', '50255550000'], ['0050255550000', '50255550000']]) {
+  test(`WhatsApp saved as "${typed}" is linked in international format`, async ({ page }) => {
+    await isolate(page, { contact_whatsapp: typed }); await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true })).toHaveAttribute('href', `https://wa.me/${linked}`);
+    await payment(page);
+    await expect(page.getByRole('link', { name: /coordinar tu depósito/i })).toHaveAttribute('href', `https://wa.me/${linked}`);
+  });
+}
+
+test('a WhatsApp value that cannot be a phone number publishes no link', async ({ page }) => {
+  await isolate(page, { contact_whatsapp: '5555' }); await page.goto('/');
+  await expect(page.getByText(/Todos los derechos reservados/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true })).toHaveCount(0);
+});
+
+for (const width of [320, 390, 768]) {
+  test(`the floating WhatsApp action leaves the footer legible at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await isolate(page, { contact_whatsapp: '5555 0000' }); await page.goto('/');
+    const action = page.getByRole('link', { name: 'Escríbenos por WhatsApp', exact: true });
+    const legal = page.getByText(/Todos los derechos reservados/);
+    await expect(action).toBeVisible();
+    await expect.poll(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const [button, text] = [await action.boundingBox(), await legal.boundingBox()];
+      return Math.round(button.y - (text.y + text.height));
+    }).toBeGreaterThanOrEqual(8);
+    await expect(legal).toBeInViewport({ ratio: 1 });
+  });
+}

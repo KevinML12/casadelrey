@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/feed';
 import { socialProfiles } from '../../lib/socialProfiles';
+import { bankInfo } from '../../lib/bankInfo';
 
 // Solo datos CONFIRMADOS (CONTEXTO_IGLESIA jul-2026): dirección real,
 // redes oficiales, podcast y fundadores. Nada inventado — teléfono,
@@ -21,8 +22,12 @@ const NAV = [
 // pictogramas.
 export default function Footer() {
   const settings = useApi('/settings') || {};
+  // El boton fijo de WhatsApp (App.jsx) queda encima del final de la pagina.
+  // Bajo 1024 px cae sobre la linea de copyright, asi que ahi el pie le deja
+  // su franja libre; desde lg el texto centrado ya no lo alcanza.
+  const clearance = bankInfo(settings).whatsapp ? 'pb-24 lg:pb-8' : 'pb-8';
   return (
-    <footer className="relative bg-bg pt-14 sm:pt-20 pb-8 border-t border-white/5 overflow-hidden">
+    <footer className={`relative bg-bg pt-14 sm:pt-20 ${clearance} border-t border-white/5 overflow-hidden`}>
       <div className="relative z-10 max-w-6xl mx-auto px-6">
 
         <div className="grid md:grid-cols-[1.2fr_1fr_1fr] gap-10 md:gap-12 mb-10 sm:mb-14">
