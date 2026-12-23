@@ -63,3 +63,40 @@ test('administrator readiness follows saved fields and clearing removes the publ
   await payment(page); await expect(page.getByRole('link', { name: /coordinar tu depósito/i })).toBeVisible();
   await expect(page.getByText(complete.bank_account, { exact: true })).toHaveCount(0);
 });
+
+// wa.me rechaza un numero sin codigo de pais. El de 8 digitos es como se
+// escribe a mano en Guatemala, asi que se publica completado con el 502.
+const footerWhatsApp = page => page.getByRole('contentinfo').getByRole('link', { name: 'WhatsApp', exact: true });
+for (const [typed, linked] of [['5555 0000', '50255550000'], ['+502 5555-0000', '50255550000'], ['0050255550000', '50255550000']]) {
+  test(`WhatsApp saved as "${typed}" is linked in international format`, async ({ page }) => {
+    await isolate(page, { contact_whatsapp: typed }); await page.goto('/conectate');
+    await expect(footerWhatsApp(page)).toHaveAttribute('href', `https://wa.me/${linked}`);
+    await expect(page.getByRole('main').getByRole('link', { name: 'WhatsApp', exact: true })).toHaveAttribute('href', `https://wa.me/${linked}`);
+    await payment(page);
+    await expect(page.getByRole('link', { name: /coordinar tu depósito/i })).toHaveAttribute('href', `https://wa.me/${linked}`);
+  });
+}
+
+test('a WhatsApp value that cannot be a phone number publishes no link', async ({ page }) => {
+  await isolate(page, { contact_whatsapp: '5555' }); await page.goto('/conectate');
+  await expect(page.getByText(/Todos los derechos reservados/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'WhatsApp', exact: true })).toHaveCount(0);
+});
+
+// WhatsApp es un canal mas del pie y de Conectate, con su nombre. Un boton
+// flotante sobre las fotos es el widget de toda plantilla: no vuelve.
+for (const width of [390, 1440]) {
+  test(`nothing floats over the public pages besides the navigation at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await isolate(page, { contact_whatsapp: '5555 0000' });
+    for (const path of ['/', '/events', '/conectate']) {
+      await page.goto(path);
+      await expect(footerWhatsApp(page)).toBeVisible();
+      const floating = await page.evaluate(() => [...document.querySelectorAll('a, button')]
+        .filter(el => el.getClientRects().length && !el.closest('header') && !el.classList.contains('skip-link'))
+        .filter(el => { for (let node = el; node && node !== document.body; node = node.parentElement) if (getComputedStyle(node).position === 'fixed') return true; return false; })
+        .map(el => `${el.tagName.toLowerCase()} ${(el.textContent || '').trim().slice(0, 30)}`));
+      expect(floating, path).toEqual([]);
+    }
+  });
+}

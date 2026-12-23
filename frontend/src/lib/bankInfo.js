@@ -1,3 +1,5 @@
+import { whatsappNumber } from './whatsapp';
+
 export const BANK_FIELDS = [
   ['bank_name', 'Banco'],
   ['bank_account', 'Número de cuenta'],
@@ -10,11 +12,10 @@ export const BANK_FIELDS = [
 export function bankInfo(settings = {}) {
   const value = key => typeof settings[key] === 'string' ? settings[key].trim() : '';
   const missing = BANK_FIELDS.filter(([key]) => !value(key)).map(([, label]) => label);
-  const phone = value('contact_whatsapp').replace(/\D/g, '');
   return {
     hasAccount: missing.length === 0,
     missing,
-    whatsapp: /^\d{8,15}$/.test(phone) ? phone : '',
+    whatsapp: whatsappNumber(value('contact_whatsapp')),
     bankName: value('bank_name'),
     holder: value('bank_holder'),
     rows: BANK_FIELDS.map(([key, label]) => ({

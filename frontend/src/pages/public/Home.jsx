@@ -8,7 +8,6 @@ import HomeHero from '../../components/sections/HomeHero';
 import VisitExperience from '../../components/sections/VisitExperience';
 import SocialSection from '../../components/sections/SocialSection';
 import SectionBg from '../../components/ui/SectionBg';
-import PhotoImage from '../../components/ui/PhotoImage';
 import CollectionStatus from '../../components/ui/CollectionStatus';
 import EmptyInvite from '../../components/ui/EmptyInvite';
 
@@ -124,30 +123,13 @@ function MensajesCarousel() {
     </div>
     {resource.loading || resource.error
       ? <div className="max-w-6xl mx-auto px-6 pb-12"><CollectionStatus loading={resource.loading} label="los mensajes" onRetry={resource.retry} /></div>
-      : <>
-      {posts.length > 1 && <div className="hidden lg:grid max-w-6xl mx-auto px-6 pb-16 grid-cols-3 gap-6">
-        {posts.slice(0, 3).map(post => {
-          const cta = 'btn-spring focus-ring inline-flex mt-5 min-h-11 items-center rounded-pill bg-white px-5 py-2 text-14 font-bold text-bg';
-          return <article key={post.key} className="liquid-glass card-spring flex flex-col overflow-hidden rounded-[16px] text-white">
-            <PhotoImage src={post.image} fallbackSrc="/images/backgrounds/congregacion.webp" alt="" loading="lazy" decoding="async" className="h-48 w-full object-cover" />
-            <div className="flex flex-1 flex-col p-6">
-              <h3 className="text-20 font-bold leading-snug line-clamp-2">{post.title}</h3>
-              {post.excerpt && <p className="mt-3 text-15 leading-relaxed text-white/85 line-clamp-3">{post.excerpt}</p>}
-              <div className="mt-auto">{post.href
-                ? <a href={post.href} target="_blank" rel="noopener noreferrer" className={cta}>Leer mensaje</a>
-                : <Link to={post.to} className={cta}>Leer mensaje</Link>}</div>
-            </div>
-          </article>;
-        })}
-      </div>}
-      <div className={posts.length > 1 ? 'lg:hidden' : ''}><SceneCarousel items={posts} label="Mensajes de la comunidad" photoPreview empty="Sin mensajes publicados aún." renderContent={post => <>
+      : <SceneCarousel items={posts} label="Mensajes de la comunidad" photoPreview empty="Sin mensajes publicados aún." renderContent={post => <>
         <h3 className="text-24 sm:text-28 font-bold line-clamp-2">{post.title}</h3>
         {post.excerpt && <p className="mt-3 text-16 text-white/85 line-clamp-2">{post.excerpt}</p>}
         {post.href
           ? <a href={post.href} target="_blank" rel="noopener noreferrer" className="btn-spring focus-ring inline-flex mt-5 min-h-11 items-center rounded-pill bg-white px-5 py-2 text-14 font-bold text-bg">Leer mensaje</a>
           : <Link to={post.to} className="btn-spring focus-ring inline-flex mt-5 min-h-11 items-center rounded-pill bg-white px-5 py-2 text-14 font-bold text-bg">Leer mensaje</Link>}
-      </>} /></div>
-      </>}
+      </>} />}
   </section>;
 }
 

@@ -6,6 +6,7 @@ import Input, { Textarea } from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import StatCard from '../../components/ui/StatCard';
 import { useVolunteerAreas } from '../../lib/volunteerAreas';
+import { whatsappNumber } from '../../lib/whatsapp';
 import VolunteerReportForm from '../../components/sections/VolunteerReportForm';
 import ModalWrapper from '../../components/ui/ModalWrapper';
 import VolunteerReports from '../../components/sections/VolunteerReports';
@@ -195,9 +196,9 @@ export default function VolunteerDashboard() {
               {myLeader?.area && <p className="text-body-s text-bg/50 truncate">{myLeader.area}</p>}
             </div>
             <div className="flex gap-2 shrink-0">
-              {myLeader?.phone && (
+              {whatsappNumber(myLeader?.phone) && (
                 <a
-                  href={`https://wa.me/${myLeader.phone.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola ${volunteer.assigned_leader_name.split(' ')[0]}, soy ${user?.name || 'voluntario'} de ${dept?.label || 'voluntariado'}.`)}`}
+                  href={`https://wa.me/${whatsappNumber(myLeader.phone)}?text=${encodeURIComponent(`Hola ${volunteer.assigned_leader_name.split(' ')[0]}, soy ${user?.name || 'voluntario'} de ${dept?.label || 'voluntariado'}.`)}`}
                   target="_blank" rel="noopener noreferrer"
                   className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-bg text-white text-label-m font-semibold hover:opacity-90 transition-opacity"
                 >

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApi } from '../../lib/feed';
 import { socialProfiles } from '../../lib/socialProfiles';
+import { bankInfo } from '../../lib/bankInfo';
 
 // Solo datos CONFIRMADOS (CONTEXTO_IGLESIA jul-2026): dirección real,
 // redes oficiales, podcast y fundadores. Nada inventado — teléfono,
@@ -21,6 +22,10 @@ const NAV = [
 // pictogramas.
 export default function Footer() {
   const settings = useApi('/settings') || {};
+  // WhatsApp va junto a las redes, como un canal mas y con su nombre: no hay
+  // boton flotante sobre las fotos.
+  const { whatsapp } = bankInfo(settings);
+  const channels = [...(whatsapp ? [{ label: 'WhatsApp', href: `https://wa.me/${whatsapp}` }] : []), ...socialProfiles(settings)];
   return (
     <footer className="relative bg-bg pt-14 sm:pt-20 pb-8 border-t border-white/5 overflow-hidden">
       <div className="relative z-10 max-w-6xl mx-auto px-6">
@@ -41,7 +46,7 @@ export default function Footer() {
             </Link>
             {settings.about_founders_names && <p className="text-14 text-white/70 font-medium leading-relaxed max-w-xs">{settings.about_founders_names}</p>}
             <div className="flex flex-wrap items-center gap-2.5">
-              {socialProfiles(settings).map(s => (
+              {channels.map(s => (
                 <a
                   key={s.label}
                   href={s.href}

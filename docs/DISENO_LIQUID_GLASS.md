@@ -1,6 +1,6 @@
 # Frontend Casa del Rey — dirección vigente
 
-Actualizado el 3 de noviembre de 2026 con las indicaciones del usuario. Esta dirección sustituye las exploraciones anteriores con inclinación, perspectiva, ventanas apiladas o reflejos al cursor.
+Actualizado el 22 de diciembre de 2026 con las indicaciones del usuario. Esta dirección sustituye las exploraciones anteriores con inclinación, perspectiva, ventanas apiladas o reflejos al cursor.
 
 ## Identidad
 
@@ -31,6 +31,7 @@ El Blog abre sobre la fotografía del mensaje elegido. La cabecera «Blog» es d
 | Titulares | `text-d1`, `text-d2`, `text-d3`; una sola etiqueta h1 por página |
 | Card / panel / botón | 12–16 px para contenido; 16–20 px para vistas fotográficas pendientes de migración; cápsulas para acciones principales |
 | `.liquid-glass` y `.glass` | Gradiente blanco al 5%, 1.4%, 0.8%; blur 8 px y borde/bisel estático |
+| `.liquid-glass--photo` | Ficha sobre fotografía: mismo relleno; el filtro desenfoca 14 px, satura 140% y oscurece al 48% lo que hay detrás |
 | `.glass-light` | Conservar gradiente blanco 62%, 42%, 28%; blur 22 px, tinta navy |
 | Navegación | Cristal claro, radio de 16 px y mismo tono existente; más cobertura al desplazarse para mantener legibilidad |
 
@@ -84,7 +85,7 @@ El panel Admin/Líder/Voluntario conserva su variante clara del material y sus c
 
 ## Vistas previas fotográficas (27 de octubre)
 
-Las vistas previas de eventos, mensajes y colecciones deben dejar una parte amplia de la fotografía visible, sin desenfoque. El cristal sólo sostiene la ficha breve: título, dato principal y acción. Aplicar el contraste con un degradado localizado hacia la ficha, sin apagar toda la foto. Reducir el desenfoque de esa ficha a 5 px, conservar el filo estático fino y los radios de 16 px. Inspiración editorial de Pinterest: fotografía protagonista y jerarquía sobria, sin mosaicos recargados en la vista previa. La fotografía interior amplia se reserva para el detalle abierto y los retratos de pastores. Recorrer por disolución, abrir los detalles completos en el mismo lenguaje de ventanas y conservar los flujos existentes.
+Las vistas previas de eventos, mensajes y colecciones deben dejar una parte amplia de la fotografía visible, sin desenfoque. El cristal sólo sostiene la ficha breve: título, dato principal y acción. Aplicar el contraste con un degradado localizado hacia la ficha, sin apagar toda la foto. La ficha usa la variante `.liquid-glass--photo` (ver «Sin aspecto de plantilla»), con el filo estático fino y los radios de 16 px. Inspiración editorial de Pinterest: fotografía protagonista y jerarquía sobria, sin mosaicos recargados en la vista previa. La fotografía interior amplia se reserva para el detalle abierto y los retratos de pastores. Recorrer por disolución, abrir los detalles completos en el mismo lenguaje de ventanas y conservar los flujos existentes.
 
 ## Identificación e interacción de controles
 
@@ -95,3 +96,13 @@ Mostrar el identificador «Colección · Anterior / Siguiente» y la posición s
 La prohibición anterior de imágenes interiores se limita a las fichas principales de vista previa. `WindowStack` abre una ventana amplia con una fotografía completa de alta calidad y detalles a un lado; conserva el fondo fotográfico. Galería y Fotos mantienen la imagen elegida al cambiar de pestaña. El visor usa los originales R2 y los derivados locales responsive, sin ampliar miniaturas. El retrato de fundadores tiene su propio slot `about_fundadores`; `about_pastores` conserva la foto administrada del equipo pastoral. Ambos usan sus fotografías locales anteriores sólo como respaldo.
 
 `LayeredPanel` aplica una superposición sutil de primer plano según puntero fino y posición de scroll; no mueve el reflejo ni la cámara. Se desactiva con movimiento reducido y no depende del hover para mostrar información. Voluntariado permite ir directamente a cualquier departamento publicado desde un selector compacto. `VisitExperience` comparte dirección, mapa, podcast y horario administrables entre Inicio y Nosotros; permite copiar información y sólo ofrece reproducción si existe un enlace HTTP(S) configurado. Los nuevos slots de visita/podcast y el enlace opcional aparecen en los recursos existentes de administración.
+
+## Sin aspecto de plantilla — 22 de diciembre
+
+Tres decisiones del dueño tras revisar el sitio publicado. Las tres se vigilan con pruebas (`scene-modules.spec.js` y `bank-configuration.spec.js`).
+
+- **Ficha sobre fotografía.** La ficha de las escenas (Inicio, Células, Eventos, Blog y Voluntariado) usa `.liquid-glass--photo`: conserva el relleno del cristal y es el filtro el que desenfoca (14 px), satura (140%) y oscurece (48%) lo que tiene detrás, de modo que cada ficha toma el color de su foto. No volver a un tinte navy uniforme: convertía todas las fichas en la misma caja azul. El velo de la sección queda en 90% / 30% / 5% para que la foto conserve su color. Contraste medido del texto de descripción en el peor caso (Voluntariado): 4.5:1. Los valores viven en `index.css`; ningún componente redefine `--glass-dark-*` en línea.
+- **Mensajes en Inicio.** Una sola escena con la foto del mensaje a todo el ancho, en móvil y en escritorio. Sin grilla de tarjetas con foto, título, resumen y botón.
+- **WhatsApp.** Es un enlace con su nombre: bajo el formulario de Conéctate y como un canal más en el pie, junto a las redes. Sin botón flotante sobre las fotos: fuera de la navegación, nada queda fijo sobre el contenido. El número se publica siempre con código de país; uno de 8 dígitos se completa con 502.
+
+Equipos de gama baja (`html.low-tier`: 2 GB de memoria o menos, o 4 GB con 4 núcleos o menos): se apaga todo desenfoque y cada material cae al mismo aspecto que con «reducir transparencia». Los núcleos por sí solos no clasifican, porque Safari los reporta recortados en todo iPhone.

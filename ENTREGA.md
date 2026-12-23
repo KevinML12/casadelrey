@@ -19,7 +19,7 @@ Documento de cierre para la iglesia Casa del Rey (Huehuetenango). No contiene co
 | Elemento | Ubicacion |
 | --- | --- |
 | Codigo fuente | Repositorio GitHub `casadelrey` (frontend, backend, operaciones) |
-| Manual de usuario | `MANUAL_USUARIO_CASADELREY.md` y `entrega/Manual_Usuario_Casa_del_Rey.docx` |
+| Manual de usuario | `MANUAL_USUARIO_CASADELREY.md` (breve, por rol) y su version en Word, `entrega/Manual_Usuario_Casa_del_Rey.docx`. Guia detallada pantalla por pantalla: `docs/MANUAL_DETALLADO.md` |
 | Guia de despliegue | `DEPLOY.md` |
 | Guia tecnica | `DOC_MAESTRO.md` |
 | Auditoria final | `AUDITORIA_FINAL.md` |
