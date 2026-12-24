@@ -65,9 +65,12 @@ test('volunteer submits via self-service and the shared close works', async ({ p
   await dialog.getByLabel('Área de Servicio *').fill('Bienvenida');
   await dialog.getByLabel('Fecha del Servicio *').fill('2026-10-03');
   await dialog.getByRole('button', { name: 'Enviar Reporte' }).click();
-  await expect(dialog).toHaveCount(0);
+  // La ventana ya no se cierra sola: la confirmación se queda a la vista.
+  await expect(dialog.getByRole('heading', { name: '¡Reporte enviado!' })).toBeVisible();
   expect(submitted.area).toBe('Bienvenida');
   expect(submitted.volunteer_name).toBe('Fixture volunteer');
+  await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
   await trigger.click();
   await dialog.getByRole('button', { name: 'Cerrar', exact: true }).click();
   await expect(dialog).toHaveCount(0);

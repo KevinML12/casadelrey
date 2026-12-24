@@ -32,6 +32,7 @@ export function FilterChip({ selected, count, children, className = '', ...props
   return (
     <button
       type="button"
+      aria-pressed={Boolean(selected)}
       className={
         'inline-flex items-center gap-1.5 h-8 px-4 rounded-full border ' +
         'text-13 font-semibold whitespace-nowrap ' +

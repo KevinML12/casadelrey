@@ -1,6 +1,8 @@
 // ============================================================
 //  LeaderMyProfile — el lider edita su PROPIA ficha del directorio
-//  publico (foto/telefono/correo/area) sin depender de un admin. Antes
+//  (foto/telefono/correo/area) sin depender de un admin. La ficha la
+//  ven sus voluntarios en «Tu líder»; la pagina publica de Celulas no
+//  la muestra. Antes
 //  solo /admin/leader-directory podia tocar estos campos -- pedido real
 //  del usuario ("un lider no puede editar su propia ficha").
 //  is_active queda fuera a proposito: publicarla en el sitio lo decide
@@ -78,14 +80,14 @@ export default function LeaderMyProfile() {
       <div className="flex items-center gap-4 mb-2">
         <div>
           <h1 className="text-headline-s text-bg font-black leading-tight">Mi ficha de directorio</h1>
-          <p className="text-body-s text-bg/50 mt-0.5">Lo que ven de ti en Células y el dashboard de voluntarios.</p>
+          <p className="text-body-s text-bg/50 mt-0.5">Lo que ven de ti los voluntarios que te asignan, en «Tu líder» de su panel.</p>
         </div>
       </div>
 
       <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-label-m font-medium mb-6 ${
         form.is_active ? 'bg-emerald text-white' : 'bg-bg/8 text-bg/60'
       }`}>
-        {form.is_active ? 'Visible en el sitio' : 'Pendiente de revisión por un admin'}
+        {form.is_active ? 'Visible para los voluntarios' : 'Pendiente de revisión por un admin'}
       </span>
 
       <form onSubmit={handleSubmit} className="space-y-4 glass-light rounded-[24px] card-spring p-5 sm:p-6">

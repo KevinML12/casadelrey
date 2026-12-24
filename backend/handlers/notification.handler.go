@@ -20,7 +20,8 @@ func NewNotificationHandler(db *gorm.DB) *NotificationHandler {
 }
 
 // GetCounts GET /api/v1/admin/notifications/counts — admin o líder.
-// Devuelve el número de peticiones sin leer, reportes pendientes y voluntarios pendientes.
+// Devuelve los pendientes de cada menú. Para un líder, cada contador cuenta
+// lo mismo que él ve al abrir ese menú: lo suyo, no lo de toda la iglesia.
 func (h *NotificationHandler) GetCounts(c echo.Context) error {
 	role, _ := c.Get("user_role").(string)
 	uid, _ := c.Get("user_id").(uint)
@@ -44,9 +45,17 @@ func (h *NotificationHandler) GetCounts(c echo.Context) error {
 		log.Printf("[Notifications] Error cell reports: %v", err)
 	}
 
-	volQ := h.DB.Model(&models.Volunteer{}).Where("status = ?", "pendiente")
+	// Voluntarios. Administrador: inscripciones que nadie ha asignado
+	// ("pendiente"). Líder: los que le asignaron y aún no tienen cuenta, que
+	// son los que su lista muestra con «Crear usuario». Asignar un voluntario
+	// le cambia el estado a "asignado" (VolunteerHandler.Assign), así que
+	// contarle al líder los "pendiente" daba siempre cero y su contador nunca
+	// marcaba nada.
+	volQ := h.DB.Model(&models.Volunteer{})
 	if role == "leader" {
-		volQ = volQ.Where("assigned_leader_id = ?", uid)
+		volQ = volQ.Where("assigned_leader_id = ? AND status <> ?", uid, "usuario_creado")
+	} else {
+		volQ = volQ.Where("status = ?", "pendiente")
 	}
 	if err := volQ.Count(&pendingVolunteers).Error; err != nil {
 		log.Printf("[Notifications] Error volunteers: %v", err)
@@ -58,9 +67,15 @@ func (h *NotificationHandler) GetCounts(c echo.Context) error {
 		}
 	}
 
-	// Tarjetas de conexión sin contactar aún — visible a admin y líder por
-	// igual (nacen sin asignar; cualquiera del equipo puede darles seguimiento).
-	if err := h.DB.Model(&models.ConnectCard{}).Where("status = ?", "nuevo").Count(&pendingConnectCards).Error; err != nil {
+	// Tarjetas de conexión sin contactar aún. El líder solo ve en su lista
+	// las que le asignaron (ConnectCardHandler.GetAll), así que su contador
+	// cuenta esas mismas; antes contaba las de toda la iglesia y marcaba
+	// pendientes que él no podía abrir. El administrador ve el total.
+	cardsQ := h.DB.Model(&models.ConnectCard{}).Where("status = ?", "nuevo")
+	if role == "leader" {
+		cardsQ = cardsQ.Where("leader_assigned_id = ?", uid)
+	}
+	if err := cardsQ.Count(&pendingConnectCards).Error; err != nil {
 		log.Printf("[Notifications] Error connect cards: %v", err)
 	}
 

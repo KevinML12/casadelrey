@@ -350,7 +350,7 @@ Al iniciar sesión, el voluntario entra a su panel. Arriba verá su nombre y el 
    - "Líder de Área" (opcional).
    - "Asistencia del Equipo (Opcional)". El número no puede ser negativo.
    - "Notas o Testimonios" y una "Foto (Opcional)" con "Subir foto".
-3. Toque "Enviar Reporte". Verá "¡Reporte enviado!".
+3. Toque "Enviar Reporte". Verá "¡Reporte enviado!". La ventana no se cierra sola: toque "Cerrar" para volver a su panel, o "Enviar otro".
 4. Sus reportes aparecen en "Reportes de servicio" con su estado: "Pendiente", "Aprobado" o "Rechazado". Toque "Actualizar reportes" para ver cambios.
 
 Un administrador revisa y aprueba los reportes.
@@ -388,17 +388,18 @@ Muestra el resumen de sus reportes: cantidad de reportes, asistentes, conversion
 1. Toque "Células" en el menú. Se abre "Reportes de Células".
 2. Toque "Nuevo reporte".
 3. Llene el formulario "Reporte de Célula":
-   - **Identificación:** el "Tipo y código de célula" ya viene puesto y no se puede cambiar. Escriba el "Nombre de la célula" y la "Fecha de la reunión" (obligatorios).
+   - **Identificación:** el "Tipo y código de célula" y el "Nombre de la célula" ya vienen puestos con los de la célula que le asignaron en "Células", y no se pueden cambiar. Escriba la "Fecha de la reunión" (obligatoria). Si dice "Todavía no tienes una célula asignada", puede enviar el reporte igual y pedir al administrador que se la asigne.
    - **Responsables:** el campo "Líder" ya trae su nombre. Escriba el "Pastor asignado".
    - **Anfitrión:** "Nombre del anfitrión", "Teléfono" y "Dirección".
    - **Tema:** "Tema de la reunión".
    - **Números:** "Total asistentes", "Convertidos", "Reconciliados" y "Ofrenda (Q)". El sitio suma solo los "Nuevos total".
    - **Notas** y "Foto de la reunión" (toque "Subir foto").
-4. Toque "Enviar Reporte". Verá "¡Reporte enviado!" y "Pendiente de aprobación pastoral.".
+4. Toque "Enviar Reporte". Verá "¡Reporte enviado!" y "Pendiente de aprobación pastoral.". El formulario no se cierra solo: toque "Cerrar", o "Enviar otro" para cargar otra reunión.
 
 **Ver sus reportes**
 - Use los filtros "Todos", "Pendientes", "Aprobados" y "Rechazados".
 - Toque "Ver más" en un reporte para ver todos sus datos.
+- Se muestran 20 reportes por página; al final de la lista están los números de página.
 - Un administrador aprueba o rechaza cada reporte.
 
 ### 5.3 Boletas de nuevos ("Nuevos")
@@ -443,8 +444,8 @@ Aquí aparecen las personas que llenaron "Conéctate" o pidieron una célula y q
 
 ### 5.6 Directorio y Eventos
 
-- **Directorio:** muestra "Tu célula asignada".
-- **Eventos:** muestra los eventos y, al tocar uno, quién se inscribió. Usted solo puede consultar; crear o editar eventos lo hace un administrador.
+- **Directorio:** muestra "Tu célula asignada": la que el administrador le asignó en "Células", con su nombre, código, tipo y número de miembros. Si dice "Sin células asignadas", pida al administrador que lo elija como líder de su célula.
+- **Eventos:** muestra los eventos y, al tocar uno, quién se inscribió (20 por página). Usted solo puede consultar; crear o editar eventos lo hace un administrador.
 
 ### 5.7 Mi célula
 
@@ -457,7 +458,7 @@ Si ve "Todavía no tienes una célula asignada", pida al administrador que lo as
 
 ### 5.8 Mi ficha
 
-Es su ficha en el directorio de líderes que se muestra en "Células" y en el panel de los voluntarios.
+Es su ficha en el directorio de líderes. La ven los voluntarios que le asignan, en "Tu líder" de su panel; la página pública de "Células" muestra solo su nombre.
 1. Toque "Mi ficha". Se abre "Mi ficha de directorio".
 2. Para poner o reemplazar su foto, toque "Subir foto" o "Cambiar foto".
 3. Edite "Nombre", "Área / célula", "WhatsApp (con 502)" y "Correo de contacto".
@@ -564,9 +565,9 @@ Las otras pestañas:
    - "Fecha límite de pago".
    - "Reserva de cupo (horas)": cuánto tiempo se guarda el lugar mientras el pago está pendiente. Si se rechaza el pago, el lugar se libera.
 4. Toque "Guardar evento".
-5. Toque un evento de la lista para ver las inscripciones: nombre, correo, teléfono, número de personas y estado del pago ("Pago pendiente · reserva temporal", "Pago verificado", "Pago rechazado · cupo liberado", "Registro confirmado").
+5. Toque un evento de la lista para ver las inscripciones (20 por página): nombre, correo, teléfono, número de personas y estado del pago ("Pago pendiente · reserva temporal", "Pago verificado", "Pago rechazado · cupo liberado", "Registro confirmado").
 6. Para quitar una inscripción, toque "Cancelar" junto a la persona y confirme.
-7. "Editar" y "Eliminar" están en cada evento.
+7. "Editar" y "Ocultar" están en cada evento. "Ocultar" lo quita del sitio sin borrarlo ni perder sus inscripciones: queda en la lista marcado como "Oculto" y vuelve al sitio con "Mostrar".
 
 Los eventos con pago necesitan los datos bancarios completos en "Configuración".
 
@@ -622,10 +623,10 @@ Agrupan las células por edad o tipo (por ejemplo, varones o jóvenes) en "Inici
 
 **Líderes (directorio)**
 
-Es la lista pública de líderes con foto y contacto. No es lo mismo que las cuentas de usuario.
+Es el directorio de líderes con foto y contacto que ve cada voluntario en "Tu líder" de su panel. No es lo mismo que las cuentas de usuario.
 1. Toque "Líderes" y luego "Nuevo líder".
 2. Suba la foto ("Subir foto"), escriba el nombre, "Área / célula", "WhatsApp (con 502)" y "Correo". La "Dirección (privada, nunca pública)" sirve para ubicar al líder.
-3. Marque "Visible en el sitio (células y voluntarios)".
+3. Marque "Visible para los voluntarios".
 4. Toque "Agregar líder".
 5. Use "Mostrar" para publicar las fichas que los líderes editan desde "Mi ficha".
 
@@ -666,7 +667,7 @@ Son las personas que llenaron "Conéctate" o pidieron una célula.
 4. "Eliminar" borra la tarjeta (pide confirmación).
 
 **Peticiones de oración (incluye la lista semanal imprimible y el correo de los lunes)**
-1. Toque "Peticiones". Verá todas las peticiones con nombre, asunto, correo, mensaje y fecha. Las nuevas dicen "Nueva".
+1. Toque "Peticiones". Verá las peticiones, 20 por página, con nombre, asunto, correo, mensaje y fecha. Las nuevas dicen "Nueva". Toque "Sin responder" para ver solo las que faltan, escriba en "Buscar peticiones" para encontrar una por nombre, asunto o mensaje, y use los números del final para pasar de página.
 2. Cuando ya dio seguimiento a una petición, toque "Marcar como respondida".
 
 **Lista semanal imprimible:**
@@ -683,7 +684,7 @@ La lista incluye las peticiones de la **semana en curso** (desde el lunes hasta 
 
 **Reportes de célula**
 1. Toque "Reportes de célula". Verá todos los reportes de todas las células, con totales y un "Resumen por célula".
-2. Use los filtros "Pendientes", "Aprobados" y "Rechazados".
+2. Use los filtros "Pendientes", "Aprobados" y "Rechazados". Se muestran 20 por página; al final de la lista están los números de página.
 3. Toque "Ver más" en un reporte pendiente y luego "Aprobar" o "Rechazar".
 4. Con "Nuevo reporte" también puede cargar un reporte usted mismo, eligiendo el tipo y código de la célula.
 
@@ -694,7 +695,7 @@ Funciona igual que para el líder (sección [5.3](#53-boletas-de-nuevos-nuevos))
 ### 6.6 Finanzas: comprobantes, donaciones y destinos
 
 **Comprobantes (verificar, rechazar y revertir)**
-1. Toque "Comprobantes". Use los filtros "Todos", "Pendientes", "Verificados" y "Rechazados".
+1. Toque "Comprobantes". Use los filtros "Todos", "Pendientes", "Verificados" y "Rechazados". Se muestran 20 por página; al final de la lista están los números de página.
 2. Toque un comprobante para abrir "Verificar comprobante". Toque la imagen para verla en tamaño completo. Revise pagador, teléfono, monto, banco, referencia y propósito, y compárelos con el estado de cuenta del banco.
 3. Si el depósito está bien, toque "Aprobar" y luego "Aprobar comprobante". La persona recibe un correo, y su inscripción al evento o su donación queda confirmada.
 4. Si hay un problema:

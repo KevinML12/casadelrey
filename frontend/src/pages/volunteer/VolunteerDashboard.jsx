@@ -237,7 +237,7 @@ export default function VolunteerDashboard() {
       
       {showReportForm && (
         <ModalWrapper onClose={() => setShowReportForm(false)} ariaLabel="Reporte de servicio">
-          <VolunteerReportForm onSuccess={() => { setShowReportForm(false); setReportRevision(value => value + 1); }} />
+          <VolunteerReportForm onSuccess={() => setReportRevision(value => value + 1)} />
         </ModalWrapper>
       )}
 

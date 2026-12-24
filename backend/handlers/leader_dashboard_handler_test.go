@@ -56,40 +56,25 @@ func TestGetLeaderKPIs_Retorna200(t *testing.T) {
 }
 
 // ─── GetCellDirectory ─────────────────────────────────────────────────────────
+//
+// El comportamiento (asignación en «Células» primero, código heredado después,
+// conteo de miembros) se prueba con datos reales en
+// TestDirectorioDelLider_UsaLaAsignacionDeCelulas (panel_cotejo_test.go).
+// Aquí solo se fija que el líder consulte únicamente su propia fila y que un
+// fallo de la base responda 500.
 
-func TestGetCellDirectory_Admin_Retorna200(t *testing.T) {
+func TestGetCellDirectory_Leader_SoloConsultaSuFila(t *testing.T) {
 	db, mock, sqlDB := newMockDB(t)
 	defer sqlDB.Close()
 	h := handlers.NewLeaderDashboardHandler(db)
 
-	// Leaders query
-	mock.ExpectQuery(`SELECT .* FROM "users"`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "email", "cell_code", "cell_type"}).
-			AddRow(1, "Carlos", "c@t.com", "H1", "hombres").
-			AddRow(2, "Ana",    "a@t.com", "M2", "mujeres"))
-	// Member count for each leader (2 calls)
-	mock.ExpectQuery(`SELECT count\(\*\) FROM "users"`).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(5))
-	mock.ExpectQuery(`SELECT count\(\*\) FROM "users"`).
-		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(7))
-
-	c, rec := newCtx(t, ctxOpts{method: "GET", role: "admin", userID: 0})
-	require.NoError(t, h.GetCellDirectory(c))
-	assert.Equal(t, http.StatusOK, rec.Code)
-
-	var resp []map[string]interface{}
-	decodeBody(t, rec, &resp)
-	assert.Len(t, resp, 2)
-}
-
-func TestGetCellDirectory_Leader_SolaPropia_Retorna200(t *testing.T) {
-	db, mock, sqlDB := newMockDB(t)
-	defer sqlDB.Close()
-	h := handlers.NewLeaderDashboardHandler(db)
-
-	mock.ExpectQuery(`SELECT .* FROM "users"`).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "email", "cell_code", "cell_type"}).
-			AddRow(7, "Pedro", "p@t.com", "J3", "jovenes"))
+	mock.ExpectQuery(`SELECT .* FROM "users" WHERE role = \$1 AND id = \$2`).
+		WithArgs("leader", 7).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "email"}).AddRow(7, "Pedro", "p@t.com"))
+	// Célula asignada en «Células».
+	mock.ExpectQuery(`SELECT .* FROM "cells" WHERE leader_id = \$1`).
+		WithArgs(7, 1).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "code", "name", "type", "leader_id"}).AddRow(4, "J3", "Jóvenes", "jovenes", 7))
 	mock.ExpectQuery(`SELECT count\(\*\) FROM "users"`).
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(12))
 
@@ -99,6 +84,20 @@ func TestGetCellDirectory_Leader_SolaPropia_Retorna200(t *testing.T) {
 
 	var resp []map[string]interface{}
 	decodeBody(t, rec, &resp)
-	assert.Len(t, resp, 1)
+	require.Len(t, resp, 1)
+	assert.Equal(t, "J3", resp[0]["cell_code"])
 	assert.Equal(t, float64(12), resp[0]["member_count"])
+	require.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestGetCellDirectory_ErrorDB_Retorna500(t *testing.T) {
+	db, mock, sqlDB := newMockDB(t)
+	defer sqlDB.Close()
+	h := handlers.NewLeaderDashboardHandler(db)
+
+	mock.ExpectQuery(`SELECT .* FROM "users"`).WillReturnError(assert.AnError)
+
+	c, rec := newCtx(t, ctxOpts{method: "GET", role: "admin", userID: 1})
+	require.NoError(t, h.GetCellDirectory(c))
+	assert.Equal(t, http.StatusInternalServerError, rec.Code)
 }

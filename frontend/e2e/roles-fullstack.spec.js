@@ -483,9 +483,12 @@ test("leader updates only their own cell, submits a report and receives administ
   await page
     .getByRole("button", { name: "Nuevo reporte", exact: true })
     .click();
-  await page
-    .getByLabel("Nombre de la célula *", { exact: true })
-    .fill("Comunidad E2E");
+  // The form shows the leader's own cell (assigned in «Células»); the leader
+  // no longer types a name or a code the server would overwrite anyway.
+  await expect(
+    page.getByLabel("Nombre de la célula *", { exact: true }),
+  ).toHaveValue("Comunidad E2E");
+  await expect(page.locator("form").getByPlaceholder("Nº")).toHaveValue("1");
   await page
     .getByLabel("Fecha de la reunión *", { exact: true })
     .fill("2026-11-02");
@@ -506,6 +509,10 @@ test("leader updates only their own cell, submits a report and receives administ
   expect(response.status()).toBe(201);
   const report = await response.json();
   report.ID = report.ID || report.id;
+  // The confirmation stays on screen instead of closing with the form.
+  await expect(
+    page.getByRole("heading", { name: "¡Reporte enviado!", exact: true }),
+  ).toBeVisible();
   await login(page, "other_leader");
   const otherAuth = await headers(page);
   expect(
@@ -1164,6 +1171,11 @@ test("volunteer application becomes an assigned verified account and a reviewed 
   const reportResponse = await submitted;
   expect(reportResponse.status()).toBe(201);
   const report = await reportResponse.json();
+  // The confirmation stays in the window until the volunteer closes it.
+  await expect(
+    modal.getByRole("heading", { name: "¡Reporte enviado!", exact: true }),
+  ).toBeVisible();
+  await modal.getByRole("button", { name: "Cerrar", exact: true }).click();
   await expect(
     page.getByRole("article", { name: "Reporte de Servidor incorporado E2E" }),
   ).toContainText("Pendiente");

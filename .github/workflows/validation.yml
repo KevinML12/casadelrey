@@ -61,4 +61,4 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Isolated browser regressions (no production writes)
-        run: npx playwright test adaptive-viewer.spec.js admin-delivery.spec.js bank-configuration.spec.js payment-mail-flow.spec.js navigation-focus.spec.js responsive-final.spec.js scene-modules.spec.js closeout.spec.js
+        run: npx playwright test adaptive-viewer.spec.js admin-delivery.spec.js bank-configuration.spec.js payment-mail-flow.spec.js navigation-focus.spec.js responsive-final.spec.js scene-modules.spec.js closeout.spec.js panel-cotejo.spec.js

@@ -5,6 +5,7 @@ import { useAuth } from '../../context/useAuth';
 import CellReportForm from './CellReportForm';
 import Button from '../ui/Button';
 import Chip, { FilterChip } from '../ui/Chip';
+import Paginator from '../ui/Paginator';
 
 const STATUS_CONFIG = {
   pendiente: { label: 'Pendiente', color: 'default',   icon: 'schedule' },
@@ -45,18 +46,28 @@ export default function CellReportsPage() {
   const [filter,    setFilter]    = useState('');
   const [expanded,  setExpanded]  = useState(null);
   const [approving, setApproving] = useState(null);
+  // El servidor entrega 20 por página: sin paginador solo se veían los 20
+  // reportes más recientes.
+  const [page,      setPage]      = useState(1);
+  const [meta,      setMeta]      = useState(null);
 
   const refresh = useCallback(() => {
     setLoading(true);
-    const params = filter ? `?status=${filter}` : '';
+    const params = { page };
+    if (filter) params.status = filter;
     Promise.all([
-      apiClient.get(`/admin/cell-reports${params}`).then(r => r.data?.data || r.data || []),
+      apiClient.get('/admin/cell-reports', { params }).then(r => r.data),
       apiClient.get('/admin/cell-reports/stats').then(r => r.data).catch(() => null),
     ])
-      .then(([reps, st]) => { setReports(reps); setStats(st); })
+      .then(([list, st]) => {
+        setReports(list?.data || []);
+        setMeta(list?.meta || null);
+        setStats(st);
+        if (list?.meta?.pages && page > list.meta.pages) setPage(list.meta.pages);
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [filter]);
+  }, [filter, page]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
@@ -71,14 +82,10 @@ export default function CellReportsPage() {
     } finally { setApproving(null); }
   };
 
+  // Lo que se cuenta aquí es solo la página a la vista; el total real lo da
+  // el servidor (meta.total). Por eso el encabezado dice «En esta página».
   const pendingCount = reports.filter(r => r.status === 'pendiente').length;
-
-  const filterCounts = {
-    '':          reports.length,
-    pendiente:   reports.filter(r => r.status === 'pendiente').length,
-    aprobado:    reports.filter(r => r.status === 'aprobado').length,
-    rechazado:   reports.filter(r => r.status === 'rechazado').length,
-  };
+  const total = meta?.total ?? reports.length;
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
@@ -89,16 +96,14 @@ export default function CellReportsPage() {
           <div>
             <h1 className="text-headline-s text-bg font-black leading-tight">Reportes de Células</h1>
             <p className="text-body-s text-bg/50 mt-0.5">
-              {isAdmin && pendingCount > 0
-                ? <><span className="text-bg font-semibold">{pendingCount}</span> pendiente{pendingCount !== 1 ? 's' : ''} de aprobación</>
-                : `${reports.length} reporte${reports.length !== 1 ? 's' : ''}`
-              }
+              {total} registros
+              {isAdmin && <> · En esta página: <span className="text-bg font-semibold">{pendingCount}</span> pendiente{pendingCount !== 1 ? 's' : ''} de aprobación</>}
             </p>
           </div>
         </div>
         <div className="flex gap-2">
           <Button variant="filled" onClick={() => setShowForm(s => !s)}>
-            {showForm ? 'Cancelar' : 'Nuevo reporte'}
+            {showForm ? 'Cerrar formulario' : 'Nuevo reporte'}
           </Button>
         </div>
       </div>
@@ -106,7 +111,7 @@ export default function CellReportsPage() {
       {/* Formulario */}
       {showForm && (
         <div className="glass-light rounded-[24px] card-spring mb-8 p-6">
-          <CellReportForm onSuccess={() => { setShowForm(false); refresh(); }} />
+          <CellReportForm onSuccess={refresh} onClose={() => setShowForm(false)} />
         </div>
       )}
 
@@ -125,14 +130,13 @@ export default function CellReportsPage() {
       {isAdmin && (
         <div className="flex gap-2 mb-6 flex-wrap">
           {[
-            { val: '',          lbl: 'Todos',      icon: 'apps' },
-            { val: 'pendiente', lbl: 'Pendientes', icon: 'schedule' },
-            { val: 'aprobado',  lbl: 'Aprobados',  icon: 'check_circle' },
-            { val: 'rechazado', lbl: 'Rechazados', icon: 'cancel' },
-          ].map(({ val, lbl, icon }) => (
-            <FilterChip key={val} selected={filter === val} icon={icon}
-              count={val ? filterCounts[val] : undefined}
-              onClick={() => setFilter(val)}>
+            { val: '',          lbl: 'Todos' },
+            { val: 'pendiente', lbl: 'Pendientes' },
+            { val: 'aprobado',  lbl: 'Aprobados' },
+            { val: 'rechazado', lbl: 'Rechazados' },
+          ].map(({ val, lbl }) => (
+            <FilterChip key={val} selected={filter === val}
+              onClick={() => { setPage(1); setFilter(val); }}>
               {lbl}
             </FilterChip>
           ))}
@@ -292,6 +296,8 @@ export default function CellReportsPage() {
           })}
         </div>
       )}
+
+      {!loading && <Paginator meta={meta} onPage={setPage} />}
     </div>
   );
 }

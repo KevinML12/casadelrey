@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import Input, { Textarea } from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import Chip from '../../components/ui/Chip';
+import Paginator from '../../components/ui/Paginator';
 import { compressImageIfNeeded } from '../../lib/compressImage';
 
 const EMPTY = {
@@ -142,27 +143,32 @@ function EventRSVPs({ eventId, onChanged }) {
   const [removing, setRemoving] = useState(null);
   const [error,setError]=useState('');
   const [retry,setRetry]=useState(0);
+  // El servidor entrega 20 inscripciones por página: sin paginador solo se
+  // veían las 20 más recientes de cada evento.
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
 
   useEffect(() => {
     setLoading(true);setError('');
-    apiClient.get(`/admin/events/${eventId}/rsvps`)
+    apiClient.get(`/admin/events/${eventId}/rsvps`, { params: { page } })
       .then(r => {
         const data = r.data?.data || [];
         setRsvps(data);
+        setMeta(r.data?.meta || null);
         setTotAtts(r.data?.total_attendees || data.reduce((s, x) => s + (x.attendee_count || 1), 0));
+        if (r.data?.meta?.pages && page > r.data.meta.pages) setPage(r.data.meta.pages);
       })
       .catch(() => setError('No se pudieron cargar los registros.'))
       .finally(() => setLoading(false));
-  }, [eventId,retry]);
+  }, [eventId,retry,page]);
 
   const handleCancel = async (rsvp) => {
     if (!confirm(`¿Cancelar el registro de ${rsvp.name}?`)) return;
     setRemoving(rsvp.ID);
     try {
       await apiClient.delete(`/admin/rsvps/${rsvp.ID}`);
-      setRsvps(prev => prev.filter(r => r.ID !== rsvp.ID));
-      setTotAtts(prev => Math.max(0, prev - (rsvp.attendee_count || 1)));
       toast.success('Registro cancelado');
+      setRetry(value => value + 1); // vuelve a pedir la página: totales y siguiente registro
       onChanged?.(); // refresca el cupo mostrado en la fila del evento
     } catch {
       toast.error('Error al cancelar el registro');
@@ -185,7 +191,7 @@ function EventRSVPs({ eventId, onChanged }) {
     <div className="px-5 pb-4">
       <div className="flex items-center gap-2 mb-3">
         <span className="text-label-s text-bg/50 uppercase tracking-widest">
-          {rsvps.length} confirmaciones · {totAtts} asistentes estimados
+          {meta?.total ?? rsvps.length} confirmaciones · {totAtts} asistentes estimados
         </span>
       </div>
       <div className="bg-bg/4 border border-bg/10 rounded-xl overflow-hidden divide-y divide-bg/8">
@@ -207,6 +213,7 @@ function EventRSVPs({ eventId, onChanged }) {
           </div>
         ))}
       </div>
+      <Paginator meta={meta} onPage={setPage} />
     </div>
   );
 }
@@ -249,14 +256,24 @@ export default function AdminEvents() {
     } finally { setSaving(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar este evento?')) return;
+  // Un evento no se borra: se oculta del sitio (sus inscripciones y
+  // comprobantes siguen ligados a él) y se puede volver a mostrar. Antes el
+  // botón decía «Eliminar», quitaba la fila de la pantalla y al recargar el
+  // evento reaparecía igual que los demás, sin forma de publicarlo otra vez.
+  const [toggling, setToggling] = useState(null);
+  const toggleVisible = async (ev) => {
+    setToggling(ev.ID);
     try {
-      await apiClient.delete(`/admin/events/${id}`);
-      toast.success('Evento eliminado');
-      setEvents(prev => prev.filter(e => e.ID !== id));
-    } catch { toast.error('Error al eliminar'); }
+      if (ev.is_active) await apiClient.delete(`/admin/events/${ev.ID}`);
+      else await apiClient.put(`/admin/events/${ev.ID}`, { is_active: true });
+      toast.success(ev.is_active ? 'Ocultado del sitio' : 'Visible en el sitio');
+      setEvents(prev => prev.map(e => e.ID === ev.ID ? { ...e, is_active: !ev.is_active } : e));
+    } catch (err) {
+      toast.error(err.response?.data?.error || (ev.is_active ? 'No se pudo ocultar' : 'No se pudo mostrar'));
+    } finally { setToggling(null); }
   };
+
+  const hidden = events.filter(e => !e.is_active).length;
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
@@ -266,7 +283,7 @@ export default function AdminEvents() {
       <div className="flex items-center justify-between mb-8 gap-4 flex-wrap">
         <div>
           <h1 className="text-headline-s text-bg font-black leading-tight">Eventos</h1>
-          <p className="text-body-s text-bg/50 mt-0.5">{events.length} evento{events.length !== 1 ? 's' : ''} programado{events.length !== 1 ? 's' : ''}</p>
+          <p className="text-body-s text-bg/50 mt-0.5">{events.length} evento{events.length !== 1 ? 's' : ''}{hidden > 0 ? ` · ${hidden} oculto${hidden !== 1 ? 's' : ''}` : ''}</p>
         </div>
         {!showForm && (
           <Button variant="filled" onClick={() => { setEditing(null); setShowForm(true); }}>
@@ -290,18 +307,21 @@ export default function AdminEvents() {
       ) : (
         <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
           {events.map(ev => (
-            <div key={ev.ID} className="group">
+            <article key={ev.ID} aria-label={ev.title} className="group">
               <div
                 className="flex items-start gap-4 p-5 hover:bg-bg/8 transition-colors cursor-pointer"
                 onClick={() => setExpanded(p => p === ev.ID ? null : ev.ID)}
               >
 
                 {/* Leading: date badge */}
-                <EventDate dateStr={ev.date} />
+                <div className={ev.is_active ? '' : 'opacity-50'}><EventDate dateStr={ev.date} /></div>
 
                 {/* Content */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-body-l text-bg font-medium mb-1">{ev.title}</p>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <p className={`text-body-l font-medium ${ev.is_active ? 'text-bg' : 'text-bg/60'}`}>{ev.title}</p>
+                    <span className={`rounded-md px-2 py-1 text-11 font-semibold ${ev.is_active ? 'bg-bg text-white' : 'bg-bg/5 text-bg/60'}`}>{ev.is_active ? 'Publicado' : 'Oculto'}</span>
+                  </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-body-s text-bg/50">
                     {ev.date && (
                       <span>
@@ -325,7 +345,7 @@ export default function AdminEvents() {
                 </div>
 
                 {/* Trailing */}
-                <div className="flex items-center gap-3 text-13 font-semibold shrink-0 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-3 text-13 font-semibold shrink-0 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 transition-opacity">
                   <button
                     onClick={(e) => { e.stopPropagation(); setEditing(ev); setShowForm(true); }}
                     className="text-bg/55 hover:text-bg transition-colors"
@@ -334,17 +354,18 @@ export default function AdminEvents() {
                   </button>
                   <span className="text-bg/20">·</span>
                   <button
-                    onClick={(e) => { e.stopPropagation(); handleDelete(ev.ID); }}
-                    className="text-bg/55 hover:text-rose transition-colors"
+                    onClick={(e) => { e.stopPropagation(); toggleVisible(ev); }}
+                    disabled={toggling === ev.ID}
+                    className="text-bg/55 hover:text-bg transition-colors disabled:opacity-40"
                   >
-                    Eliminar
+                    {toggling === ev.ID ? 'Guardando…' : ev.is_active ? 'Ocultar' : 'Mostrar'}
                   </button>
                 </div>
               </div>
 
               {/* RSVPs expandido */}
               {expanded === ev.ID && <EventRSVPs eventId={ev.ID} onChanged={load} />}
-            </div>
+            </article>
           ))}
         </div>
       )}

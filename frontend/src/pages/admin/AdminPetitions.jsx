@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
-import Chip from '../../components/ui/Chip';
+import Chip, { FilterChip } from '../../components/ui/Chip';
 import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
+import Paginator from '../../components/ui/Paginator';
 
 const Spinner = () => (
   <div className="flex items-center justify-center py-16">
@@ -10,16 +12,27 @@ const Spinner = () => (
   </div>
 );
 
-function EmptyState() {
+function EmptyState({ filtered }) {
   return (
     <div className="flex flex-col items-center py-20 gap-4 text-bg/50">
       <div className="text-center">
         <p className="text-body-l text-bg font-medium">Sin peticiones</p>
-        <p className="text-body-s text-bg/50 mt-1">Las peticiones de oración aparecerán aquí.</p>
+        <p className="text-body-s text-bg/50 mt-1">
+          {filtered ? 'Ninguna petición coincide con el filtro o la búsqueda.' : 'Las peticiones de oración aparecerán aquí.'}
+        </p>
       </div>
     </div>
   );
 }
+
+// El servidor entrega 20 por página. Sin paginador, filtro ni búsqueda solo
+// se veían las 20 más recientes y una petición antigua sin responder quedaba
+// inalcanzable.
+const FILTERS = [
+  { value: '', label: 'Todas' },
+  { value: 'false', label: 'Sin responder' },
+  { value: 'true', label: 'Respondidas' },
+];
 
 // Escapa HTML — las peticiones vienen de un formulario PÚBLICO sin
 // autenticación (POST /contact/petition): sin esto, un nombre o mensaje
@@ -90,22 +103,47 @@ function printWeeklyPetitions(data) {
 export default function AdminPetitions() {
   const [petitions,   setPetitions]   = useState([]);
   const [loading,     setLoading]     = useState(true);
+  const [error,       setError]       = useState('');
   const [pdfLoading,  setPdfLoading]  = useState(false);
   const [mailLoading, setMailLoading] = useState(false);
+  const [page,        setPage]        = useState(1);
+  const [meta,        setMeta]        = useState(null);
+  const [answered,    setAnswered]    = useState('');
+  const [search,      setSearch]      = useState('');
+  const [query,       setQuery]       = useState('');
 
-  const load = () =>
-    apiClient.get('/admin/petitions')
-      .then(r => setPetitions(r.data?.data || r.data || []))
-      .catch(console.error)
+  // La búsqueda espera a que se deje de escribir antes de consultar.
+  useEffect(() => {
+    const next = search.trim();
+    if (next === query) return undefined;
+    const id = setTimeout(() => { setQuery(next); setPage(1); }, 300);
+    return () => clearTimeout(id);
+  }, [search, query]);
+
+  const load = useCallback(() => {
+    setError('');
+    const params = { page };
+    if (answered) params.answered = answered;
+    if (query) params.q = query;
+    return apiClient.get('/admin/petitions', { params })
+      .then(r => {
+        setPetitions(r.data?.data || []);
+        setMeta(r.data?.meta || null);
+        if (r.data?.meta?.pages && page > r.data.meta.pages) setPage(r.data.meta.pages);
+      })
+      .catch(() => setError('No se pudieron cargar las peticiones. Vuelve a intentarlo.'))
       .finally(() => setLoading(false));
+  }, [page, answered, query]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
   const markRead = async (id) => {
     try {
       await apiClient.put(`/admin/petitions/${id}/read`);
-      setPetitions(prev => prev.map(p => p.ID === id ? { ...p, is_answered: true } : p));
       toast.success('Marcada como respondida');
+      // Se vuelve a consultar: con el filtro «Sin responder» la petición
+      // sale de la lista y el total cambia.
+      load();
     } catch { toast.error('Error al actualizar'); }
   };
 
@@ -134,22 +172,24 @@ export default function AdminPetitions() {
   };
 
   const unread = petitions.filter(p => !p.is_answered).length;
+  const total = meta?.total ?? petitions.length;
+  const filtered = Boolean(answered || query);
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
 
+      {error && <div role="alert" className="border border-rose/30 p-4 mb-5 rounded-xl">{error}<button type="button" className="min-h-11 ml-3 underline focus-ring" onClick={load}>Reintentar</button></div>}
       {/* Page header */}
-      <div className="flex items-center justify-between mb-8 gap-4 flex-wrap">
+      <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
         <div>
           <h1 className="text-headline-s text-bg font-black leading-tight">Peticiones</h1>
           <p className="text-body-s text-bg/50 mt-0.5">
-            {unread > 0
-              ? <><span className="text-bg font-semibold">{unread}</span> sin responder</>
-              : 'Todas respondidas'}
+            {answered === 'false'
+              ? <><span className="text-bg font-semibold">{total}</span> sin responder</>
+              : <>{total} registros · En esta página: <span className="text-bg font-semibold">{unread}</span> sin responder</>}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          {unread > 0 && <Chip color="primary">{unread} nueva{unread > 1 ? 's' : ''}</Chip>}
+        <div className="flex items-center gap-3 flex-wrap">
           <Button variant="outlined" onClick={handleWeeklyPdf} disabled={pdfLoading}>
             {pdfLoading ? 'Cargando…' : 'PDF semanal'}
           </Button>
@@ -162,9 +202,21 @@ export default function AdminPetitions() {
         </div>
       </div>
 
+      {/* Filtro y búsqueda: lo que hace alcanzable una petición antigua */}
+      <div className="flex flex-col gap-4 mb-6">
+        <div className="flex gap-2 flex-wrap">
+          {FILTERS.map(({ value, label }) => (
+            <FilterChip key={value} selected={answered === value} onClick={() => { setPage(1); setAnswered(value); }}>
+              {label}
+            </FilterChip>
+          ))}
+        </div>
+        <Input label="Buscar peticiones" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Nombre, asunto o mensaje" />
+      </div>
+
       {loading ? <Spinner /> : petitions.length === 0 ? (
         <div className="glass-light rounded-[24px] card-spring overflow-hidden">
-          <EmptyState />
+          <EmptyState filtered={filtered} />
         </div>
       ) : (
         <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
@@ -213,6 +265,8 @@ export default function AdminPetitions() {
           ))}
         </div>
       )}
+
+      {!loading && <Paginator meta={meta} onPage={setPage} />}
     </div>
   );
 }

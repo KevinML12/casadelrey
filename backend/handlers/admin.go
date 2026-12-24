@@ -232,6 +232,16 @@ func (h *AdminHandler) UpdateUserRole(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]string{"message": "Rol actualizado."})
 }
 
+// validCellTypes son los tipos de celula que ofrece el selector del panel
+// (frontend/src/lib/cellCodes.js, CELL_TYPES). Tienen que coincidir: si el
+// selector ofrece uno que aqui falta, el panel deja elegirlo y el guardado
+// falla con "Tipo de célula no válido." (paso con "adolescentes").
+// TestCodigoDeCelula_AceptaTodosLosTiposDelSelector vigila que no se separen.
+var validCellTypes = map[string]bool{
+	"hombres": true, "mujeres": true, "jovenes": true,
+	"adolescentes": true, "prejus": true, "ninos": true,
+}
+
 // UpdateUserCell PUT /api/v1/admin/users/:id/cell — admin, asignar código y tipo de célula a un líder.
 func (h *AdminHandler) UpdateUserCell(c echo.Context) error {
 	id := c.Param("id")
@@ -242,8 +252,7 @@ func (h *AdminHandler) UpdateUserCell(c echo.Context) error {
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Datos inválidos."})
 	}
-	validTypes := map[string]bool{"hombres": true, "mujeres": true, "jovenes": true, "prejus": true, "ninos": true, "": true}
-	if !validTypes[req.CellType] {
+	if req.CellType != "" && !validCellTypes[req.CellType] {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Tipo de célula no válido."})
 	}
 	result := h.DB.Model(&models.User{}).Where("id = ?", id).Updates(map[string]interface{}{

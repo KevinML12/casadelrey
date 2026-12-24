@@ -239,7 +239,10 @@ func (h *EventHandler) UpdateEvent(c echo.Context) error {
 
 // DeleteEvent godoc
 // DELETE /api/v1/admin/events/:id  [Requiere auth + rol admin]
-// Desactiva un evento (soft-delete lógico: is_active = false).
+// Oculta un evento del sitio publico (is_active = false). No lo borra: sus
+// inscripciones y comprobantes siguen ligados a el, y el panel lo sigue
+// listando (GetAdminEvents) marcado como oculto. Se vuelve a publicar con
+// PUT /admin/events/:id {"is_active": true}.
 func (h *EventHandler) DeleteEvent(c echo.Context) error {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
@@ -251,17 +254,23 @@ func (h *EventHandler) DeleteEvent(c echo.Context) error {
 	var event models.Event
 	h.DB.First(&event, id)
 
-	if result := h.DB.Model(&models.Event{}).Where("id = ?", id).Update("is_active", false); result.Error != nil {
+	result := h.DB.Model(&models.Event{}).Where("id = ?", id).Update("is_active", false)
+	if result.Error != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{
-			"error": "No se pudo eliminar el evento.",
+			"error": "No se pudo ocultar el evento.",
+		})
+	}
+	if result.RowsAffected == 0 {
+		return c.JSON(http.StatusNotFound, map[string]string{
+			"error": "Evento no encontrado.",
 		})
 	}
 
 	userID, _ := c.Get("user_id").(uint)
 	userName, _ := c.Get("user_name").(string)
-	LogActivity(h.DB, userID, userName, "delete", "event", uint(id), event.Title, c.RealIP())
+	LogActivity(h.DB, userID, userName, "update", "event", uint(id), event.Title+" — ocultado del sitio", c.RealIP())
 
 	return c.JSON(http.StatusOK, map[string]string{
-		"message": "Evento eliminado correctamente.",
+		"message": "Evento ocultado del sitio.",
 	})
 }
