@@ -92,7 +92,8 @@ test('normal motion keeps glass fixed and focus on navigation when scenes share 
   await isolate(page, path => path === '/cell-categories' ? { body: [{ ID: 1, name: 'Primer grupo', image_url: image }, { ID: 2, name: 'Segundo grupo', image_url: image }] } : undefined);
   await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.goto('/celulas');
   const scene = page.getByRole('region', { name: 'Tipos de células', exact: true });
-  const card = scene.locator('.liquid-glass');
+  // La ficha es .liquid-glass--photo; los controles del recorrido también son de cristal.
+  const card = scene.locator('.liquid-glass--photo');
   const next = scene.getByRole('button', { name: /^Siguiente/ }); await next.scrollIntoViewIfNeeded();
   const before = await card.boundingBox(); await next.click();
   await expect(scene.getByRole('heading', { name: 'Segundo grupo' })).toBeVisible();
@@ -353,3 +354,80 @@ for (const [device, memory, cores, low] of [['a 2 GB phone', 2, 8, true], ['a 4 
     }
   });
 }
+
+// ── Ahumado primero, sin plástico (24 de diciembre) ──────────────────────────
+// Decisiones del dueño al ver el sitio publicado en Safari; ver
+// docs/DISENO_LIQUID_GLASS.md, «Ahumado primero, sin plástico».
+test('buttons over the navy canvas are matte and scene controls share the smoked glass', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await isolate(page, path => {
+    if (path === '/settings') return { body: { contact_whatsapp: '50200000000', social_instagram_url: 'https://instagram.com/ig.casadelrey/' } };
+    if (path.startsWith('/gallery/')) return { body: { data: [1, 2, 3].map(n => ({ ID: n, title: `Álbum ${n} - Foto`, url: image })), meta: { pages: 1 } } };
+  });
+  await page.goto('/gallery');
+  const finish = el => {
+    const style = getComputedStyle(el);
+    return { variant: el.classList.contains('liquid-glass--button'), shadow: style.boxShadow, top: style.borderTopColor, bottom: style.borderBottomColor, fill: style.backgroundImage, edge: getComputedStyle(el, '::before').content, blur: style.backdropFilter };
+  };
+  // Pie: relleno parejo y borde del mismo tono; sin filo brillante, reflejo, degradado ni sombra.
+  const channel = page.locator('footer a.liquid-glass').first();
+  await expect(channel).toBeVisible();
+  const matte = await channel.evaluate(finish);
+  expect(matte).toMatchObject({ variant: true, shadow: 'none', fill: 'none', edge: 'none' });
+  expect(matte.top).toBe(matte.bottom);
+
+  // Escena: los controles usan el mismo ahumado que la ficha, sin brillos.
+  const scene = page.getByRole('region', { name: 'Álbumes', exact: true });
+  const card = scene.locator('.liquid-glass--photo');
+  const controls = scene.locator('.collection-navigation > button');
+  await expect(controls).toHaveCount(2);
+  for (const control of await controls.all()) {
+    const look = await control.evaluate(finish);
+    expect(look).toMatchObject({ variant: true, shadow: 'none', edge: 'none', blur: 'blur(14px) saturate(1.4) brightness(0.48)' });
+  }
+
+  // La ficha es breve y va abajo, en el eje del titular: la mitad superior es de la foto.
+  const section = page.locator('section[aria-label="Álbumes"]');
+  const box = await card.boundingBox(), area = await section.boundingBox(), title = await page.locator('h1').boundingBox();
+  expect(Math.abs(box.x - title.x)).toBeLessThan(2);
+  expect(box.width).toBeLessThanOrEqual(512);
+  expect(box.height).toBeLessThan(240);
+  expect(box.y - area.y).toBeGreaterThan(area.height * 0.4);
+  expect(await card.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+
+  // Todo cristal interactivo es una ficha ahumada o un botón mate; no queda cristal con brillos en un botón.
+  for (const path of ['/gallery', '/', '/events', '/celulas']) {
+    if (path !== '/gallery') await page.goto(path);
+    await expect(page.locator('footer a.liquid-glass').first()).toBeVisible();
+    expect(await page.locator(':is(a, button).liquid-glass:not(.liquid-glass--photo):not(.liquid-glass--button)').count(), path).toBe(0);
+  }
+});
+
+test('the contact form shows its options as text, with no system select or disclosure marker', async ({ page }) => {
+  let sent;
+  await isolate(page, (path, request) => {
+    if (path === '/connect-cards' && request.method() === 'POST') { sent = request.postDataJSON(); return { status: 201, body: { id: 7 } }; }
+  });
+  await page.goto('/conectate');
+  const form = page.getByRole('form', { name: 'Formulario de conexión' });
+  await expect(form.locator('select')).toHaveCount(0);
+  const reason = form.getByRole('group', { name: '¿Qué te trae por aquí? *' });
+  await expect(reason.getByRole('radio')).toHaveCount(3);
+  // Sin elegir motivo, el formulario lo pide con su propio mensaje.
+  await form.getByLabel('Nombre *', { exact: true }).fill('Visitante controlado');
+  await form.getByLabel('Teléfono *', { exact: true }).fill('00000000');
+  await form.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(form.getByRole('alert')).toContainText('elige qué te trae por aquí');
+  await reason.getByText('Busco una célula', { exact: true }).click();
+  await expect(reason.getByRole('radio', { name: 'Busco una célula', exact: true })).toBeChecked();
+  // El desplegable se anuncia con texto, no con el triángulo del navegador.
+  const summary = form.locator('summary');
+  expect(await summary.evaluate(el => getComputedStyle(el).listStyleType)).toBe('none');
+  await expect(summary).toContainText('Mostrar');
+  await summary.click();
+  await expect(summary).toContainText('Ocultar');
+  await form.getByRole('group', { name: '¿Cómo nos conociste?' }).getByText('Redes sociales', { exact: true }).click();
+  await form.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Ya recibimos tus datos.', exact: true })).toBeVisible();
+  expect(sent).toMatchObject({ name: 'Visitante controlado', phone: '00000000', category: 'busco_celula', how_found: 'redes' });
+});
