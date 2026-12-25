@@ -32,7 +32,7 @@ export default function ArticleReader({ post }) {
     <main className="relative isolate min-h-[100svh] overflow-clip px-5 pt-32 pb-16 sm:px-8 sm:pt-36 sm:pb-24">
       <SectionBg src={photo} fallbackSrc={fallback} viewport opacity="opacity-100" scrimClassName="bg-bg/35" />
       <div className="relative z-10 max-w-3xl mx-auto">
-        <Link to="/blog" className="ui-action mb-5 inline-flex min-h-11 items-center rounded-[12px] liquid-glass px-4 text-14 font-semibold text-white focus-ring">Volver al blog</Link>
+        <Link to="/blog" className="ui-action mb-5 inline-flex min-h-11 items-center rounded-[12px] liquid-glass liquid-glass--button px-4 text-14 font-semibold text-white focus-ring">Volver al blog</Link>
         <Reveal>
           <article aria-labelledby="article-title" className="glass-light rounded-[16px] p-6 sm:p-10 text-bg">
             {(post.category || hasDate) && <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-13 text-bg/75">

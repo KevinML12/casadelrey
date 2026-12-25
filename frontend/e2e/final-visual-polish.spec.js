@@ -225,16 +225,23 @@ for (const width of [390, 1440])
       .getByLabel("Nombre *", { exact: true })
       .fill("  Visitante E2E  ");
     await form.getByLabel("Teléfono *", { exact: true }).fill("00000000");
-    await form
-      .getByLabel("¿Qué te trae por aquí? *", { exact: true })
-      .selectOption("primera_vez");
+    // Las opciones van a la vista y en texto: ya no hay un <select>, que
+    // Safari pintaba con su propio control en medio del formulario.
+    await expect(form.locator("select")).toHaveCount(0);
+    const reason = form.getByRole("group", { name: "¿Qué te trae por aquí? *" });
+    await reason.getByText("Es mi primera vez", { exact: true }).click();
+    await expect(
+      reason.getByRole("radio", { name: "Es mi primera vez", exact: true }),
+    ).toBeChecked();
     await form.getByText("Más información (opcional)", { exact: true }).click();
     await form
       .getByLabel("Correo", { exact: true })
       .fill("contact@example.invalid");
-    await form
-      .getByLabel("¿Cómo nos conociste?", { exact: true })
-      .selectOption("redes");
+    const source = form.getByRole("group", { name: "¿Cómo nos conociste?" });
+    await expect(
+      source.getByRole("radio", { name: "Prefiero no indicar", exact: true }),
+    ).toBeChecked();
+    await source.getByText("Redes sociales", { exact: true }).click();
     await form.getByRole("button", { name: "Enviar", exact: true }).click();
     await expect(form.getByRole("alert")).toHaveText(
       "No se pudo guardar todavía.",
