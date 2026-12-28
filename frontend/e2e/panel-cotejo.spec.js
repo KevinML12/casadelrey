@@ -352,3 +352,122 @@ test('evento con pago: si el registro falla tras subir la boleta, se avisa y se 
   await expect(dialog.getByRole('heading', { name: 'Registro recibido', exact: true })).toBeVisible();
   expect(withReceipt).toBe(2);
 });
+
+// ── 10. Una respuesta atrasada no pisa la lista del filtro elegido ───────────
+// Las respuestas no llegan en el orden en que se piden. Aquí la consulta del
+// filtro que se dejó se retiene hasta que la del filtro nuevo ya está en
+// pantalla: antes, al llegar, pisaba la lista y quedaba «Todas» marcado con
+// los registros de «Sin responder» debajo.
+
+const listRequest = (api, address) => {
+  const url = new URL(address);
+  return url.pathname.replace(/\/$/, '').endsWith(`/api/v1${api}`) ? url.searchParams : null;
+};
+
+for (const sample of [
+  { name: 'peticiones', route: '/admin/petitions', api: '/admin/petitions', param: 'answered', value: 'false', narrow: 'Sin responder', wide: 'Todas', label: n => `Persona ${n}`,
+    row: n => ({ ID: n, name: `Persona ${n}`, subject: 'Salud', message: `Mensaje ${n}`, is_answered: n !== 1, CreatedAt: '2026-11-01T12:00:00Z' }), keep: item => !item.is_answered },
+  { name: 'comprobantes', route: '/admin/receipts', api: '/admin/receipts', param: 'status', value: 'pendiente', narrow: 'Pendientes', wide: 'Todos', label: n => `Pagador ${n}`,
+    row: n => ({ ID: n, payer_name: `Pagador ${n}`, amount: 100, status: n % 2 ? 'pendiente' : 'verificado', CreatedAt: '2026-11-01T12:00:00Z' }), keep: item => item.status === 'pendiente' },
+  { name: 'reportes de célula', route: '/admin/cell-reports', api: '/admin/cell-reports', param: 'status', value: 'pendiente', narrow: 'Pendientes', wide: 'Todos', label: n => `Célula ${n}`,
+    row: n => ({ ID: n, cell_code: 'H1', cell_name: `Célula ${n}`, status: n % 2 ? 'pendiente' : 'aprobado', meeting_date: '2026-11-01', total_attendees: 5 }), keep: item => item.status === 'pendiente' },
+]) {
+  test(`${sample.name}: la respuesta atrasada del filtro anterior no pisa la lista del filtro elegido`, async ({ page }) => {
+    const rows = newestFirst(sample.row);
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await isolate(page, ADMIN, async (path, request, url) => {
+      if (path === `${sample.api}/stats`) return { body: { total_reports: rows.length } };
+      if (path !== sample.api || request.method() !== 'GET') return;
+      if (!url.searchParams.get(sample.param)) return { body: paged(rows, url) };
+      await held; // la consulta filtrada tarda más que la que se pide después
+      return { body: paged(rows.filter(sample.keep), url) };
+    });
+    await page.goto(sample.route);
+    // El registro 44 no cumple el filtro: solo aparece en la lista completa.
+    const unfiltered = page.getByText(sample.label(44), { exact: true });
+    await expect(unfiltered).toBeVisible();
+
+    const slow = page.waitForRequest(request => listRequest(sample.api, request.url())?.get(sample.param) === sample.value);
+    await page.getByRole('button', { name: sample.narrow, exact: true }).click();
+    await slow;
+
+    // Vuelve al filtro anterior antes de que la primera consulta responda.
+    const fast = page.waitForResponse(response => { const params = listRequest(sample.api, response.url()); return !!params && !params.get(sample.param); });
+    await page.getByRole('button', { name: sample.wide, exact: true }).click();
+    await (await fast).finished();
+    await expect(unfiltered).toBeVisible();
+
+    const late = page.waitForResponse(response => listRequest(sample.api, response.url())?.get(sample.param) === sample.value);
+    release();
+    await (await late).finished();
+    await page.waitForTimeout(300); // tiempo para que la pantalla procese la respuesta atrasada
+
+    await expect(unfiltered).toBeVisible();
+    await expect(pager(page)).toContainText('45 registros');
+  });
+}
+
+// ── 11. El formulario de evento no guarda lo que tenía al abrirse ────────────
+
+const eventsApi = (events, writes) => (path, request) => {
+  if (path === '/admin/events' && request.method() === 'GET') return { body: events };
+  const id = Number(path.match(/^\/admin\/events\/(\d+)$/)?.[1]);
+  if (!id) return;
+  const target = events.find(item => item.ID === id);
+  if (request.method() === 'DELETE') { writes.push(['DELETE', id]); target.is_active = false; return { body: { message: 'Evento ocultado del sitio.' } }; }
+  // Como el servidor: lo que venga en el cuerpo se aplica, «is_active» incluido.
+  if (request.method() === 'PUT') { const body = request.postDataJSON(); writes.push(['PUT', id, body]); Object.assign(target, body); return { body: target }; }
+};
+
+test('eventos: guardar la edición no vuelve a publicar un evento que se ocultó con el formulario abierto', async ({ page }) => {
+  const events = [{ ID: 1, title: 'Retiro de jóvenes', date: '2027-03-01', location: 'Salón', is_active: true, attendee_count: 4, CreatedAt: '2026-11-01T12:00:00Z' }];
+  const writes = [];
+  await isolate(page, ADMIN, eventsApi(events, writes));
+  await page.goto('/admin/events');
+  const retiro = page.getByRole('article', { name: 'Retiro de jóvenes' });
+  await retiro.getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByLabel('Título *')).toHaveValue('Retiro de jóvenes');
+
+  // Con el formulario abierto, la lista sigue a la vista: se oculta el evento.
+  await retiro.getByRole('button', { name: 'Ocultar', exact: true }).click();
+  await expect(retiro).toContainText('Oculto');
+
+  await page.getByLabel('Ubicación').fill('Salón principal');
+  await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
+  await expect(page.getByText('Salón principal')).toBeVisible();
+
+  // El evento sigue oculto: la edición solo lleva los campos del formulario.
+  await expect(page.getByRole('article', { name: 'Retiro de jóvenes' })).toContainText('Oculto');
+  expect(events[0].is_active).toBe(false);
+  const saved = writes.at(-1);
+  expect(saved.slice(0, 2)).toEqual(['PUT', 1]);
+  expect(saved[2]).toMatchObject({ title: 'Retiro de jóvenes', location: 'Salón principal' });
+  for (const field of ['is_active', 'ID', 'CreatedAt', 'attendee_count']) expect(saved[2]).not.toHaveProperty(field);
+});
+
+test('eventos: al pasar a editar otro evento, el formulario muestra y guarda ese evento', async ({ page }) => {
+  const events = [
+    { ID: 1, title: 'Retiro de jóvenes', date: '2027-03-01', location: 'Salón', is_active: true },
+    { ID: 2, title: 'Vigilia de oración', date: '2027-04-01', location: 'Templo', is_active: true },
+  ];
+  const writes = [];
+  await isolate(page, ADMIN, eventsApi(events, writes));
+  await page.goto('/admin/events');
+  await page.getByRole('article', { name: 'Retiro de jóvenes' }).getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByLabel('Título *')).toHaveValue('Retiro de jóvenes');
+
+  // Sin cerrar el formulario, pide editar el otro evento.
+  await page.getByRole('article', { name: 'Vigilia de oración' }).getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByLabel('Título *')).toHaveValue('Vigilia de oración');
+  await expect(page.getByLabel('Ubicación')).toHaveValue('Templo');
+
+  await page.getByLabel('Ubicación').fill('Templo central');
+  await page.getByRole('button', { name: 'Guardar cambios', exact: true }).click();
+  await expect(page.getByText('Templo central')).toBeVisible();
+  expect(writes).toHaveLength(1);
+  expect(writes[0].slice(0, 2)).toEqual(['PUT', 2]);
+  expect(writes[0][2]).toMatchObject({ title: 'Vigilia de oración', date: '2027-04-01', location: 'Templo central' });
+  // El primer evento queda como estaba.
+  expect(events[0]).toMatchObject({ title: 'Retiro de jóvenes', location: 'Salón' });
+});
