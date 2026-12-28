@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import apiClient from '../../lib/apiClient';
-import { FieldLight } from '../ui/Glass';
+import { ChoiceLight, FieldLight } from '../ui/Glass';
 
 const CATEGORIES = [
   { value: 'salud', label: 'Salud y Sanidad' },
@@ -10,15 +10,18 @@ const CATEGORIES = [
   { value: 'espiritual', label: 'Crecimiento Espiritual' },
   { value: 'otro', label: 'Otro' },
 ];
+// La categoría es opcional: «Prefiero no indicar» viene elegida y envía vacío.
+const CATEGORY_OPTIONS = [{ value: '', label: 'Prefiero no indicar' }, ...CATEGORIES];
 const trim = value => value.trim();
 
 export default function PrayerForm() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const optionalRef = useRef(null);
-  const { register, handleSubmit, formState: { errors, isSubmitting }, reset, setFocus } = useForm({
+  const { register, handleSubmit, formState: { errors, isSubmitting }, reset, setFocus, control, setValue } = useForm({
     defaultValues: { name: '', email: '', category: '', subject: '', message: '' },
   });
+  const category = useWatch({ control, name: 'category' });
 
   const onSubmit = async data => {
     setError('');
@@ -54,14 +57,17 @@ export default function PrayerForm() {
           <FieldLight label="Nombre *" autoComplete="name" error={errors.name} maxLength={100} {...register('name', { setValueAs: trim, required: 'Escribe tu nombre.' })} />
           <FieldLight label="Asunto *" error={errors.subject} maxLength={200} {...register('subject', { setValueAs: trim, required: 'Escribe el asunto.' })} />
           <FieldLight as="textarea" rows={4} label="Petición *" error={errors.message} maxLength={10000} {...register('message', { setValueAs: trim, required: 'Escribe tu petición.', minLength: { value: 10, message: 'Escribe al menos 10 caracteres.' } })} />
-          <details ref={optionalRef} className="border-t border-bg/15 pt-1">
-            <summary className="min-h-11 cursor-pointer rounded-lg py-3 text-14 font-semibold text-bg/70 focus-ring marker:text-bg/50">Datos opcionales</summary>
+          <details ref={optionalRef} className="group border-t border-bg/15 pt-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-3 text-14 font-semibold text-bg/70 focus-ring [&::-webkit-details-marker]:hidden">
+              <span>Datos opcionales</span>
+              <span aria-hidden="true" className="text-13 text-bg/55 group-open:hidden">Mostrar</span>
+              <span aria-hidden="true" className="hidden text-13 text-bg/55 group-open:inline">Ocultar</span>
+            </summary>
             <div className="space-y-4 pt-3 pb-1">
               <FieldLight label="Correo electrónico" type="email" autoComplete="email" error={errors.email} maxLength={100} {...register('email', { setValueAs: trim, pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Revisa el correo electrónico.' } })} />
-              <FieldLight as="select" label="Categoría" {...register('category')}>
-                <option value="">Prefiero no indicar</option>
-                {CATEGORIES.map(category => <option key={category.value} value={category.value}>{category.label}</option>)}
-              </FieldLight>
+              {/* Opciones a la vista y en texto: Safari pinta un <select> con su
+                  propio control del sistema, distinto a los demás campos. */}
+              <ChoiceLight name="category" label="Categoría" value={category} onChange={event => setValue('category', event.target.value, { shouldDirty: true })} options={CATEGORY_OPTIONS} />
             </div>
           </details>
           {error && <p role="alert" className="rounded-[12px] border border-rose/30 bg-white/40 px-4 py-3 text-14 text-bg">{error}</p>}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import apiClient from "../../lib/apiClient";
-import { FieldLight } from "../ui/Glass";
+import { ChoiceLight, FieldLight } from "../ui/Glass";
 import useFilePreview from "../../hooks/useFilePreview";
 import { useDonationPurposeResource } from "../../lib/donationPurposes";
 import { submissionKey, clearSubmissionKey } from "../../lib/submissionKey";
@@ -212,23 +212,21 @@ export default function ReceiptUploadForm({
           />
         </div>
       )}
-      {!correction && purpose === "donacion" && (
-        <FieldLight
-          as="select"
-          label="Destino de la donación"
+      {/* Los destinos publicados van a la vista y en texto: Safari pinta un
+          <select> con su propio control del sistema. El primero viene elegido,
+          como antes. Sin destinos publicados, el aviso de abajo lo explica. */}
+      {!correction && purpose === "donacion" && purposes.length > 0 && (
+        <ChoiceLight
+          name="donation_purpose"
+          label="Destino de la donación *"
           value={form.donation_purpose || purposes[0]?.value || ""}
           onChange={set("donation_purpose")}
+          options={purposes.map((item) => ({
+            value: item.value,
+            label: item.title,
+          }))}
           required
-        >
-          <option value="" disabled>
-            Seleccionar destino…
-          </option>
-          {purposes.map((item) => (
-            <option key={item.value} value={item.value}>
-              {item.title}
-            </option>
-          ))}
-        </FieldLight>
+        />
       )}
       {!correction &&
         purpose === "donacion" &&
