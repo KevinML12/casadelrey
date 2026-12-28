@@ -95,7 +95,7 @@ export default function WindowStack({ items, openKey, onChange, renderContent, h
                     <h2 className="text-26 sm:text-32 font-bold text-white tracking-tight leading-none">{active.title}</h2>
                   </div>
                   {photos.length > 1 && <div className="absolute top-2 right-2 flex gap-1">
-                    {photos.map((_, i) => <button key={i} type="button" onClick={() => setPhotoIdx(i)} aria-current={i === photoIdx} className="liquid-glass rounded-full px-3 min-h-11 text-12 text-white focus-ring">Foto {i + 1}</button>)}
+                    {photos.map((_, i) => <button key={i} type="button" onClick={() => setPhotoIdx(i)} aria-current={i === photoIdx} className="liquid-glass liquid-glass--button rounded-full px-3 min-h-11 text-12 text-white focus-ring">Foto {i + 1}</button>)}
                   </div>}
                 </div>}
                 <div className={`flex-1 min-h-0 overflow-y-auto ${mediaLayout ? 'photo-window-body md:grid md:overflow-hidden md:grid-cols-[minmax(0,1.65fr)_minmax(280px,1fr)]' : ''}`} data-lenis-prevent>

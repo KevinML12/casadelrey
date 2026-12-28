@@ -22,8 +22,8 @@ export default function EmptyInvite({ title = 'Te esperamos en casa', body, seco
     <div className="mt-7 flex flex-wrap items-center gap-3">
       {map && <a href={map} target="_blank" rel="noopener noreferrer" className="btn-spring focus-ring inline-flex min-h-11 items-center rounded-pill bg-white px-6 py-3 text-14 font-bold text-bg">Cómo llegar</a>}
       {secondary && (secondary.href
-        ? <a href={secondary.href} target="_blank" rel="noopener noreferrer" className="btn-spring focus-ring inline-flex min-h-11 items-center rounded-pill liquid-glass px-6 py-3 text-14 font-bold text-white">{secondary.label}</a>
-        : <Link to={secondary.to} className="btn-spring focus-ring inline-flex min-h-11 items-center rounded-pill liquid-glass px-6 py-3 text-14 font-bold text-white">{secondary.label}</Link>)}
+        ? <a href={secondary.href} target="_blank" rel="noopener noreferrer" className="btn-spring focus-ring inline-flex min-h-11 items-center rounded-pill liquid-glass liquid-glass--button px-6 py-3 text-14 font-bold text-white">{secondary.label}</a>
+        : <Link to={secondary.to} className="btn-spring focus-ring inline-flex min-h-11 items-center rounded-pill liquid-glass liquid-glass--button px-6 py-3 text-14 font-bold text-white">{secondary.label}</Link>)}
     </div>
   </div>;
 }

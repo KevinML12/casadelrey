@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import apiClient from "../../lib/apiClient";
-import { FieldLight } from "../../components/ui/Glass";
+import { ChoiceLight, FieldLight } from "../../components/ui/Glass";
 import Reveal from "../../components/ui/Reveal";
 import { useSitePhoto } from "../../lib/feed";
 import SectionBg from "../../components/ui/SectionBg";
@@ -13,6 +13,7 @@ const CATEGORIES = [
   { value: "busco_celula", label: "Busco una célula" },
 ];
 const HOW_FOUND = [
+  { value: "", label: "Prefiero no indicar" },
   { value: "invitacion", label: "Invitación de un amigo" },
   { value: "redes", label: "Redes sociales" },
   { value: "publicidad", label: "Publicidad" },
@@ -124,26 +125,19 @@ export default function ConnectPage() {
                       placeholder="Tu número o WhatsApp"
                       required
                     />
-                    <FieldLight
-                      as="select"
+                    <ChoiceLight
                       name="category"
                       label="¿Qué te trae por aquí? *"
                       value={form.category}
                       onChange={set("category")}
+                      options={CATEGORIES}
                       required
-                    >
-                      <option value="" disabled>
-                        Selecciona una opción
-                      </option>
-                      {CATEGORIES.map((item) => (
-                        <option key={item.value} value={item.value}>
-                          {item.label}
-                        </option>
-                      ))}
-                    </FieldLight>
-                    <details className="border-t border-bg/15 pt-1">
-                      <summary className="min-h-11 list-item py-3 cursor-pointer rounded-lg text-14 font-semibold text-bg/70 focus-ring marker:text-bg/50">
-                        Más información (opcional)
+                    />
+                    <details className="group border-t border-bg/15 pt-1">
+                      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-3 text-14 font-semibold text-bg/70 focus-ring [&::-webkit-details-marker]:hidden">
+                        <span>Más información (opcional)</span>
+                        <span aria-hidden="true" className="text-13 text-bg/55 group-open:hidden">Mostrar</span>
+                        <span aria-hidden="true" className="hidden text-13 text-bg/55 group-open:inline">Ocultar</span>
                       </summary>
                       <div className="space-y-4 pt-3 pb-1">
                         <FieldLight
@@ -156,20 +150,13 @@ export default function ConnectPage() {
                           maxLength={100}
                           placeholder="tu@correo.com"
                         />
-                        <FieldLight
-                          as="select"
+                        <ChoiceLight
                           name="how_found"
                           label="¿Cómo nos conociste?"
                           value={form.how_found}
                           onChange={set("how_found")}
-                        >
-                          <option value="">Prefiero no indicar</option>
-                          {HOW_FOUND.map((item) => (
-                            <option key={item.value} value={item.value}>
-                              {item.label}
-                            </option>
-                          ))}
-                        </FieldLight>
+                          options={HOW_FOUND}
+                        />
                       </div>
                     </details>
                     {error && (

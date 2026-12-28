@@ -1706,8 +1706,9 @@ test("compact public connection form reaches administration and its assigned lea
     .fill("Conexión directa E2E");
   await form.getByLabel("Teléfono *", { exact: true }).fill("00000000");
   await form
-    .getByLabel("¿Qué te trae por aquí? *", { exact: true })
-    .selectOption("primera_vez");
+    .getByRole("group", { name: "¿Qué te trae por aquí? *" })
+    .getByText("Es mi primera vez", { exact: true })
+    .click();
   const created = page.waitForResponse(
     (response) =>
       response.url() === API + "/connect-cards" &&

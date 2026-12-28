@@ -40,7 +40,7 @@ export const GlassButton = forwardRef(function GlassButton(
     // Primario — pill blanco sobre navy (el CTA estándar del sitio)
     primary: 'px-6 py-3.5 text-15 text-bg bg-white shadow-card hover:shadow-card-lg',
     // Cristal — vidrio con borde, texto blanco
-    glass:   'px-6 py-3.5 text-15 text-white liquid-glass border border-white/20 hover:border-white/40',
+    glass:   'px-6 py-3.5 text-15 text-white liquid-glass liquid-glass--button',
     // Ghost — mínimo
     ghost:   'px-5 py-2.5 text-14 text-white/60 hover:text-white hover:bg-white/5',
   };
@@ -135,5 +135,29 @@ export function FieldLight({ label, type = 'text', name, value, onChange, error,
       )}
       {errorMsg && <span id={messageId} className="mt-1.5 block text-13 text-rose font-bold">{errorMsg}</span>}
     </div>
+  );
+}
+
+/* ── ChoiceLight ──
+   Unas pocas opciones, todas a la vista y en texto, sobre la ficha clara.
+   Reemplaza al <select> cuando las opciones caben en pantalla: Safari pinta
+   el <select> con su propio control del sistema (bajo, blanco, con flechas)
+   y no acepta el estilo de los demás campos, así que el formulario se veía
+   con un control ajeno en medio. Aquí cada opción es un radio nativo (teclado
+   y lector de pantalla intactos) con su texto como única superficie visible:
+   sin flecha, sin ícono, y se elige con un toque en vez de dos. */
+export function ChoiceLight({ label, name, value, onChange, options, required = false }) {
+  return (
+    <fieldset className="[color-scheme:light]">
+      <legend className="block mb-2 text-13 font-bold tracking-tightish text-bg/60">{label}</legend>
+      <div role="radiogroup" aria-required={required || undefined} className="flex flex-wrap gap-2">
+        {options.map(option => (
+          <label key={option.value} className="cursor-pointer">
+            <input type="radio" className="peer sr-only" name={name} value={option.value} checked={value === option.value} onChange={onChange} />
+            <span className="inline-flex min-h-11 items-center rounded-[12px] border border-bg/12 bg-white/75 px-4 py-2 text-15 text-bg transition-colors duration-150 peer-checked:border-bg peer-checked:bg-bg peer-checked:font-semibold peer-checked:text-white peer-focus-visible:border-acento peer-focus-visible:shadow-[var(--sh-ring)] [@media(hover:hover)]:hover:border-bg/35">{option.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

@@ -13,7 +13,7 @@ export default function PaymentSuccess() {
           <Link to="/" className="inline-flex items-center justify-center px-6 py-3.5 rounded-pill bg-white text-bg font-bold text-14">
             Volver al inicio
           </Link>
-          <Link to="/donate" className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-pill liquid-glass text-white font-bold text-14">
+          <Link to="/donate" className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-pill liquid-glass liquid-glass--button text-white font-bold text-14">
             Donar de nuevo
           </Link>
         </div>

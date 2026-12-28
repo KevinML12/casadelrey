@@ -56,7 +56,7 @@ function Agenda() {
   return <section id="agenda" className="relative border-t border-white/5">
     <div className="max-w-6xl mx-auto px-6 py-12 flex flex-wrap justify-between items-center gap-6">
       <h2 className="text-d2 text-white">Próximos eventos</h2>
-      <Link to="/events" className="btn-spring focus-ring inline-flex min-h-11 items-center rounded-pill liquid-glass px-6 py-3 text-14 font-bold text-white">Ver calendario completo</Link>
+      <Link to="/events" className="btn-spring focus-ring inline-flex min-h-11 items-center rounded-pill liquid-glass liquid-glass--button px-6 py-3 text-14 font-bold text-white">Ver calendario completo</Link>
     </div>
     {resource.loading || resource.error
       ? <div className="max-w-6xl mx-auto px-6 pb-12"><CollectionStatus loading={resource.loading} label="los eventos" onRetry={resource.retry} /></div>
@@ -119,7 +119,7 @@ function MensajesCarousel() {
   return <section id="mensajes" className="relative border-t border-white/5">
     <div className="max-w-6xl mx-auto px-6 py-12 flex flex-wrap items-center justify-between gap-6">
       <h2 className="text-d2 text-white">Alimenta tu espíritu.</h2>
-      <Link to="/blog" className="btn-spring focus-ring inline-flex min-h-11 items-center rounded-pill liquid-glass px-6 py-3 text-14 font-bold text-white">Ver todas las enseñanzas</Link>
+      <Link to="/blog" className="btn-spring focus-ring inline-flex min-h-11 items-center rounded-pill liquid-glass liquid-glass--button px-6 py-3 text-14 font-bold text-white">Ver todas las enseñanzas</Link>
     </div>
     {resource.loading || resource.error
       ? <div className="max-w-6xl mx-auto px-6 pb-12"><CollectionStatus loading={resource.loading} label="los mensajes" onRetry={resource.retry} /></div>
@@ -160,7 +160,7 @@ function GalleryPreviewSection() {
             Momentos vivos.
           </h2>
         </div>
-        <Link to="/gallery" className="btn-spring focus-ring inline-flex items-center justify-center gap-3 px-6 py-4 rounded-full liquid-glass text-white font-bold hover:bg-white/10 transition-colors border border-white/20 shrink-0">
+        <Link to="/gallery" className="btn-spring focus-ring inline-flex items-center justify-center gap-3 px-6 py-4 rounded-full liquid-glass liquid-glass--button text-white font-bold hover:bg-white/10 transition-colors border border-white/20 shrink-0">
           Explorar Galería
         </Link>
       </div>

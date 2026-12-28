@@ -105,4 +105,12 @@ Tres decisiones del dueño tras revisar el sitio publicado. Las tres se vigilan 
 - **Mensajes en Inicio.** Una sola escena con la foto del mensaje a todo el ancho, en móvil y en escritorio. Sin grilla de tarjetas con foto, título, resumen y botón.
 - **WhatsApp.** Es un enlace con su nombre: bajo el formulario de Conéctate y como un canal más en el pie, junto a las redes. Sin botón flotante sobre las fotos: fuera de la navegación, nada queda fijo sobre el contenido. El número se publica siempre con código de país; uno de 8 dígitos se completa con 502.
 
+## Ahumado primero, sin plástico — 24 de diciembre
+
+Decisiones del dueño al ver el sitio publicado en Safari. Se vigilan en `scene-modules.spec.js`.
+
+- **El ahumado manda sobre las fotos.** La ficha de una escena sigue siendo `.liquid-glass--photo`, pero breve y apoyada abajo a la izquierda, en el eje del titular y de la navegación. Antes era una losa de 576 × 264 px en medio de la escena: tapaba las caras del grupo y la mitad quedaba vacía. Ahora mide lo que pide su texto (mínimo 196 px, ancho máximo 512 px) y la escena tiene alto propio (72svh) para que la foto respire encima. Los controles «Anterior / Siguiente» de la escena usan ese mismo ahumado, no un recuadro con borde: ficha y controles se leen como una sola pieza. Al cambiar de registro los controles no se mueven; la ficha solo crece hacia arriba si el texto lo pide.
+- **Botones sobre azul: mates.** Un botón o enlace sobre el lienzo azul (pie, secciones sin foto) lleva `.liquid-glass--button` junto a `.liquid-glass`: relleno parejo y borde fino del mismo tono, sin filo brillante, reflejo de esquina, degradado ni sombra. Sobre un color plano el cristal no tiene nada que refractar y esos brillos se leían como plástico laminado. Un botón nuevo sobre azul usa esta variante; el cristal completo queda para las fichas.
+- **Formularios sin controles del sistema.** Cuando las opciones caben a la vista se muestran en texto con `ChoiceLight` (radios nativos, una pastilla por opción), no con `<select>`: Safari pinta el `<select>` con su propio control (bajo, blanco, con flechas) y no acepta el estilo de los demás campos. El desplegable «Más información (opcional)» de Conéctate dice «Mostrar» / «Ocultar» en texto en vez del triángulo del navegador.
+
 Equipos de gama baja (`html.low-tier`: 2 GB de memoria o menos, o 4 GB con 4 núcleos o menos): se apaga todo desenfoque y cada material cae al mismo aspecto que con «reducir transparencia». Los núcleos por sí solos no clasifican, porque Safari los reporta recortados en todo iPhone.

@@ -52,7 +52,7 @@ export default function Footer() {
                   href={s.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ui-action min-h-11 inline-flex items-center justify-center px-4 py-2 rounded-[12px] liquid-glass text-13 font-semibold text-white/85 hover:text-white focus-ring"
+                  className="ui-action min-h-11 inline-flex items-center justify-center px-4 py-2 rounded-[12px] liquid-glass liquid-glass--button text-13 font-semibold text-white/85 hover:text-white focus-ring"
                 >
                   {s.label}
                 </a>

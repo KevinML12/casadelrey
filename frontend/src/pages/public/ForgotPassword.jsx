@@ -31,7 +31,7 @@ export default function ForgotPassword() {
             Si <span className="font-semibold text-white">{email}</span> está registrado, recibirás
             un enlace para restablecer tu contraseña en unos minutos.
           </p>
-          <Link to="/login" className="inline-flex items-center px-6 py-3 rounded-pill liquid-glass text-white font-bold text-14">
+          <Link to="/login" className="inline-flex items-center px-6 py-3 rounded-pill liquid-glass liquid-glass--button text-white font-bold text-14">
             Volver al login
           </Link>
         </div>
