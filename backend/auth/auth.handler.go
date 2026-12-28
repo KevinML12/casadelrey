@@ -84,19 +84,20 @@ func (h *Handler) Register(c echo.Context) error {
 		VerificationTokenExpiry: &verificationExpiry,
 	}
 
-	if result := h.DB.Create(&user); result.Error != nil {
-		log.Printf("[Auth] Error al crear usuario: %v", result.Error)
+	// La cuenta y su correo de verificación (en lugar de bienvenida hasta que
+	// verifique) se guardan juntos: el token en claro solo viaja en ese correo y
+	// no hay reenvío, así que sin correo encolado la cuenta no podría activarse.
+	if err := h.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(&user).Error; err != nil {
+			return err
+		}
+		return email.Enqueue(tx, email.Message{Key: "verify:" + HashToken(verificationToken), Kind: "verification", To: user.Email, Subject: "Verifica tu correo — Casa del Rey", HTML: email.GetVerificationEmailTemplate(user.Name, verificationToken), ExpiresAt: verificationExpiry})
+	}); err != nil {
+		log.Printf("[Auth] Error al crear usuario: %v", err)
 		return c.JSON(http.StatusInternalServerError, map[string]string{
-			"error": "Error al crear el usuario.",
+			"error": "No se pudo crear el usuario y preparar su correo.",
 		})
 	}
-
-	// Email de verificación (en lugar de bienvenida hasta que verifique)
-	email.SendEmailAsync(
-		user.Email,
-		"Verifica tu correo — Casa del Rey",
-		email.GetVerificationEmailTemplate(user.Name, verificationToken),
-	)
 
 	return c.JSON(http.StatusCreated, map[string]interface{}{
 		"message": "Usuario registrado. Revisa tu correo para verificar tu cuenta antes de iniciar sesión.",
