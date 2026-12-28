@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
+import useLatestRequest from '../../hooks/useLatestRequest';
 import toast from 'react-hot-toast';
 import Chip, { FilterChip } from '../../components/ui/Chip';
 import Button from '../../components/ui/Button';
@@ -120,20 +121,25 @@ export default function AdminPetitions() {
     return () => clearTimeout(id);
   }, [search, query]);
 
+  const latest = useLatestRequest();
   const load = useCallback(() => {
+    // Solo la última consulta pedida toca la pantalla: la respuesta atrasada
+    // de un filtro, una búsqueda o una página anterior se descarta.
+    const current = latest();
     setError('');
     const params = { page };
     if (answered) params.answered = answered;
     if (query) params.q = query;
     return apiClient.get('/admin/petitions', { params })
       .then(r => {
+        if (!current()) return;
         setPetitions(r.data?.data || []);
         setMeta(r.data?.meta || null);
         if (r.data?.meta?.pages && page > r.data.meta.pages) setPage(r.data.meta.pages);
       })
-      .catch(() => setError('No se pudieron cargar las peticiones. Vuelve a intentarlo.'))
-      .finally(() => setLoading(false));
-  }, [page, answered, query]);
+      .catch(() => { if (current()) setError('No se pudieron cargar las peticiones. Vuelve a intentarlo.'); })
+      .finally(() => { if (current()) setLoading(false); });
+  }, [page, answered, query, latest]);
 
   useEffect(() => { load(); }, [load]);
 

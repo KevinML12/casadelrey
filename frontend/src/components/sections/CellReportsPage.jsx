@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
+import useLatestRequest from '../../hooks/useLatestRequest';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/useAuth';
 import CellReportForm from './CellReportForm';
@@ -51,7 +52,11 @@ export default function CellReportsPage() {
   const [page,      setPage]      = useState(1);
   const [meta,      setMeta]      = useState(null);
 
+  const latest = useLatestRequest();
   const refresh = useCallback(() => {
+    // Solo la última consulta pedida toca la pantalla: la respuesta atrasada
+    // de un filtro o una página anterior se descarta.
+    const current = latest();
     setLoading(true);
     const params = { page };
     if (filter) params.status = filter;
@@ -60,14 +65,15 @@ export default function CellReportsPage() {
       apiClient.get('/admin/cell-reports/stats').then(r => r.data).catch(() => null),
     ])
       .then(([list, st]) => {
+        if (!current()) return;
         setReports(list?.data || []);
         setMeta(list?.meta || null);
         setStats(st);
         if (list?.meta?.pages && page > list.meta.pages) setPage(list.meta.pages);
       })
       .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [filter, page]);
+      .finally(() => { if (current()) setLoading(false); });
+  }, [filter, page, latest]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
