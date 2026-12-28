@@ -431,3 +431,38 @@ test('the contact form shows its options as text, with no system select or discl
   await expect(page.getByRole('heading', { name: 'Ya recibimos tus datos.', exact: true })).toBeVisible();
   expect(sent).toMatchObject({ name: 'Visitante controlado', phone: '00000000', category: 'busco_celula', how_found: 'redes' });
 });
+
+test('prayer and receipt forms show their options as text, with no system select', async ({ page }) => {
+  let petition;
+  await isolate(page, (path, request) => {
+    if (path === '/contact/petition' && request.method() === 'POST') { petition = request.postDataJSON(); return { status: 201, body: { id: 9 } }; }
+    if (path === '/settings') return { body: { bank_account: 'CONTROLLED-ACCOUNT', bank_name: 'Banco configurado', bank_holder: 'Casa del Rey', bank_account_type: 'Tipo configurado' } };
+    if (path.startsWith('/donation-purposes')) return { body: [{ value: 'community', title: 'Comunidad', description: 'Destino administrado' }, { value: 'missions', title: 'Misiones', description: 'Otro destino' }] };
+  });
+  await page.goto('/prayer');
+  const prayer = page.getByRole('form', { name: 'Petición de oración' });
+  await expect(prayer.locator('select')).toHaveCount(0);
+  const summary = prayer.locator('summary');
+  expect(await summary.evaluate(el => getComputedStyle(el).listStyleType)).toBe('none');
+  await expect(summary).toContainText('Mostrar');
+  await summary.click();
+  const category = prayer.getByRole('group', { name: 'Categoría' });
+  await expect(category.getByRole('radio', { name: 'Prefiero no indicar', exact: true })).toBeChecked();
+  await category.getByText('Familia', { exact: true }).click();
+  await expect(category.getByRole('radio', { name: 'Familia', exact: true })).toBeChecked();
+  await prayer.getByLabel('Nombre *', { exact: true }).fill('Visitante controlado');
+  await prayer.getByLabel('Asunto *', { exact: true }).fill('Una petición');
+  await prayer.getByLabel('Petición *', { exact: true }).fill('Una petición privada de prueba.');
+  await prayer.getByRole('button', { name: 'Enviar petición', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Petición recibida.');
+  expect(petition).toMatchObject({ name: 'Visitante controlado', category: 'familia' });
+
+  // Comprobante de donación: los destinos publicados a la vista; el primero viene elegido.
+  await page.goto('/comprobante');
+  const destination = page.getByRole('group', { name: 'Destino de la donación *' });
+  await expect(destination.getByRole('radio')).toHaveCount(2);
+  await expect(page.locator('main select')).toHaveCount(0);
+  await expect(destination.getByRole('radio', { name: 'Comunidad', exact: true })).toBeChecked();
+  await destination.getByText('Misiones', { exact: true }).click();
+  await expect(destination.getByRole('radio', { name: 'Misiones', exact: true })).toBeChecked();
+});

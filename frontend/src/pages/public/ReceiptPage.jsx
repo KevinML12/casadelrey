@@ -94,9 +94,10 @@ export default function ReceiptPage() {
             administración verifique el depósito.
           </p>
           {!receiptID && (
-            <details className="mt-6 rounded-[14px] border border-white/35 bg-bg/20 p-4">
-              <summary className="cursor-pointer min-h-11 font-semibold text-14 focus-ring">
-                Ver datos para depositar
+            <details className="group mt-6 rounded-[14px] border border-white/35 bg-bg/20 p-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 font-semibold text-14 focus-ring [&::-webkit-details-marker]:hidden">
+                <span>Ver datos para depositar</span>
+                <span aria-hidden="true" className="text-13 font-semibold text-white/70 group-open:hidden">Mostrar</span><span aria-hidden="true" className="hidden text-13 font-semibold text-white/70 group-open:inline">Ocultar</span>
               </summary>
               <div className="pt-4">
                 <BankDetails />
