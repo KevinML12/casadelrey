@@ -36,8 +36,12 @@ function EventForm({ initial, onSave, onCancel, loading }) {
   };
 
   const handleSubmit = () => {
+    // Solo viaja lo que este formulario edita. Antes iba el evento completo
+    // tal como estaba al abrirlo, con su «is_active»: guardar volvía a
+    // publicar un evento que se había ocultado con el formulario abierto.
+    const fields = Object.fromEntries(Object.keys(EMPTY).map(key => [key, form[key]]));
     onSave({
-      ...form,
+      ...fields,
       price_gtq: form.requires_payment ? Number(form.price_gtq) || 0 : 0,
       payment_deadline: form.requires_payment ? form.payment_deadline : '',
       capacity: Number(form.capacity) || 0,
@@ -293,7 +297,9 @@ export default function AdminEvents() {
       </div>
 
       {showForm && (
-        <EventForm initial={editing} onSave={handleSave}
+        // La «key» reinicia el formulario al pasar a otro evento: sin ella
+        // seguía mostrando el primero y lo guardaba encima del segundo.
+        <EventForm key={editing?.ID ?? 'nuevo'} initial={editing} onSave={handleSave}
           onCancel={() => { setShowForm(false); setEditing(null); }} loading={saving} />
       )}
 

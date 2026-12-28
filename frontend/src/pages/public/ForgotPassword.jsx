@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
-import AuthCard from '../../components/ui/AuthCard';
-import { GlassField, GlassButton } from '../../components/ui/Glass';
+import AuthCard, { AuthHeading, AuthText, AuthField, AuthButton, AuthLink, AuthFooter } from '../../components/ui/AuthCard';
 
 export default function ForgotPassword() {
   const [email, setEmail]         = useState('');
@@ -20,30 +18,20 @@ export default function ForgotPassword() {
 
   return (
     <AuthCard>
-      <Link to="/login" className="inline-flex items-center text-14 font-semibold text-white/60 hover:text-white mb-8 transition-colors">
-        Volver al login
-      </Link>
-
       {submitted ? (
-        <div className="text-center">
-          <h1 className="text-24 font-bold text-white mb-3">Correo enviado</h1>
-          <p className="text-15 text-white/60 leading-relaxed mb-6">
-            Si <span className="font-semibold text-white">{email}</span> está registrado, recibirás
+        <>
+          <AuthHeading title="Correo enviado" />
+          <AuthText>
+            Si <span className="font-semibold">{email}</span> está registrado, recibirás
             un enlace para restablecer tu contraseña en unos minutos.
-          </p>
-          <Link to="/login" className="inline-flex items-center px-6 py-3 rounded-pill liquid-glass liquid-glass--button text-white font-bold text-14">
-            Volver al login
-          </Link>
-        </div>
+          </AuthText>
+          <AuthButton to="/login" className="mt-7">Volver a iniciar sesión</AuthButton>
+        </>
       ) : (
         <>
-          <div className="mb-8">
-            <h1 className="text-22 font-bold text-white mb-1.5">Recuperar contraseña</h1>
-            <p className="text-15 text-white/60">Ingresa tu correo y te enviamos un enlace de recuperación.</p>
-          </div>
-
+          <AuthHeading title="Recuperar contraseña" description="Ingresa tu correo y te enviamos un enlace de recuperación." />
           <form onSubmit={handleSubmit} className="space-y-4">
-            <GlassField
+            <AuthField
               label="Correo electrónico"
               type="email"
               value={email}
@@ -51,15 +39,13 @@ export default function ForgotPassword() {
               placeholder="tu@correo.com"
               required
             />
-            <GlassButton
-              type="submit"
-              variant="primary"
-              disabled={loading}
-              className="w-full justify-center"
-            >
+            <AuthButton type="submit" disabled={loading} className="w-full">
               {loading ? 'Enviando…' : 'Enviar enlace'}
-            </GlassButton>
+            </AuthButton>
           </form>
+          <AuthFooter>
+            <AuthLink to="/login">Volver a iniciar sesión</AuthLink>
+          </AuthFooter>
         </>
       )}
     </AuthCard>

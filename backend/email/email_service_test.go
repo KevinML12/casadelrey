@@ -156,6 +156,55 @@ func TestTemplatesEscapeInputAndUseManagedBackground(t *testing.T) {
 	require.Contains(t, string(data), background)
 	require.NotContains(t, string(data), "__CDR_EMAIL_BG__")
 }
+// Todos los correos salen de la misma escena y de los mismos bloques: la
+// fotografía administrada, un solo titular y una sola acción. Son claros por
+// defecto y llevan la regla que los pasa a oscuro con el dispositivo.
+// Ninguno conserva el azul de las notas ni la ficha que tapaba la foto.
+func TestEveryTemplateSharesTheSiteDesign(t *testing.T) {
+	digest := []struct{ Name, Subject, Message string }{{"Marta", "Salud", "Por mi mamá."}}
+	templates := map[string]string{
+		"verification": GetVerificationEmailTemplate("Ana", "token"),
+		"email-change": GetEmailChangeTemplate("Ana", "token"),
+		"reset":        GetPasswordResetTemplate("token"),
+		"payment":      GetPaymentUpdateTemplate("Ana", "Donación", "rechazado", 100, "Motivo", "https://example.invalid/comprobante#token=x"),
+		"unknown":      GetPaymentUpdateTemplate("Ana", "Donación", "estado-nuevo", 100, "", ""),
+		"registration": GetEventRegistrationTemplate("Ana", "Encuentro", "2026-11-08", "18:00", "Casa del Rey", "pendiente", 2),
+		"cancellation": GetCancellationTemplate("codigo"),
+		"cancelled":    GetEventCancelledTemplate("Encuentro"),
+		"digest":       GetWeeklyPetitionsDigestTemplate("21 de diciembre", "27 de diciembre de 2026", digest),
+		"empty-digest": GetWeeklyPetitionsDigestTemplate("21 de diciembre", "27 de diciembre de 2026", nil),
+		"check":        GetServiceCheckTemplate(),
+	}
+	for name, body := range templates {
+		require.Equal(t, 1, strings.Count(body, "<h1"), name)
+		require.Contains(t, body, "url('__CDR_EMAIL_BG__')", name)
+		require.Contains(t, body, `bgcolor="`+mailPanel+`"`, name)
+		require.Contains(t, body, `content="light dark"`, name)
+		require.Contains(t, body, "@media(prefers-color-scheme:dark){", name)
+		require.Contains(t, body, ".m-panel{background:"+darkPanel+"!important", name)
+		require.LessOrEqual(t, strings.Count(body, `class="mail-action`), 1, name)
+		for _, legacy := range []string{"#3B82F6", "box-shadow", "border-left", "rgba(242,245,250"} {
+			require.NotContains(t, body, legacy, name)
+		}
+		// Ningún color de texto queda sin su clase de modo oscuro: un color en
+		// línea sin clase se quedaría navy sobre el panel oscuro.
+		for _, tag := range strings.Split(body, "<")[1:] {
+			if strings.HasPrefix(tag, "style>") {
+				continue
+			}
+			if strings.Contains(tag, "color:"+mailInk) || strings.Contains(tag, "color:"+mailBody) || strings.Contains(tag, "color:"+mailQuiet) {
+				require.Regexp(t, `class="[^"]*m-(ink|body|quiet|code|btn)`, tag, name)
+			}
+		}
+	}
+	require.Contains(t, templates["verification"], "activar tu cuenta")
+	require.NotContains(t, templates["email-change"], "activar tu cuenta")
+	require.Contains(t, templates["email-change"], "/verify-email?token=token")
+	require.Contains(t, templates["registration"], "8 de noviembre de 2026")
+	require.Contains(t, templates["payment"], "Corregir el comprobante")
+	require.Equal(t, "21 de diciembre", SpanishDate(time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC), false))
+	require.Equal(t, "27 de diciembre de 2026", SpanishDate(time.Date(2026, 12, 27, 0, 0, 0, 0, time.UTC), true))
+}
 func TestPreviewTemplates(t *testing.T) {
 	dir := os.Getenv("CDR_EMAIL_PREVIEW_DIR")
 	if dir == "" {
@@ -163,7 +212,21 @@ func TestPreviewTemplates(t *testing.T) {
 	}
 	s := fixture(t)
 	require.NoError(t, os.MkdirAll(dir, 0700))
-	themes := map[string]string{"verified": GetPaymentUpdateTemplate("Ana Pérez", "Encuentro de la comunidad", "verificado", 250, "", ""), "rejected": GetPaymentUpdateTemplate("Ana Pérez", "Donación", "rechazado", 100, "La referencia no se distingue en la imagen.", s.Config.ClientURL+"/comprobante?receipt=1#token=preview-only"), "registration": GetEventRegistrationTemplate("Ana Pérez", "Encuentro de la comunidad", "2026-11-08", "18:00", "Casa del Rey", "pendiente", 2), "verification": GetVerificationEmailTemplate("Ana Pérez", "preview-only"), "reset": GetPasswordResetTemplate("preview-only"), "cancellation": GetCancellationTemplate(strings.Repeat("a", 43) + "=")}
+	digest := []struct{ Name, Subject, Message string }{{"Marta", "Salud", "Por la operación de mi mamá este jueves."}, {"Luis", "Familia", "Por la reconciliación con mi hermano."}}
+	themes := map[string]string{
+		"verification": GetVerificationEmailTemplate("Ana Pérez", "preview-only"),
+		"email-change": GetEmailChangeTemplate("Ana Pérez", "preview-only"),
+		"reset":        GetPasswordResetTemplate("preview-only"),
+		"pending":      GetPaymentUpdateTemplate("Ana Pérez", "Encuentro de la comunidad", "pendiente", 250, "", ""),
+		"verified":     GetPaymentUpdateTemplate("Ana Pérez", "Encuentro de la comunidad", "verificado", 250, "", ""),
+		"rejected":     GetPaymentUpdateTemplate("Ana Pérez", "Donación", "rechazado", 100, "La referencia no se distingue en la imagen.", s.Config.ClientURL+"/comprobante?receipt=1#token=preview-only"),
+		"registration": GetEventRegistrationTemplate("Ana Pérez", "Encuentro de la comunidad", "2026-11-08", "18:00", "Casa del Rey", "pendiente", 2),
+		"confirmed":    GetEventRegistrationTemplate("Ana Pérez", "Encuentro de la comunidad", "2026-11-08", "18:00", "Casa del Rey", "confirmado", 2),
+		"cancellation": GetCancellationTemplate(strings.Repeat("a", 43) + "="),
+		"cancelled":    GetEventCancelledTemplate("Encuentro de la comunidad"),
+		"digest":       GetWeeklyPetitionsDigestTemplate("21 dic", "27 dic 2026", digest),
+		"check":        GetServiceCheckTemplate(),
+	}
 	for name, body := range themes {
 		body = strings.ReplaceAll(body, "__CDR_EMAIL_BG__", os.Getenv("CDR_EMAIL_PREVIEW_PHOTO"))
 		require.NoError(t, os.WriteFile(filepath.Join(dir, name+".html"), []byte(body), 0600))

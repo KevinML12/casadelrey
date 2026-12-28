@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/useAuth';
-import AuthCard from '../../components/ui/AuthCard';
-import { GlassField, GlassButton } from '../../components/ui/Glass';
+import AuthCard, { AuthHeading, AuthField, AuthButton } from '../../components/ui/AuthCard';
 
 export default function ResetPassword() {
   const [password, setPassword] = useState('');
@@ -28,13 +27,10 @@ export default function ResetPassword() {
 
   return (
     <AuthCard>
-      <div className="mb-8">
-        <h1 className="text-22 font-bold text-white mb-1.5">Nueva contraseña</h1>
-        <p className="text-15 text-white/60">Elige una contraseña segura para tu cuenta.</p>
-      </div>
+      <AuthHeading title="Nueva contraseña" description="Elige una contraseña segura para tu cuenta." />
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <GlassField
+        <AuthField
           label="Nueva contraseña"
           type="password"
           value={password}
@@ -43,7 +39,7 @@ export default function ResetPassword() {
           helperText="Mínimo 10 caracteres"
           required
         />
-        <GlassField
+        <AuthField
           label="Confirmar contraseña"
           type="password"
           value={confirm}
@@ -51,14 +47,9 @@ export default function ResetPassword() {
           placeholder="••••••••"
           required
         />
-        <GlassButton
-          type="submit"
-          variant="primary"
-          disabled={loading}
-          className="w-full justify-center mt-2"
-        >
+        <AuthButton type="submit" disabled={loading} className="w-full mt-2">
           {loading ? 'Guardando…' : 'Guardar contraseña'}
-        </GlassButton>
+        </AuthButton>
       </form>
     </AuthCard>
   );

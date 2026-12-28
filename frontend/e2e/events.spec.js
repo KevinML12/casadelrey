@@ -105,7 +105,7 @@ for (const paid of [false, true])
       page.getByText("¡Registro confirmado!", { exact: true }),
     ).toBeVisible();
     await page.goto("/admin/events");
-    const row = page.locator("div.group").filter({ hasText: title });
+    const row = page.getByRole("article", { name: title, exact: true });
     await row.getByText(title, { exact: true }).click();
     await expect(row.getByText("Asistente E2E", { exact: true })).toBeVisible();
   });
@@ -262,7 +262,7 @@ test("paid event reserves seats and confirms one registration after private rece
       spots_remaining: 1,
     });
     await page.goto("/admin/events");
-    const row = page.locator("div.group").filter({ hasText: title });
+    const row = page.getByRole("article", { name: title, exact: true });
     await row.getByText(title, { exact: true }).click();
     await expect(row.getByText(name, { exact: true })).toBeVisible();
     await expect(row.getByText("Pago verificado", { exact: true })).toBeVisible();

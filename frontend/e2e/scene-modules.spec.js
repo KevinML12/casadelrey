@@ -466,3 +466,58 @@ test('prayer and receipt forms show their options as text, with no system select
   await destination.getByText('Misiones', { exact: true }).click();
   await expect(destination.getByRole('radio', { name: 'Misiones', exact: true })).toBeChecked();
 });
+
+// ── Páginas de cuenta: la misma composición que los correos ─────────────────
+// Foto a color sin nada encima de las caras y una ficha breve abajo a la
+// izquierda, clara por defecto y ahumada cuando el dispositivo está en modo
+// oscuro (backend/email/email.templates.go hace lo mismo en los correos).
+
+for (const scheme of ['light', 'dark']) {
+  test(`account pages follow the device in ${scheme} mode: one brief card, bottom-left, over the mail photo`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await isolate(page, path => path === '/site-photos' ? { body: { about_comunidad: image } } : undefined);
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/login');
+    const card = page.locator('main [data-auth-card]');
+    await expect(card).toHaveAttribute('data-auth-card', scheme);
+    await expect(card).toHaveClass(scheme === 'dark' ? /liquid-glass--photo/ : /glass-light/);
+
+    // La foto es la que llevan los correos, y se carga de verdad.
+    const photo = page.locator('main img').first();
+    await expect.poll(() => photo.evaluate(el => el.naturalWidth > 0 && el.currentSrc)).toContain('congregacion');
+    expect(await photo.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+
+    // Abajo a la izquierda, bajo la navegación: la mitad derecha de la foto queda libre.
+    const box = await card.boundingBox();
+    const nav = await page.getByRole('navigation', { name: 'Navegación principal' }).boundingBox();
+    expect(box.y).toBeGreaterThan(nav.y + nav.height);
+    expect(box.x + box.width).toBeLessThan(1440 / 2);
+    expect(900 - (box.y + box.height)).toBeLessThanOrEqual(64);
+
+    // La acción: navy sobre la ficha clara, blanca sobre la ahumada.
+    const action = card.getByRole('button', { name: 'Ingresar', exact: true });
+    expect(await action.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(scheme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(10, 21, 38)');
+    const title = card.getByRole('heading', { level: 1 });
+    expect(await title.evaluate(el => getComputedStyle(el).color)).toBe(scheme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(10, 21, 38)');
+
+    // Las demás pantallas de cuenta y los avisos de una acción usan la misma ficha.
+    for (const path of ['/forgot-password', '/reset-password/controlled', '/verify-email', '/payment-success', '/no-existe']) {
+      await page.goto(path);
+      await expect(page.locator('main [data-auth-card]'), path).toHaveAttribute('data-auth-card', scheme);
+      await expect(page.locator('main h1'), path).toHaveCount(1);
+    }
+  });
+}
+
+test('account pages fit a small phone and never use the black-and-white fallback photo', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await isolate(page);
+  await page.goto('/login');
+  const card = page.locator('main [data-auth-card]');
+  await expect(card).toBeVisible();
+  const nav = await page.getByRole('navigation', { name: 'Navegación principal' }).boundingBox();
+  expect((await card.boundingBox()).y).toBeGreaterThan(nav.y + nav.height);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const source = readFileSync(fileURLToPath(new URL('../src/components/ui/AuthCard.jsx', import.meta.url)), 'utf8');
+  expect(source).not.toContain('comunidad-templo');
+});

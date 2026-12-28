@@ -263,8 +263,10 @@ func (h *PetitionHandler) sendDigest(startOfWeek, endOfWeek time.Time) (recipien
 		}{Name: p.Name, Subject: p.Subject, Message: p.Message}
 	}
 
-	weekStart := startOfWeek.Format("2 Jan")
-	weekEnd := startOfWeek.AddDate(0, 0, 6).Format("2 Jan 2006")
+	// En español: los formatos de time escriben «Dec», y el correo es para
+	// los intercesores de la iglesia.
+	weekStart := email.SpanishDate(startOfWeek, false)
+	weekEnd := email.SpanishDate(startOfWeek.AddDate(0, 0, 6), true)
 	html := email.GetWeeklyPetitionsDigestTemplate(weekStart, weekEnd, digestPetitions)
 	subject := "Peticiones de la semana — Casa del Rey"
 

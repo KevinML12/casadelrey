@@ -30,6 +30,8 @@ for (const width of [390, 1440]) {
 
 test('dark glass stays almost transparent without pointer-follow reflections', async ({ page }) => {
   await isolate(page);
+  // La ficha de cuenta sigue al dispositivo: el cristal oscuro es el de modo oscuro.
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/login');
   const card = page.locator('.liquid-glass').first();
   await expect(card).toBeVisible();

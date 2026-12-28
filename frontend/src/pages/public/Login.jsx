@@ -1,11 +1,9 @@
-import PhotoImage from '../../components/ui/PhotoImage';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/useAuth';
 import apiClient from '../../lib/apiClient';
-import AuthCard from '../../components/ui/AuthCard';
-import { GlassField, GlassButton } from '../../components/ui/Glass';
+import AuthCard, { AuthHeading, AuthField, AuthButton, AuthLink, AuthFooter } from '../../components/ui/AuthCard';
 
 export default function Login() {
   const [email, setEmail]       = useState('');
@@ -35,14 +33,10 @@ export default function Login() {
 
   return (
     <AuthCard>
-      <div className="flex flex-col items-center text-center mb-8">
-        <PhotoImage src="/logo.png" alt="Casa del Rey" className="w-14 h-14 object-contain mb-5" />
-        <h1 className="text-d3 text-white">Bienvenido de vuelta.</h1>
-        <p className="text-15 text-white/60 mt-2">Ingresa con tus credenciales para continuar.</p>
-      </div>
+      <AuthHeading title="Bienvenido de vuelta." description="Ingresa con tus credenciales para continuar." />
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <GlassField
+        <AuthField
           label="Correo electrónico"
           type="email"
           value={email}
@@ -50,7 +44,7 @@ export default function Login() {
           placeholder="tu@correo.com"
           required
         />
-        <GlassField
+        <AuthField
           label="Contraseña"
           type="password"
           value={password}
@@ -59,27 +53,17 @@ export default function Login() {
           required
         />
         <div className="text-right">
-          <Link to="/forgot-password" className="text-14 font-semibold text-white/60 hover:text-white transition-colors">
-            ¿Olvidaste tu contraseña?
-          </Link>
+          <AuthLink to="/forgot-password">¿Olvidaste tu contraseña?</AuthLink>
         </div>
-        <GlassButton
-          type="submit"
-          variant="primary"
-          disabled={loading}
-          icon={loading ? undefined : 'arrow'}
-          className="w-full justify-center"
-        >
+        <AuthButton type="submit" disabled={loading} className="w-full">
           {loading ? 'Ingresando…' : 'Ingresar'}
-        </GlassButton>
+        </AuthButton>
       </form>
 
-      <div className="mt-8 pt-6 border-t border-white/10 text-center text-14 text-white/60">
+      <AuthFooter>
         ¿No tienes cuenta?{' '}
-        <Link to="/register" className="font-bold text-white hover:text-white/70 transition-colors">
-          Regístrate
-        </Link>
-      </div>
+        <AuthLink to="/register" strong>Regístrate</AuthLink>
+      </AuthFooter>
     </AuthCard>
   );
 }

@@ -1,6 +1,7 @@
 import ModalWrapper from '../../components/ui/ModalWrapper';
 import { useCallback, useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
+import useLatestRequest from '../../hooks/useLatestRequest';
 import toast from 'react-hot-toast';
 import Chip, { FilterChip } from '../../components/ui/Chip';
 import ReceiptFile from '../../components/sections/ReceiptFile';
@@ -197,20 +198,25 @@ export default function AdminReceipts() {
   const [page,     setPage]     = useState(1);
   const [meta,     setMeta]     = useState(null);
 
+  const latest = useLatestRequest();
   const load = useCallback(() => {
+    // Solo la última consulta pedida toca la pantalla: la respuesta atrasada
+    // de un filtro o una página anterior se descarta.
+    const current = latest();
     setError('');
     setLoading(true);
     const params = { page };
     if (filter) params.status = filter;
     apiClient.get('/admin/receipts', { params })
       .then(r => {
+        if (!current()) return;
         setReceipts(r.data?.data || []);
         setMeta(r.data?.meta || null);
         if (r.data?.meta?.pages && page > r.data.meta.pages) setPage(r.data.meta.pages);
       })
-      .catch(()=>setError('No se pudieron cargar los comprobantes. Vuelve a intentarlo.'))
-      .finally(() => setLoading(false));
-  },[filter, page]);
+      .catch(() => { if (current()) setError('No se pudieron cargar los comprobantes. Vuelve a intentarlo.'); })
+      .finally(() => { if (current()) setLoading(false); });
+  },[filter, page, latest]);
 
   useEffect(() => { load(); }, [load]);
 
