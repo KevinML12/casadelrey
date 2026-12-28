@@ -10,27 +10,39 @@ import (
 	"casadelrey/backend/config"
 )
 
-// Email-safe interpretation of the site's photographic glass surfaces.
-// Inline colors and solid fallbacks keep the message readable without blur,
-// background images, custom fonts or client-side code.
+// Los correos comparten una sola escena: la fotografía a color arriba, sin
+// nada encima de las caras, y debajo el contenido con un titular, el texto y
+// una sola acción.
+//
+// Son claros por defecto, como el panel de administración (lienzo bg-paper,
+// ficha blanca, tinta navy, botón navy), y pasan a la versión oscura del
+// sitio cuando el dispositivo está en modo oscuro: lienzo navy, el ahumado
+// del cristal sin desenfoque (--glass-dark-flat en index.css), texto blanco
+// y botón blanco. Los colores claros van en línea, porque así los lee
+// cualquier cliente; los oscuros viven en una sola regla
+// prefers-color-scheme, que aplican Apple Mail y los clientes que la
+// respetan. Gmail no la respeta y muestra la versión clara.
+//
+// Todas las plantillas se arman con los mismos bloques (mailLead, mailText,
+// mailDetails, mailButton, mailLink, mailNote, mailCode). Un correo nuevo
+// los reutiliza; no escribe estilos propios.
 const (
-	brandNavy    = "#0A1526" // --bg / tinta
-	brandInk     = "#FFFFFF" // --ink
-	brandCeleste = "#3B82F6" // --celeste
-	brandPaper   = "#F2F5FA" // bg-paper -- canvas del panel admin/líder
-	brandLogoURL = "https://casadelreyhue.vercel.app/logo.png"
-	emailFont    = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+	mailCanvas = "#F2F5FA" // bg-paper: el lienzo del panel
+	mailPanel  = "#FFFFFF" // la ficha
+	mailLine   = "#DFE5EE" // filo fino entre bloques
+	mailInk    = "#0A1526" // --bg: titulares, datos y el botón
+	mailBody   = "#27344A" // texto de lectura
+	mailQuiet  = "#5A667B" // texto secundario: 5.9:1 sobre blanco
+	mailOnInk  = "#FFFFFF" // texto del botón
 
-	// El "bisel" de vidrio real de .glass-light (index.css) -- luz superior
-	// izquierda, sombra tenue inferior derecha, hairline superior, realce
-	// inferior, y elevación externa. Sin backdrop-filter (no hay nada que
-	// desenfocar detrás en un correo) pero el relieve es el mismo -- así
-	// se ven las cards del panel sobre su propio canvas claro.
-	glassCardShadow = "inset 0 1px 0 rgba(255,255,255,0.95),inset 0 -1px 0 rgba(10,21,38,0.10),0 14px 32px rgba(10,21,38,0.14)"
+	darkCanvas = "#0A1526" // --bg: el lienzo del sitio
+	darkPanel  = "#0F192B" // --glass-dark-flat: cristal ahumado sin desenfoque
+	darkLine   = "#27334A"
+	darkInk    = "#FFFFFF"
+	darkBody   = "#DDE2EA"
+	darkQuiet  = "#A9B1C0" // 8:1 sobre el panel oscuro
 
-	// shadow-card de tailwind.config.js -- el mismo que usa el botón
-	// "filled" (Button.jsx) del panel: navy relleno, texto blanco.
-	buttonShadow = "0 12px 36px -12px rgba(10,21,38,0.18),0 2px 6px rgba(10,21,38,0.08)"
+	mailFont = "Arimo,Arial,Helvetica,sans-serif"
 )
 
 func baseURL() string {
@@ -40,190 +52,253 @@ func baseURL() string {
 	return "https://casadelreyhue.vercel.app"
 }
 
-// One white card over an administrator-managed community photograph.
-func emailShell(title, bodyHTML string) string {
-	return fmt.Sprintf(`<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>%s</title>
-<style>@media(max-width:600px){.email-outside{padding:24px 12px!important}.email-content{padding:26px 20px!important}.email-scenery{height:72px!important}.email-action{display:block!important;text-align:center!important}}</style></head>
-<body style="margin:0;background:#0A1526;font-family:%s;color:#0A1526">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">%s</div>
-<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="background:#0A1526"><tr><td class="email-outside" align="center" style="padding:40px 20px">
-<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="max-width:600px"><tr><td background="__CDR_EMAIL_BG__" style="background-color:#17243A;background-image:linear-gradient(rgba(10,21,38,.25),rgba(10,21,38,.65)),url('__CDR_EMAIL_BG__');background-position:center;background-size:cover;border-radius:16px;padding:24px 16px;border:1px solid #596476">
-<table role="presentation" width="100%%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:12px;background:#0A1526;padding:10px;border:1px solid #798293"><img src="%s/logo.png" width="42" height="42" alt="Casa del Rey" style="display:block;object-fit:contain"></td></tr></table></td></tr>
-<tr><td class="email-scenery" height="104" style="height:104px;font-size:1px;line-height:1px">&nbsp;</td></tr>
-<tr><td class="email-content" bgcolor="#F2F5FA" style="background-color:#F2F5FA;background-color:rgba(242,245,250,.94);border:1px solid #FFFFFF;border-radius:16px;box-shadow:%s;padding:30px 28px;font-family:%s;font-size:16px;line-height:1.65;color:#0A1526;overflow-wrap:anywhere;word-break:break-word">%s</td></tr>
-<tr><td align="center" style="padding:22px 12px 4px;color:#FFFFFF;font-size:12px;line-height:1.7">Casa del Rey · Huehuetenango<br>Notificación de tu solicitud o cuenta.<br><a href="%s" style="color:#FFFFFF;text-decoration:underline">Visitar Casa del Rey</a></td></tr>
-</table></td></tr></table></td></tr></table></body></html>`, html.EscapeString(title), emailFont, html.EscapeString(title), html.EscapeString(baseURL()), glassCardShadow, emailFont, bodyHTML, html.EscapeString(baseURL()))
+// Cada clase m-* marca un color que cambia en modo oscuro. El bloque lleva
+// su color claro en línea y la clase; la regla de abajo lo sustituye.
+const darkRules = `.m-canvas{background:` + darkCanvas + `!important}.m-panel{background:` + darkPanel + `!important;border-color:` + darkLine + `!important}.m-line{border-color:` + darkLine + `!important}.m-ink{color:` + darkInk + `!important}.m-body{color:` + darkBody + `!important}.m-quiet{color:` + darkQuiet + `!important}.m-btn{background:` + darkInk + `!important}.m-btn-text{color:` + darkCanvas + `!important}.m-code{background:` + darkCanvas + `!important;border-color:` + darkLine + `!important;color:` + darkInk + `!important}`
+
+const shellMarkup = `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>{{TITLE}} — Casa del Rey</title>
+<style>:root{color-scheme:light dark;supported-color-schemes:light dark}@media(max-width:600px){.mail-outside{padding:14px 10px!important}.mail-scene{height:188px!important;padding:16px 18px!important}.mail-title{font-size:24px!important}.mail-body{padding:22px 20px 26px!important}.mail-foot{padding:18px 20px 4px!important}.mail-action{display:block!important;text-align:center!important}}@media(prefers-color-scheme:dark){` + darkRules + `}</style></head>
+<body class="m-canvas m-body" style="margin:0;padding:0;background:{{CANVAS}};font-family:{{FONT}};color:{{BODY}}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">{{PREHEADER}}</div>
+<table role="presentation" class="m-canvas" width="100%" cellpadding="0" cellspacing="0" bgcolor="{{CANVAS}}" style="background:{{CANVAS}}"><tr><td class="mail-outside" align="center" style="padding:32px 16px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
+<tr><td class="mail-scene m-line" height="240" valign="top" background="__CDR_EMAIL_BG__" bgcolor="#17243A" style="height:240px;padding:20px 26px;background-color:#17243A;background-image:linear-gradient(to bottom,rgba(10,21,38,.42) 0%,rgba(10,21,38,0) 44%),url('__CDR_EMAIL_BG__');background-position:center 40%;background-size:cover;background-repeat:no-repeat;border:1px solid {{LINE}};border-bottom:0;border-radius:20px 20px 0 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#0A1526;border-radius:12px;padding:7px"><img src="{{SITE}}/logo.png" width="32" height="32" alt="" style="display:block"></td><td style="padding-left:11px;font-family:{{FONT}};font-size:15px;font-weight:700;color:#FFFFFF;text-shadow:0 1px 3px rgba(10,21,38,.7)">Casa del Rey</td></tr></table></td></tr>
+<tr><td class="mail-body m-panel m-body" bgcolor="{{PANEL}}" style="background-color:{{PANEL}};border:1px solid {{LINE}};border-top:0;border-radius:0 0 20px 20px;padding:26px 28px 30px;font-family:{{FONT}};font-size:16px;line-height:1.6;color:{{BODY}};overflow-wrap:anywhere;word-break:break-word"><h1 class="mail-title m-ink" style="margin:0 0 16px;font-family:{{FONT}};font-size:27px;line-height:1.18;font-weight:700;letter-spacing:-0.01em;color:{{INK}}">{{TITLE}}</h1>{{CONTENT}}</td></tr>
+<tr><td class="mail-foot m-quiet" style="padding:20px 28px 4px;font-family:{{FONT}};font-size:12px;line-height:1.7;color:{{QUIET}}">Casa del Rey · Huehuetenango<br>Recibes este mensaje por una solicitud o por tu cuenta en el sitio.<br><a class="m-ink" href="{{SITE}}" style="color:{{INK}};text-decoration:underline">Visitar Casa del Rey</a></td></tr>
+</table></td></tr></table></body></html>`
+
+// emailShell arma el correo completo: la escena con la fotografía que
+// administra el equipo (email_fondo) y, debajo, el titular y el contenido.
+// title y preheader llegan como texto; content, como HTML ya armado con los
+// bloques de este archivo.
+func emailShell(title, preheader, content string) string {
+	return strings.NewReplacer(
+		"{{TITLE}}", html.EscapeString(title),
+		"{{PREHEADER}}", html.EscapeString(preheader),
+		"{{CONTENT}}", content,
+		"{{SITE}}", html.EscapeString(baseURL()),
+		"{{CANVAS}}", mailCanvas, "{{PANEL}}", mailPanel, "{{LINE}}", mailLine,
+		"{{INK}}", mailInk, "{{BODY}}", mailBody, "{{QUIET}}", mailQuiet, "{{FONT}}", mailFont,
+	).Replace(shellMarkup)
 }
 
-// A single high-contrast action, compatible with table-based mail clients.
-func emailButton(label, url string) string {
-	return fmt.Sprintf(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0;"><tr><td
-    style="background-color:%s;border-radius:12px;box-shadow:%s;" align="center">
-    <a class="email-action" href="%s" style="display:inline-block;padding:14px 30px;color:%s;text-decoration:none;font-family:%s;font-weight:700;font-size:15px;">%s</a>
-  </td></tr></table>`, brandNavy, buttonShadow, url, brandInk, emailFont, label)
-}
+// ── Bloques ──────────────────────────────────────────────────────────────
+// Reciben texto y lo escapan, salvo mailText, que recibe HTML para poder
+// llevar un dato en negrita: quien lo llama escapa lo que venga de fuera.
 
-// emailNote es el aviso secundario (expiración, motivo de rechazo, etc.).
-func emailNote(text string) string {
-	return fmt.Sprintf(`<div style="background-color:#3B82F60d;border-left:3px solid %s;border-radius:8px;padding:12px 16px;margin:18px 0;color:%s;font-family:%s;font-size:14px;overflow-wrap:anywhere;word-break:break-word;">%s</div>`,
-		brandCeleste, brandNavy, emailFont, text)
-}
-
-func h1(text string) string {
-	return fmt.Sprintf(`<h1 style="margin:0 0 14px;color:%s;font-family:%s;font-size:22px;font-weight:800;letter-spacing:-0.01em;">%s</h1>`, brandNavy, emailFont, text)
-}
-
-// GetWelcomeTemplate devuelve la plantilla HTML de bienvenida
-func GetWelcomeTemplate(name string) string {
-	name = html.EscapeString(name)
-	body := h1("¡Bienvenido a Casa del Rey!") + fmt.Sprintf(`
-<p style="margin:0 0 12px;">Hola, %s</p>
-<p style="margin:0 0 12px;">Gracias por unirte a nuestra comunidad. Estamos emocionados de tenerte con nosotros.</p>
-<p style="margin:0;">Tu cuenta ya está activa y puedes acceder a todos nuestros servicios.</p>
-%s`, name, emailButton("Visitar el sitio", baseURL()))
-	return emailShell("Bienvenido a Casa del Rey", body)
-}
-
-// GetVerificationEmailTemplate devuelve la plantilla HTML para verificación de correo
-func GetVerificationEmailTemplate(name, token string) string {
-	name = html.EscapeString(name)
-	verifyURL := fmt.Sprintf("%s/verify-email?token=%s", baseURL(), url.QueryEscape(token))
-	body := h1("Verifica tu correo") + fmt.Sprintf(`
-<p style="margin:0 0 12px;">Hola, %s</p>
-<p style="margin:0;">Gracias por registrarte en Casa del Rey. Para activar tu cuenta, confirma tu correo:</p>
-%s
-%s
-<p style="margin:14px 0 0;font-size:13px;color:%s99;">Si el botón no funciona, copia este enlace:<br><span style="word-break:break-all;color:%s;">%s</span></p>`,
-		name, emailButton("Verificar mi correo", verifyURL),
-		emailNote("Este enlace expira en 24 horas. Si no creaste esta cuenta, ignora este correo."),
-		brandNavy, brandCeleste, verifyURL)
-	return emailShell("Verifica tu correo — Casa del Rey", body)
-}
-
-// GetPasswordResetTemplate devuelve la plantilla HTML para reseteo de contraseña
-func GetPasswordResetTemplate(token string) string {
-	resetURL := fmt.Sprintf("%s/reset-password/%s", baseURL(), url.PathEscape(token))
-	body := h1("Recuperación de contraseña") + fmt.Sprintf(`
-<p style="margin:0;">Recibimos una solicitud para restablecer la contraseña de tu cuenta. Crea una nueva contraseña:</p>
-%s
-%s
-<p style="margin:14px 0 0;font-size:13px;color:%s99;">Si el botón no funciona, copia este enlace:<br><span style="word-break:break-all;color:%s;">%s</span></p>`,
-		emailButton("Restablecer contraseña", resetURL),
-		emailNote("Este enlace expira en 1 hora. Si no solicitaste este cambio, ignora este correo."),
-		brandNavy, brandCeleste, resetURL)
-	return emailShell("Recuperación de contraseña — Casa del Rey", body)
-}
-
-// GetReceiptVerifiedTemplate devuelve la plantilla HTML para cuando un
-// comprobante bancario fue APROBADO -- ver payment_receipt.handler.go Verify.
-func GetReceiptVerifiedTemplate(name string, amount float64) string {
-	name = html.EscapeString(name)
-	body := h1("¡Comprobante verificado!") + fmt.Sprintf(`
-<p style="margin:0 0 12px;">Hola, %s</p>
-<p style="margin:0;">Confirmamos que tu comprobante por <strong>Q%.2f</strong> fue verificado correctamente. ¡Gracias!</p>`,
-		name, amount)
-	return emailShell("Comprobante verificado — Casa del Rey", body)
-}
-
-// GetReceiptRejectedTemplate devuelve la plantilla HTML para cuando un
-// comprobante bancario fue RECHAZADO -- ver payment_receipt.handler.go Verify.
-func GetReceiptRejectedTemplate(name string, amount float64, reason string) string {
-	name = html.EscapeString(name)
-	reason = html.EscapeString(reason)
-	reasonHTML := ""
-	if reason != "" {
-		reasonHTML = emailNote(fmt.Sprintf("<strong>Motivo:</strong> %s", reason))
+// mailLead es el saludo. Sin nombre no se escribe.
+func mailLead(name string) string {
+	if strings.TrimSpace(name) == "" {
+		return ""
 	}
-	body := h1("No pudimos verificar tu comprobante") + fmt.Sprintf(`
-<p style="margin:0 0 12px;">Hola, %s</p>
-<p style="margin:0;">Tu comprobante por <strong>Q%.2f</strong> no pudo ser verificado.</p>
-%s
-<p style="margin:12px 0 0;">Por favor revisa los datos y sube el comprobante nuevamente, o contáctanos si crees que fue un error.</p>`,
-		name, amount, reasonHTML)
-	return emailShell("Comprobante rechazado — Casa del Rey", body)
+	return fmt.Sprintf(`<p class="m-ink" style="margin:0 0 12px;font-size:16px;font-weight:700;color:%s">Hola, %s</p>`, mailInk, html.EscapeString(strings.TrimSpace(name)))
 }
+
+func mailText(markup string) string {
+	return fmt.Sprintf(`<p class="m-body" style="margin:0 0 14px;color:%s">%s</p>`, mailBody, markup)
+}
+
+func mailStrong(text string) string {
+	return fmt.Sprintf(`<strong class="m-ink" style="color:%s">%s</strong>`, mailInk, html.EscapeString(text))
+}
+
+func mailQuietText(text string) string {
+	return fmt.Sprintf(`<span class="m-quiet" style="color:%s">%s</span>`, mailQuiet, html.EscapeString(text))
+}
+
+// mailDetails lista datos (evento, fecha, monto) con un filo fino entre
+// filas. Una fila sin valor no se escribe.
+func mailDetails(rows ...[2]string) string {
+	var out strings.Builder
+	for _, row := range rows {
+		if strings.TrimSpace(row[1]) == "" {
+			continue
+		}
+		fmt.Fprintf(&out, `<tr><td class="m-quiet m-line" width="34%%" valign="top" style="padding:11px 12px 11px 0;border-top:1px solid %s;font-size:13px;line-height:1.5;color:%s">%s</td><td class="m-ink m-line" valign="top" style="padding:11px 0;border-top:1px solid %s;font-size:15px;line-height:1.5;font-weight:700;color:%s">%s</td></tr>`,
+			mailLine, mailQuiet, html.EscapeString(row[0]), mailLine, mailInk, html.EscapeString(row[1]))
+	}
+	if out.Len() == 0 {
+		return ""
+	}
+	return fmt.Sprintf(`<table role="presentation" class="m-line" width="100%%" cellpadding="0" cellspacing="0" style="margin:18px 0;border-bottom:1px solid %s;font-family:%s">%s</table>`, mailLine, mailFont, out.String())
+}
+
+// mailButton es la única acción del correo: navy sobre la ficha clara,
+// como el botón principal del panel; blanca en modo oscuro, como en el sitio.
+func mailButton(label, link string) string {
+	return fmt.Sprintf(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 6px"><tr><td class="m-btn" align="center" bgcolor="%s" style="background-color:%s;border-radius:999px"><a class="mail-action m-btn-text" href="%s" style="display:inline-block;padding:14px 30px;font-family:%s;font-size:15px;font-weight:700;color:%s;text-decoration:none">%s</a></td></tr></table>`,
+		mailInk, mailInk, html.EscapeString(link), mailFont, mailOnInk, html.EscapeString(label))
+}
+
+// mailLink repite el enlace del botón como texto, para copiarlo.
+func mailLink(link string) string {
+	return fmt.Sprintf(`<p class="m-quiet" style="margin:14px 0 0;font-size:13px;line-height:1.55;color:%s">Si el botón no abre, copia este enlace:<br><span class="m-ink" style="color:%s;word-break:break-all">%s</span></p>`, mailQuiet, mailInk, html.EscapeString(link))
+}
+
+// mailNote es el aviso secundario (vencimiento, qué hacer si no fuiste tú).
+func mailNote(text string) string {
+	return fmt.Sprintf(`<p class="m-quiet m-line" style="margin:20px 0 0;padding-top:16px;border-top:1px solid %s;font-size:14px;line-height:1.55;color:%s">%s</p>`, mailLine, mailQuiet, html.EscapeString(text))
+}
+
+// mailCode muestra un código para copiar a mano.
+func mailCode(code string) string {
+	return fmt.Sprintf(`<p class="m-code" style="margin:18px 0;padding:15px 18px;background-color:%s;border:1px solid %s;border-radius:12px;font-family:Menlo,Consolas,monospace;font-size:16px;line-height:1.5;color:%s;word-break:break-all">%s</p>`, mailCanvas, mailLine, mailInk, html.EscapeString(code))
+}
+
+// ── Cuenta ───────────────────────────────────────────────────────────────
+
+// GetVerificationEmailTemplate confirma el correo de una cuenta nueva.
+func GetVerificationEmailTemplate(name, token string) string {
+	link := fmt.Sprintf("%s/verify-email?token=%s", baseURL(), url.QueryEscape(token))
+	return emailShell("Confirma tu correo", "Un paso para activar tu cuenta en Casa del Rey.",
+		mailLead(name)+
+			mailText("Para activar tu cuenta en Casa del Rey, confirma que este correo es tuyo.")+
+			mailButton("Confirmar mi correo", link)+
+			mailLink(link)+
+			mailNote("El enlace vence en 24 horas. Si no creaste esta cuenta, ignora este mensaje."))
+}
+
+// GetEmailChangeTemplate confirma el correo nuevo de una cuenta que ya
+// existe. Llega a la dirección nueva; la cuenta no cambia hasta confirmar.
+func GetEmailChangeTemplate(name, token string) string {
+	link := fmt.Sprintf("%s/verify-email?token=%s", baseURL(), url.QueryEscape(token))
+	return emailShell("Confirma tu nuevo correo", "Confirma el cambio de correo de tu cuenta.",
+		mailLead(name)+
+			mailText("Pediste usar esta dirección en tu cuenta de Casa del Rey. Confirma el cambio para empezar a entrar con ella.")+
+			mailButton("Confirmar el cambio", link)+
+			mailLink(link)+
+			mailNote("El enlace vence en 24 horas. Si no pediste este cambio, ignora este mensaje: la cuenta sigue con su correo anterior."))
+}
+
+// GetPasswordResetTemplate lleva a crear una contraseña nueva.
+func GetPasswordResetTemplate(token string) string {
+	link := fmt.Sprintf("%s/reset-password/%s", baseURL(), url.PathEscape(token))
+	return emailShell("Restablece tu contraseña", "Enlace para crear una contraseña nueva.",
+		mailText("Recibimos una solicitud para cambiar la contraseña de tu cuenta.")+
+			mailButton("Crear una contraseña nueva", link)+
+			mailLink(link)+
+			mailNote("El enlace vence en 1 hora. Si no fuiste tú, ignora este mensaje: tu contraseña no cambia."))
+}
+
+// ── Pagos y donaciones ───────────────────────────────────────────────────
+
+// Cada estado tiene su titular y su explicación. Las explicaciones dicen
+// solo lo que el sistema sabe: un pago pendiente no está confirmado.
+var paymentStates = map[string][2]string{
+	"pendiente":            {"Recibimos tu comprobante", "El pago está pendiente de revisión por el equipo."},
+	"verificado":           {"Tu pago quedó verificado", "El equipo verificó tu pago correctamente."},
+	"rechazado":            {"Tu comprobante necesita una corrección", "No pudimos verificar el comprobante. Puedes corregirlo desde el enlace seguro."},
+	"revertido":            {"Tu pago volvió a revisión", "El equipo volvió a poner tu pago en revisión. Todavía no está confirmado."},
+	"presencial_recibida":  {"Recibimos tu aporte", "El equipo registró la recepción de tu aporte en persona. Gracias por tu generosidad."},
+	"presencial_revertida": {"Tu aporte volvió a pendiente", "El equipo devolvió tu aporte en persona al estado pendiente. Su recepción no está confirmada."},
+	"presencial":           {"Registramos tu intención de donar", "Registramos tu intención de donar en persona. El importe todavía no se considera recibido."},
+}
+
+// GetPaymentUpdateTemplate avisa de un cambio en un pago o una donación.
+// No adjunta comprobantes ni muestra referencias de almacenamiento.
+func GetPaymentUpdateTemplate(name, contextLabel, state string, amount float64, reason, actionURL string) string {
+	text, known := paymentStates[state]
+	if !known {
+		text = [2]string{"Actualización de tu pago", "Hubo un cambio en el estado de tu pago."}
+	}
+	content := mailLead(name) + mailText(text[1]) + mailDetails(
+		[2]string{"Concepto", contextLabel},
+		[2]string{"Monto", fmt.Sprintf("Q%.2f", amount)},
+		[2]string{"Motivo", reason},
+	)
+	if actionURL != "" {
+		label := "Revisar y continuar"
+		if state == "rechazado" {
+			label = "Corregir el comprobante"
+		}
+		content += mailButton(label, actionURL)
+	}
+	return emailShell(text[0], text[1], content)
+}
+
+// ── Eventos ──────────────────────────────────────────────────────────────
+
+var spanishMonths = []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"}
+
+// SpanishDate escribe una fecha como «8 de noviembre», con «de 2026» si se
+// pide el año. Los formatos de time llevan los meses en inglés.
+func SpanishDate(t time.Time, withYear bool) string {
+	text := fmt.Sprintf("%d de %s", t.Day(), spanishMonths[int(t.Month())-1])
+	if withYear {
+		text += fmt.Sprintf(" de %d", t.Year())
+	}
+	return text
+}
+
+// GetEventRegistrationTemplate confirma una inscripción, o avisa de que su
+// pago sigue en revisión.
+func GetEventRegistrationTemplate(name, title, date, eventTime, location, status string, count int) string {
+	headline, state := "Tu inscripción está confirmada", "Tu lugar en el evento quedó confirmado."
+	if status == "pendiente" {
+		headline, state = "Recibimos tu inscripción", "El pago está pendiente de revisión; todavía no está confirmado."
+	}
+	when := date
+	if parsed, err := time.Parse("2006-01-02", date); err == nil {
+		when = SpanishDate(parsed, true)
+	}
+	return emailShell(headline, state,
+		mailLead(name)+mailText(state)+mailDetails(
+			[2]string{"Evento", title},
+			[2]string{"Fecha", when},
+			[2]string{"Hora", eventTime},
+			[2]string{"Lugar", location},
+			[2]string{"Asistentes", fmt.Sprint(count)},
+		)+mailButton("Ver eventos", baseURL()+"/events"))
+}
+
+// GetCancellationTemplate entrega el código para cancelar una inscripción.
+func GetCancellationTemplate(token string) string {
+	return emailShell("Código para cancelar", "Código de un solo uso para cancelar tu inscripción.",
+		mailText("Copia este código en el formulario del evento. Vence en 15 minutos y solo sirve una vez.")+
+			mailCode(token)+
+			mailNote("Si no lo pediste, ignora este mensaje. Cancelar una inscripción no procesa una devolución bancaria."))
+}
+
+// GetEventCancelledTemplate confirma que la inscripción quedó cancelada.
+func GetEventCancelledTemplate(title string) string {
+	return emailShell("Inscripción cancelada", "Tu inscripción quedó cancelada.",
+		mailText("Se canceló tu inscripción a "+mailStrong(title)+".")+
+			mailNote("Si hiciste un depósito, coordina con el equipo cualquier devolución. Esta cancelación no mueve dinero."))
+}
+
+// ── Oración ──────────────────────────────────────────────────────────────
 
 // GetWeeklyPetitionsDigestTemplate arma el correo semanal para los
-// intercesores (líderes y admins) con las peticiones de la semana en curso.
+// intercesores (líderes y administradores) con las peticiones de la semana.
 func GetWeeklyPetitionsDigestTemplate(weekStart, weekEnd string, petitions []struct {
 	Name    string
 	Subject string
 	Message string
 }) string {
-	var rows strings.Builder
+	period := mailText(mailQuietText(weekStart + " — " + weekEnd))
 	if len(petitions) == 0 {
-		rows.WriteString(fmt.Sprintf(`<p style="margin:0;color:%s99;">No hubo peticiones esta semana.</p>`, brandNavy))
+		return emailShell("Peticiones de la semana", "No hubo peticiones esta semana.",
+			period+mailText("No hubo peticiones esta semana."))
 	}
+	var rows strings.Builder
 	for _, p := range petitions {
-		rows.WriteString(fmt.Sprintf(`
-<div style="background-color:%s08;border-left:3px solid %s;border-radius:10px;padding:14px 16px;margin-bottom:10px;">
-  <p style="margin:0 0 4px;font-weight:700;color:%s;">%s <span style="font-weight:400;color:%s99;">· %s</span></p>
-  <p style="margin:0;color:%s;">%s</p>
-</div>`, brandCeleste, brandCeleste, brandNavy, html.EscapeString(p.Name), brandNavy, html.EscapeString(p.Subject), brandNavy, html.EscapeString(p.Message)))
+		fmt.Fprintf(&rows, `<tr><td class="m-line" style="padding:14px 0;border-top:1px solid %s"><p class="m-ink" style="margin:0 0 4px;font-size:15px;font-weight:700;color:%s">%s <span class="m-quiet" style="font-weight:400;color:%s">· %s</span></p><p class="m-body" style="margin:0;color:%s">%s</p></td></tr>`,
+			mailLine, mailInk, html.EscapeString(p.Name), mailQuiet, html.EscapeString(p.Subject), mailBody, html.EscapeString(p.Message))
 	}
-
-	body := h1("Peticiones de oración") + fmt.Sprintf(`
-<p style="margin:0 0 18px;color:%s99;">%s — %s</p>
-<p style="margin:0 0 14px;">Para orar e interceder esta semana:</p>
-%s`, brandNavy, weekStart, weekEnd, rows.String())
-	return emailShell("Peticiones de la semana — Casa del Rey", body)
+	return emailShell("Peticiones de la semana", "Para orar e interceder esta semana.",
+		period+
+			mailText("Para orar e interceder esta semana:")+
+			fmt.Sprintf(`<table role="presentation" class="m-line" width="100%%" cellpadding="0" cellspacing="0" style="margin:4px 0 0;border-bottom:1px solid %s;font-family:%s">%s</table>`, mailLine, mailFont, rows.String()))
 }
 
-// GetPetitionConfirmationTemplate devuelve la plantilla HTML de confirmación de petición
-func GetPetitionConfirmationTemplate(name string) string {
-	name = html.EscapeString(name)
-	body := h1("Petición recibida") + fmt.Sprintf(`
-<p style="margin:0 0 12px;">Hola, %s</p>
-<p style="margin:0 0 12px;">Hemos recibido tu petición de oración y queremos que sepas que estamos orando por ti.</p>
-<p style="margin:0;">Que Dios te bendiga abundantemente.</p>`, name)
-	return emailShell("Petición recibida — Casa del Rey", body)
-}
+// ── Servicio ─────────────────────────────────────────────────────────────
 
-// Financial notifications do not attach receipts or expose storage references.
-func GetPaymentUpdateTemplate(name, contextLabel, state string, amount float64, reason, actionURL string) string {
-	text := map[string]string{
-		"pendiente":            "Recibimos tu comprobante. El pago está pendiente de revisión por el equipo.",
-		"verificado":           "El equipo verificó tu pago correctamente.",
-		"rechazado":            "No pudimos verificar el comprobante. Puedes corregirlo desde el enlace seguro.",
-		"revertido":            "El equipo volvió a poner tu pago en revisión. Todavía no está confirmado.",
-		"presencial_recibida":  "El equipo registró la recepción de tu aporte en persona. Gracias por tu generosidad.",
-		"presencial_revertida": "El equipo devolvió tu aporte en persona al estado pendiente. Su recepción no está confirmada.",
-		"presencial":           "Registramos tu intención de donar en persona. El importe todavía no se considera recibido.",
-	}[state]
-	body := h1("Actualización de tu pago") + fmt.Sprintf("<p>Hola, %s</p><p>%s</p><p><strong>%s · Q%.2f</strong></p>", html.EscapeString(name), text, html.EscapeString(contextLabel), amount)
-	if reason != "" {
-		body += emailNote(html.EscapeString(reason))
-	}
-	if actionURL != "" {
-		body += emailButton("Revisar y continuar", html.EscapeString(actionURL))
-	}
-	return emailShell("Tu pago — Casa del Rey", body)
-}
-func GetEventRegistrationTemplate(name, title, date, eventTime, location, status string, count int) string {
-	state := "Tu inscripción está confirmada."
-	if status == "pendiente" {
-		state = "Recibimos tu inscripción. El pago está pendiente de revisión; todavía no está confirmado."
-	}
-	when := date
-	if parsed, err := time.Parse("2006-01-02", date); err == nil {
-		months := []string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"}
-		when = fmt.Sprintf("%d de %s de %d", parsed.Day(), months[int(parsed.Month())-1], parsed.Year())
-	}
-	if eventTime != "" {
-		when += " · " + eventTime
-	}
-	body := h1("Tu inscripción") + fmt.Sprintf("<p>Hola, %s</p><p>%s</p><p><strong>%s</strong></p><p>%s<br>%s</p><p>Asistentes: %d</p>", html.EscapeString(name), state, html.EscapeString(title), html.EscapeString(when), html.EscapeString(location), count)
-	return emailShell("Tu inscripción — Casa del Rey", body+emailButton("Ver eventos", baseURL()+"/events"))
-}
-func GetCancellationTemplate(token string) string {
-	return emailShell("Cancelar inscripción — Casa del Rey", h1("Confirma tu cancelación")+"<p>Copia este código en el formulario del evento. Caduca en 15 minutos y sólo se puede usar una vez.</p>"+emailNote(html.EscapeString(token))+"<p>Si no lo solicitaste, ignora este correo. Cancelar una inscripción no procesa una devolución bancaria.</p>")
-}
-func GetEventCancelledTemplate(title string) string {
-	return emailShell("Inscripción cancelada — Casa del Rey", h1("Inscripción cancelada")+"<p>Se canceló tu inscripción a <strong>"+html.EscapeString(title)+"</strong>.</p><p>Si realizaste un depósito, coordina con el equipo cualquier devolución. Esta cancelación no mueve dinero.</p>")
-}
-
-// A controlled delivery check never claims that a payment or registration exists.
+// GetServiceCheckTemplate es una comprobación de entrega. Nunca afirma que
+// exista un pago o una inscripción.
 func GetServiceCheckTemplate() string {
-	return emailShell("Comprobación del servicio — Casa del Rey", h1("El correo de Casa del Rey")+"<p>Esta es una comprobación del servicio de notificaciones.</p><p>No registra donaciones, pagos ni inscripciones. Sirve para revisar la presentación y la recepción del mensaje en este buzón.</p>"+emailButton("Visitar Casa del Rey", baseURL()))
+	return emailShell("Comprobación del correo", "Prueba del servicio de notificaciones.",
+		mailText("Esta es una comprobación del servicio de notificaciones de Casa del Rey.")+
+			mailText("No registra donaciones, pagos ni inscripciones. Sirve para revisar cómo se ve y cómo llega el mensaje a este buzón.")+
+			mailButton("Visitar Casa del Rey", baseURL()))
 }

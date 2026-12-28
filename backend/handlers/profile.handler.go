@@ -85,7 +85,7 @@ func (h *ProfileHandler) UpdateProfile(c echo.Context) error {
 		}).Error; err != nil {
 			return err
 		}
-		return email.Enqueue(tx, email.Message{Key: "email-change:" + auth.HashToken(token), Kind: "email_change", To: pendingEmail, Subject: "Confirma tu nuevo correo — Casa del Rey", HTML: email.GetVerificationEmailTemplate(user.Name, token), ExpiresAt: expiry})
+		return email.Enqueue(tx, email.Message{Key: "email-change:" + auth.HashToken(token), Kind: "email_change", To: pendingEmail, Subject: "Confirma tu nuevo correo — Casa del Rey", HTML: email.GetEmailChangeTemplate(user.Name, token), ExpiresAt: expiry})
 	}); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": "No se pudo actualizar el perfil."})
 	}

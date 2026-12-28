@@ -187,7 +187,7 @@ test("mobile account forms fit below navigation and keep readable input size", a
   expect(
     await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
   ).toBeGreaterThanOrEqual(16);
-  const card = page.locator("main .liquid-glass");
+  const card = page.locator("main [data-auth-card]");
   const nav = page.getByRole("navigation", { name: "Navegación principal" });
   expect((await card.boundingBox()).y).toBeGreaterThan(
     (await nav.boundingBox()).y + (await nav.boundingBox()).height,
