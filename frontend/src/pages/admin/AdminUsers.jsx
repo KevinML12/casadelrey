@@ -3,7 +3,7 @@ import apiClient from "../../lib/apiClient";
 import toast from "react-hot-toast";
 import Button, { IconButton } from "../../components/ui/Button";
 import Input, { Select } from "../../components/ui/Input";
-import Chip, { FilterChip } from "../../components/ui/Chip";
+import { FilterChip } from "../../components/ui/Chip";
 import Paginator from "../../components/ui/Paginator";
 import AdminResourceState from "../../components/ui/AdminResourceState";
 import CellCodePicker from "../../components/ui/CellCodePicker";
@@ -294,65 +294,56 @@ export default function AdminUsers() {
         ) : (
           <div className="divide-y divide-bg/8">
             {filtered.map((u) => {
-              const cfg = ROLE_CONFIG[u.role] || ROLE_CONFIG.member;
               return (
                 <div
                   key={u.ID}
-                  className="flex flex-wrap items-center gap-4 px-5 py-4 hover:bg-bg/8 transition-colors"
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-bg/5 sm:flex-row sm:items-center sm:gap-4"
                 >
-                  {/* Avatar */}
-                  <UserAvatar name={u.name} />
-
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-body-l text-bg font-medium truncate">
+                  {/* Persona */}
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <UserAvatar name={u.name} />
+                    <div className="min-w-0">
+                      <span className="block text-body-l text-bg font-medium truncate">
                         {u.name || "(sin nombre)"}
                       </span>
-                      <Chip color={cfg.color}>{cfg.label}</Chip>
-                      {u.cell_code && (
-                        <Chip color="default">{u.cell_code}</Chip>
+                      <p className="text-body-s text-bg/50 truncate">{u.email}</p>
+                      {u.cell_type && (
+                        <p className="text-label-s text-bg/50 capitalize mt-0.5">
+                          {u.cell_type}
+                        </p>
                       )}
                     </div>
-                    <p className="text-body-s text-bg/50 truncate">{u.email}</p>
-                    {u.cell_type && (
-                      <p className="text-label-s text-bg/50 capitalize mt-0.5">
-                        {u.cell_type}
-                      </p>
+                  </div>
+
+                  {/* Controles — bajo el nombre en móvil, a la derecha en escritorio */}
+                  <div className="flex items-center gap-3 pl-[52px] sm:shrink-0 sm:pl-0">
+                    {u.role === "leader" && (
+                      <button
+                        onClick={() => setCellModal(u)}
+                        className="h-11 shrink-0 rounded-lg border border-bg/10 px-3 font-mono text-label-m text-bg/50 transition-colors hover:border-acento hover:text-bg"
+                        title="Editar código de célula"
+                      >
+                        {u.cell_code || "Sin código"}
+                      </button>
                     )}
+                    <div className="w-40 shrink-0">
+                      <RoleSelect
+                        userId={u.ID}
+                        name={u.name}
+                        currentRole={u.role}
+                        onUpdated={updateRole}
+                      />
+                    </div>
+                    <p className="hidden shrink-0 text-label-s text-bg/50 lg:block">
+                      {u.CreatedAt
+                        ? new Date(u.CreatedAt).toLocaleDateString("es-ES", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "2-digit",
+                          })
+                        : "—"}
+                    </p>
                   </div>
-
-                  {/* Botón código célula — solo visible para líderes */}
-                  {u.role === "leader" && (
-                    <button
-                      onClick={() => setCellModal(u)}
-                      className="shrink-0 flex items-center gap-1.5 px-3 h-8 rounded-lg border border-bg/10 text-label-m text-bg/50 hover:border-acento hover:text-bg transition-colors font-mono"
-                      title="Editar código de célula"
-                    >
-                      {u.cell_code || "Sin código"}
-                    </button>
-                  )}
-
-                  {/* Role selector */}
-                  <div className="shrink-0 w-40">
-                    <RoleSelect
-                      userId={u.ID}
-                      name={u.name}
-                      currentRole={u.role}
-                      onUpdated={updateRole}
-                    />
-                  </div>
-
-                  {/* Date */}
-                  <p className="text-label-s text-bg/50 shrink-0 hidden sm:block">
-                    {u.CreatedAt
-                      ? new Date(u.CreatedAt).toLocaleDateString("es-ES", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "2-digit",
-                        })
-                      : "—"}
-                  </p>
                 </div>
               );
             })}

@@ -1,13 +1,12 @@
 import PhotoImage from '../ui/PhotoImage';
-import { useId, useRef, useState, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 import { NavLink, Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useNotificationCounts } from '../../hooks/useNotificationCounts';
 import { useApi } from '../../lib/feed';
-import ModalWrapper from '../ui/ModalWrapper';
 
 const NAV_GROUPS = [
-  { section: null, items: [{ to: '/admin', label: 'Resumen', exact: true }] },
+  { section: 'Resumen', items: [{ to: '/admin', label: 'Resumen', exact: true }] },
   { section: 'Sitio web', items: [
     { to: '/admin/hero', label: 'Portada' }, { to: '/admin/site-photos', label: 'Fotos del sitio' },
     { to: '/admin/settings', label: 'Configuración' },
@@ -37,66 +36,90 @@ const NAV_GROUPS = [
     { to: '/admin/profile', label: 'Perfil' },
   ] },
 ];
-const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-function SidebarContent({ onClose, counts }) {
-  const { logout, user } = useAuth();
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const [search, setSearch] = useState('');
-  const [expanded, setExpanded] = useState({});
-  const id = useId();
-  const query = normalize(search.trim());
-  const groups = NAV_GROUPS.map(group => ({ ...group, items: group.items.filter(item => !query || normalize(`${item.label} ${group.section || ''}`).includes(query)) })).filter(group => group.items.length);
-  return <div className="glass-light flex h-full min-h-0 flex-col overflow-hidden rounded-[16px]">
-    <Link to="/admin" onClick={onClose} className="focus-ring mx-4 mt-5 mb-4 flex items-center gap-3 rounded-lg">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-bg"><img src="/logo.png" alt="Casa del Rey" className="h-8 w-8 object-contain" /></span>
-      <span><span className="block text-15 font-bold">Casa del Rey</span><span className="block text-12 text-bg/55">Administración</span></span>
-    </Link>
-    <div className="px-3 pb-3"><label htmlFor={`${id}-search`} className="sr-only">Buscar en el panel</label><input id={`${id}-search`} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar sección…" className="input-light !min-h-11 !px-3 !py-2 text-13" /></div>
-    <nav aria-label="Secciones de administración" className="min-h-0 flex-1 overflow-y-auto px-3 pb-4" data-lenis-prevent>
-      {groups.length === 0 && <p className="px-2 py-4 text-13 text-bg/60">No encontramos esa sección.</p>}
-      {groups.map((group, index) => {
-        const active = group.items.some(item => item.exact ? pathname === item.to : pathname.startsWith(item.to));
-        const open = !group.section || !!query || (expanded[group.section] ?? active);
-        const count = group.items.reduce((sum, item) => sum + (counts[item.badge] || 0), 0);
-        return <div key={group.section || 'resumen'} className={index ? 'mt-2' : ''}>
-          {group.section && <button type="button" aria-expanded={open} aria-controls={`${id}-${index}`} onClick={() => setExpanded(values => ({ ...values, [group.section]: !open }))} className="focus-ring flex min-h-11 w-full items-center justify-between gap-2 rounded-[8px] px-3 text-left text-12 font-bold text-bg/55 hover:bg-bg/5">
-            <span>{group.section}{count > 0 && !open && <span className="ml-2 text-bg">{count}</span>}</span><span className="text-11 font-medium">{open ? 'Menos' : 'Ver'}</span>
-          </button>}
-          <div id={`${id}-${index}`} hidden={!open} className="space-y-1">
-            {group.items.map(({ to, label, exact, badge }) => <NavLink key={to} to={to} end={exact} onClick={onClose} className={({ isActive }) => `focus-ring flex min-h-11 items-center justify-between gap-2 rounded-[10px] px-3 py-2 text-13 font-semibold transition-colors duration-150 ${isActive ? 'bg-bg text-white' : 'text-bg/70 hover:bg-bg/5'}`}>
-              <span>{label}</span>{counts[badge] > 0 && <span className="rounded-md bg-rose px-1.5 py-0.5 text-11 font-bold text-white">{counts[badge] > 99 ? '99+' : counts[badge]}</span>}
-            </NavLink>)}
-          </div>
-        </div>;
-      })}
-    </nav>
-    <div className="border-t border-bg/10 px-4 py-3">
-      <p className="truncate text-13 font-semibold">{user?.name || user?.email || 'Administrador'}</p>
-      <button type="button" onClick={() => { logout(); onClose?.(); navigate('/'); }} className="focus-ring -ml-2 mt-1 min-h-11 rounded-lg px-2 text-12 font-semibold text-bg/60 hover:text-bg">Cerrar sesión</button>
-    </div>
-  </div>;
+function Badge({ count }) {
+  if (!count) return null;
+  return <span className="ml-2 inline-grid min-w-[18px] place-items-center rounded-full bg-rose px-1.5 text-11 font-bold text-white">{count > 99 ? '99+' : count}</span>;
 }
 
 export default function AdminLayout() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const settings = useApi('/settings') || {};
   const counts = useNotificationCounts();
   const { pathname } = useLocation();
+  const { logout, user } = useAuth();
+  const navigate = useNavigate();
   const content = useRef(null);
-  const current = NAV_GROUPS.flatMap(group => group.items).find(item => item.exact ? item.to === pathname : pathname.startsWith(item.to));
   useEffect(() => { content.current?.scrollTo({ top: 0 }); }, [pathname]);
-  return <div className="admin-light admin-shell relative flex h-[100dvh] overflow-hidden bg-paper text-bg">
-    <PhotoImage src={settings.admin_bg || '/images/bg-admin.png'} sizes="100vw" className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-[0.025] blur-[8px] mix-blend-multiply" alt="" />
-    <aside className="relative z-10 hidden w-64 shrink-0 flex-col p-3 lg:flex"><SidebarContent counts={counts} /></aside>
-    <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-      <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b border-bg/10 px-4 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3"><button type="button" onClick={() => setDrawerOpen(true)} aria-expanded={drawerOpen} aria-haspopup="dialog" className="focus-ring min-h-11 rounded-[10px] border border-bg/15 bg-white/65 px-4 text-13 font-bold lg:hidden">Menú</button><p className="truncate text-14 font-semibold"><span className="hidden font-normal text-bg/50 sm:inline">Administración / </span>{current?.label || 'Panel'}</p></div>
-        <Link to="/" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 shrink-0 items-center rounded-[10px] px-3 text-13 font-bold text-bg/70 hover:bg-white/70">Ver sitio</Link>
+
+  const isItemActive = (item) => (item.exact ? pathname === item.to : pathname.startsWith(item.to));
+  const activeGroup = NAV_GROUPS.find((group) => group.items.some(isItemActive)) || NAV_GROUPS[0];
+  const subItems = activeGroup.items.length > 1 ? activeGroup.items : [];
+
+  return (
+    <div className="admin-light admin-shell relative flex h-[100dvh] flex-col overflow-hidden bg-paper text-bg">
+      <PhotoImage src={settings.admin_bg || '/images/bg-admin.png'} sizes="100vw" className="pointer-events-none fixed inset-0 h-full w-full object-cover opacity-[0.025] blur-[8px] mix-blend-multiply" alt="" />
+
+      <header className="relative z-10 shrink-0 border-b border-bg/10 bg-paper/70">
+        {/* Fila 1: logo · secciones · acciones */}
+        <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <Link to="/admin" className="focus-ring flex shrink-0 items-center gap-3 rounded-lg py-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-bg"><img src="/logo.png" width="28" height="28" alt="Casa del Rey" className="h-7 w-7 object-contain" /></span>
+            <span className="hidden min-[560px]:block leading-tight">
+              <span className="block text-14 font-bold">Casa del Rey</span>
+              <span className="block text-11 text-bg/55">Administración</span>
+            </span>
+          </Link>
+
+          <nav aria-label="Secciones de administración" className="min-w-0 flex-1 overflow-x-auto" data-lenis-prevent>
+            <div className="flex items-center gap-1 py-2.5">
+              {NAV_GROUPS.map((group) => {
+                const active = group === activeGroup;
+                const count = group.items.reduce((sum, item) => sum + (counts[item.badge] || 0), 0);
+                return (
+                  <button
+                    key={group.section}
+                    type="button"
+                    onClick={() => navigate(group.items[0].to)}
+                    aria-current={active ? 'true' : undefined}
+                    className={`focus-ring flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-[10px] px-3 text-13 font-bold transition-colors duration-150 ${active ? 'bg-bg text-white' : 'text-bg/60 hover:bg-bg/5 hover:text-bg'}`}
+                  >
+                    {group.section}
+                    {!active && <Badge count={count} />}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <Link to="/" target="_blank" rel="noopener noreferrer" className="focus-ring hidden min-h-10 items-center rounded-[10px] px-3 text-13 font-bold text-bg/70 hover:bg-bg/5 sm:inline-flex">Ver sitio</Link>
+            <button type="button" onClick={() => { logout(); navigate('/'); }} className="focus-ring min-h-10 rounded-[10px] px-3 text-13 font-semibold text-bg/60 hover:bg-bg/5 hover:text-bg" title={user?.name || user?.email || 'Administrador'}>Salir</button>
+          </div>
+        </div>
+
+        {/* Fila 2: apartados de la sección activa */}
+        {subItems.length > 0 && (
+          <div className="overflow-x-auto border-t border-bg/8 px-4 sm:px-6 lg:px-8" data-lenis-prevent>
+            <div className="flex items-center gap-1 py-1.5">
+              {subItems.map(({ to, label, exact, badge }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={exact}
+                  className={({ isActive }) => `focus-ring flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-[8px] px-3 text-13 font-semibold transition-colors duration-150 ${isActive ? 'bg-bg/8 text-bg' : 'text-bg/55 hover:bg-bg/5 hover:text-bg'}`}
+                >
+                  {label}
+                  <Badge count={counts[badge]} />
+                </NavLink>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
-      <main ref={content} className="admin-content min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8" data-lenis-prevent><Outlet /></main>
+
+      <main ref={content} className="admin-content relative z-10 min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8" data-lenis-prevent>
+        <Outlet />
+      </main>
     </div>
-    {drawerOpen && <ModalWrapper ariaLabel="Menú de administración" onClose={() => setDrawerOpen(false)}><div className="h-[65svh] min-h-[240px]"><SidebarContent counts={counts} onClose={() => setDrawerOpen(false)} /></div></ModalWrapper>}
-  </div>;
+  );
 }
