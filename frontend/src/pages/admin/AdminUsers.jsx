@@ -12,10 +12,10 @@ import CreateUserDialog from "../../components/sections/CreateUserDialog";
 const ROLES = ["member", "leader", "volunteer", "admin"];
 
 const ROLE_CONFIG = {
-  admin: { label: "Admin", color: "error", icon: "shield" },
-  leader: { label: "Líder", color: "primary", icon: "star" },
-  volunteer: { label: "Voluntario", color: "secondary", icon: "favorite" },
-  member: { label: "Miembro", color: "default", icon: "person" },
+  admin: { label: "Admin", color: "error" },
+  leader: { label: "Líder", color: "primary" },
+  volunteer: { label: "Voluntario", color: "secondary" },
+  member: { label: "Miembro", color: "default" },
 };
 
 // Modal para editar el código de célula de un líder
@@ -247,7 +247,6 @@ export default function AdminUsers() {
       <div className="flex gap-2 mb-6 flex-wrap">
         <FilterChip
           selected={filter === ""}
-          icon="apps"
           onClick={() => {
             setPage(1);
             setFilter("");
@@ -261,7 +260,6 @@ export default function AdminUsers() {
             <FilterChip
               key={r}
               selected={filter === r}
-              icon={cfg.icon}
               onClick={() => {
                 setPage(1);
                 setFilter(r);
@@ -311,9 +309,7 @@ export default function AdminUsers() {
                       <span className="text-body-l text-bg font-medium truncate">
                         {u.name || "(sin nombre)"}
                       </span>
-                      <Chip color={cfg.color} icon={cfg.icon}>
-                        {cfg.label}
-                      </Chip>
+                      <Chip color={cfg.color}>{cfg.label}</Chip>
                       {u.cell_code && (
                         <Chip color="default">{u.cell_code}</Chip>
                       )}
