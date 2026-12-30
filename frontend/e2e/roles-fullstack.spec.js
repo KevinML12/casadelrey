@@ -579,7 +579,7 @@ for (const role of ["admin", "leader"])
       .getByRole("button", { name: "Crear cuenta", exact: true })
       .click();
     const dialog = page.getByRole("dialog", {
-      name: "Crear cuenta de usuario",
+      name: "Crear cuentas de usuario",
       exact: true,
     });
     await dialog
@@ -601,9 +601,20 @@ for (const role of ["admin", "leader"])
       .getByRole("button", { name: "Crear cuenta", exact: true })
       .click();
     expect((await created).status()).toBe(201);
-    await expect(dialog.getByRole("status")).toContainText(
-      "deberá verificarlo",
-    );
+    const status = dialog.getByRole("status");
+    await expect(status).toContainText("1 cuenta creada");
+    await expect(status).toContainText(email);
+    await expect(status).toContainText("deberán verificarlo");
+    // El diálogo sigue abierto y listo para dar de alta a la siguiente persona.
+    const nameField = dialog.getByLabel("Nombre completo", { exact: true });
+    await expect(nameField).toHaveValue("");
+    await expect(nameField).toBeFocused();
+    await expect(
+      dialog.getByLabel("Contraseña inicial", { exact: true }),
+    ).toHaveValue("");
+    await expect(
+      dialog.getByRole("button", { name: "Crear otra", exact: true }),
+    ).toBeVisible();
     expect(
       (
         await page.request.post(API + "/auth/login", {
