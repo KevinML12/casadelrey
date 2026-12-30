@@ -50,7 +50,7 @@ function EventForm({ initial, onSave, onCancel, loading }) {
   };
 
   return (
-    <div className="glass-light rounded-[24px] card-spring p-6 mb-6 animate-fade-in">
+    <div className="glass-light rounded-2xl card-spring p-6 mb-6 animate-fade-in">
       <div className="flex items-center justify-between mb-5">
         <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">{initial?.ID ? 'Editar evento' : 'Nuevo evento'}</p>
         <button onClick={onCancel} className="text-20 leading-none text-bg/50 hover:text-bg transition-colors" aria-label="Cerrar">
@@ -304,14 +304,14 @@ export default function AdminEvents() {
       )}
 
       {loading ? <Spinner /> : events.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
           <div className="text-center">
             <p className="text-body-l text-bg font-medium">Sin eventos</p>
             <p className="text-body-s text-bg/50 mt-1">Crea el primero con el botón de arriba.</p>
           </div>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {events.map(ev => (
             <article key={ev.ID} aria-label={ev.title} className="group">
               <div

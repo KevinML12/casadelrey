@@ -36,7 +36,7 @@ function EditProfileForm({ user, onClose, onSaved }) {
   };
 
   return (
-    <form onSubmit={submit} className="glass-light rounded-[24px] card-spring p-6 md:p-7 mb-6 space-y-4 animate-fade-in">
+    <form onSubmit={submit} className="glass-light rounded-2xl card-spring p-6 md:p-7 mb-6 space-y-4 animate-fade-in">
       <h2 className="text-16 font-bold text-bg tracking-tightish">Editar perfil</h2>
       <div>
         <Input label="Nombre" value={name} onChange={e => setName(e.target.value)} required />
@@ -77,7 +77,7 @@ function ChangePasswordForm({ onClose }) {
   };
 
   return (
-    <form onSubmit={submit} className="glass-light rounded-[24px] card-spring p-6 md:p-7 mb-6 space-y-4 animate-fade-in">
+    <form onSubmit={submit} className="glass-light rounded-2xl card-spring p-6 md:p-7 mb-6 space-y-4 animate-fade-in">
       <h2 className="text-16 font-bold text-bg tracking-tightish">Cambiar contraseña</h2>
       <div>
         <Input label="Contraseña actual" type="password" value={current} onChange={e => setCurrent(e.target.value)} required />
@@ -156,7 +156,7 @@ export default function AdminProfile() {
       </div>
 
       {/* Identidad */}
-      <div className="glass-light rounded-[24px] card-spring p-6 md:p-7 mb-6 flex items-center gap-5">
+      <div className="glass-light rounded-2xl card-spring p-6 md:p-7 mb-6 flex items-center gap-5">
         <div className="w-16 h-16 rounded-full bg-bg flex items-center justify-center shrink-0">
           <span className="text-26 font-bold text-white">{initial}</span>
         </div>
@@ -187,7 +187,7 @@ export default function AdminProfile() {
       )}
 
       {/* Metas */}
-      <div className="glass-light rounded-[24px] card-spring p-6 md:p-7 mb-6">
+      <div className="glass-light rounded-2xl card-spring p-6 md:p-7 mb-6">
         <h2 className="text-16 font-bold text-bg tracking-tightish mb-5">Mis metas</h2>
 
         <form onSubmit={addGoal} className="flex gap-2.5 mb-5">
@@ -217,7 +217,7 @@ export default function AdminProfile() {
           <div className="space-y-2.5">
             {goals.map(g => (
               <div key={g.ID}
-                className={`flex items-center gap-3.5 p-4 rounded-[16px] bg-bg/4 border border-bg/10 ${g.completed ? 'opacity-60' : ''}`}>
+                className={`flex items-center gap-3.5 p-4 rounded-2xl bg-bg/4 border border-bg/10 ${g.completed ? 'opacity-60' : ''}`}>
                 <button
                   onClick={() => toggleGoal(g)}
                   aria-label={g.completed ? 'Marcar como pendiente' : 'Marcar como completada'}

@@ -152,7 +152,7 @@ export default function AdminLeaders() {
       </div>
 
       {showForm && (
-        <div className="glass-light rounded-[24px] card-spring p-4 sm:p-6">
+        <div className="glass-light rounded-2xl card-spring p-4 sm:p-6">
           <h2 className="text-title-m mb-4">{editing ? 'Editar líder' : 'Agregar líder'}</h2>
           <LeaderForm
             initialData={editing}
@@ -167,14 +167,14 @@ export default function AdminLeaders() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : leaders.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-16 gap-4">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-16 gap-4">
           <p className="text-body-l text-bg font-medium">Aún no hay líderes en el directorio</p>
           <p className="text-body-s text-bg/50">Agrégalos con el botón "Nuevo líder".</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {leaders.map(l => (
-            <div key={l.ID} className={`glass-light rounded-[20px] card-spring p-4 flex gap-4 items-center ${l.is_active ? '' : 'opacity-60'}`}>
+            <div key={l.ID} className={`glass-light rounded-2xl card-spring p-4 flex gap-4 items-center ${l.is_active ? '' : 'opacity-60'}`}>
               {l.photo_url ? (
                 <img src={l.photo_url} alt={l.name} className="w-14 h-14 rounded-full object-cover border border-bg/10 shrink-0" />
               ) : (

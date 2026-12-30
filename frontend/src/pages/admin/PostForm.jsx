@@ -171,7 +171,7 @@ export default function PostForm({ initial = EMPTY, onSave, onCancel, loading })
   };
 
   return (
-    <div className="glass-light rounded-[24px] card-spring p-6 mb-6 animate-fade-in">
+    <div className="glass-light rounded-2xl card-spring p-6 mb-6 animate-fade-in">
       <div className="flex items-center justify-between mb-5">
         <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">
           {initial.ID ? "Editar post" : "Nuevo post"}

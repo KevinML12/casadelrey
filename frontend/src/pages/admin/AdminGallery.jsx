@@ -125,25 +125,25 @@ export default function AdminGallery() {
       </div>
 
       {showForm && (
-        <div className="glass-light rounded-[24px] card-spring mb-8 p-6">
+        <div className="glass-light rounded-2xl card-spring mb-8 p-6">
           <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest mb-5">{editing ? 'Editar foto' : 'Nueva foto'}</p>
           <PhotoForm key={editing?.ID || 'new'} photo={editing} albums={albums} onSave={() => { setEditing(null); setShowForm(false); load(1); setPage(1); }} onCancel={() => {setEditing(null);setShowForm(false);}} />
         </div>
       )}
 
       <GalleryBatchUpload albums={albums} onDone={()=>load(page)} />
-      {error && <div role="alert" className="rounded-[12px] border border-rose/30 p-4 mb-4"><p>{error}</p><button type="button" onClick={()=>load(page)} className="min-h-11 underline font-semibold focus-ring">Reintentar</button></div>}
+      {error && <div role="alert" className="rounded-xl border border-rose/30 p-4 mb-4"><p>{error}</p><button type="button" onClick={()=>load(page)} className="min-h-11 underline font-semibold focus-ring">Reintentar</button></div>}
       {loading ? (
         <p role="status" className="py-16 text-bg/70">Cargando fotografías…</p>
       ) : photos.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-20 gap-4">
           <p className="text-body-l text-bg font-medium">Sin fotos</p>
           <p className="text-body-s text-bg/50">Agrega la primera foto con el botón de arriba.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {photos.map(p => (
-            <div key={p.ID} className="glass-light rounded-[20px] card-spring group relative overflow-hidden aspect-square">
+            <div key={p.ID} className="glass-light rounded-2xl card-spring group relative overflow-hidden aspect-square">
               <PhotoImage
                 src={p.thumbnail_url || p.url}
                 alt={p.title}

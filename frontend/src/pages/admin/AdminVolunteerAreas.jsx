@@ -65,7 +65,7 @@ function AreaForm({ onSave, onCancel, initialData }) {
         placeholder="Qué hace este departamento..."
       />
 
-      <fieldset className="rounded-[12px] border border-bg/15 p-4">
+      <fieldset className="rounded-xl border border-bg/15 p-4">
         <legend className="px-2 text-14 font-semibold">Recomendaciones del cuestionario</legend>
         <p className="text-13 text-bg/70 mb-3">Elige cómo descubrir este departamento. Sin etiquetas seguirá visible en el recorrido.</p>
         <div className="grid sm:grid-cols-2 gap-3">{INTERESTS.map(([value,label])=><label key={value} className="flex items-center gap-3 min-h-11"><input type="checkbox" checked={(form.interests || []).includes(value)} onChange={()=>toggle('interests',value)} />{label}</label>)}</div>
@@ -163,7 +163,7 @@ export default function AdminVolunteerAreas() {
       </div>
 
       {showForm && (
-        <div className="glass-light rounded-[24px] card-spring p-4 sm:p-6">
+        <div className="glass-light rounded-2xl card-spring p-4 sm:p-6">
           <h2 className="text-title-m mb-4">{editing ? 'Editar departamento' : 'Nuevo departamento'}</h2>
           <AreaForm
             initialData={editing}
@@ -178,11 +178,11 @@ export default function AdminVolunteerAreas() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : areas.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-16 gap-4">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-16 gap-4">
           <p className="text-body-l text-bg font-medium">Sin departamentos todavía</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {areas.map(area => (
             <div key={area.ID} className={`p-4 flex flex-col sm:flex-row gap-4 sm:items-center hover:bg-bg/6 transition-colors ${area.is_active ? '' : 'opacity-60'}`}>
               <div className="flex-1 min-w-0">

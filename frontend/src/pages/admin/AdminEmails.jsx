@@ -76,7 +76,7 @@ export default function AdminEmails() {
         <button
           onClick={load}
           disabled={loading}
-          className="min-h-11 rounded-[12px] px-5 bg-bg text-white font-semibold text-14 focus-ring"
+          className="min-h-11 rounded-xl px-5 bg-bg text-white font-semibold text-14 focus-ring"
         >
           {loading ? "Actualizando…" : "Actualizar"}
         </button>
@@ -84,13 +84,13 @@ export default function AdminEmails() {
       {error && (
         <p
           role="alert"
-          className="rounded-[12px] bg-white/80 border border-rose/40 p-4 text-bg"
+          className="rounded-xl bg-white/80 border border-rose/40 p-4 text-bg"
         >
           {error}
         </p>
       )}
       {status && (
-        <section className="glass-light rounded-[16px] p-5 text-bg">
+        <section className="glass-light rounded-2xl p-5 text-bg">
           <h2 className="text-18 font-bold">
             {status.configured
               ? "Configuración de correo lista"
@@ -123,7 +123,7 @@ export default function AdminEmails() {
       )}
       <section
         aria-label="Historial de correos"
-        className="glass-light rounded-[16px] overflow-hidden text-bg"
+        className="glass-light rounded-2xl overflow-hidden text-bg"
       >
         <div className="divide-y divide-bg/15">
           {loading && !messages.length ? (
@@ -170,7 +170,7 @@ export default function AdminEmails() {
                     <button
                       disabled={!status?.configured || busy === item.id}
                       onClick={() => retry(item.id)}
-                      className="self-start min-h-11 rounded-[10px] px-4 border border-bg/30 font-semibold text-13 disabled:opacity-45 focus-ring"
+                      className="self-start min-h-11 rounded-xl px-4 border border-bg/30 font-semibold text-13 disabled:opacity-45 focus-ring"
                     >
                       {busy === item.id ? "Preparando…" : "Reintentar"}
                     </button>
@@ -188,7 +188,7 @@ export default function AdminEmails() {
           <button
             disabled={page === 1}
             onClick={() => setPage((n) => n - 1)}
-            className="min-h-11 px-4 rounded-[10px] border border-bg/30 disabled:opacity-40 focus-ring"
+            className="min-h-11 px-4 rounded-xl border border-bg/30 disabled:opacity-40 focus-ring"
           >
             Anterior
           </button>
@@ -196,7 +196,7 @@ export default function AdminEmails() {
           <button
             disabled={page * 15 >= total}
             onClick={() => setPage((n) => n + 1)}
-            className="min-h-11 px-4 rounded-[10px] border border-bg/30 disabled:opacity-40 focus-ring"
+            className="min-h-11 px-4 rounded-xl border border-bg/30 disabled:opacity-40 focus-ring"
           >
             Siguiente
           </button>

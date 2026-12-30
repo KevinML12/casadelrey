@@ -88,18 +88,18 @@ export default function AdminActivityLog() {
         </div>
       </div>
 
-      {error && <div role="alert" className="rounded-[12px] border border-rose/30 p-4 mb-4"><p>{error}</p><button type="button" className="min-h-11 underline focus-ring" onClick={()=>load(page)}>Reintentar</button></div>}
+      {error && <div role="alert" className="rounded-xl border border-rose/30 p-4 mb-4"><p>{error}</p><button type="button" className="min-h-11 underline focus-ring" onClick={()=>load(page)}>Reintentar</button></div>}
       {/* List */}
       {loading ? (
         <div className="flex justify-center py-16">
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-pri animate-spin" />
         </div>
       ) : logs.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-20 gap-4">
           <p className="text-body-l text-bg font-medium">Sin actividad registrada</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {logs.map(log => {
             const bg = ACTION_COLORS[log.action] || ACTION_COLORS.login;
             return (

@@ -157,11 +157,11 @@ export default function AdminVolunteers() {
       ) : loading ? (
         <Spinner />
       ) : volunteers.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring">
+        <div className="glass-light rounded-2xl card-spring">
           <EmptyState isAdmin={isAdmin} />
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {volunteers.map((v) => {
             const chip = STATUS_CHIP[v.status] || STATUS_CHIP.pendiente;
             const deptLabel =

@@ -57,7 +57,7 @@ export default function LeaderDashboard() {
 
       {/* Por célula (admin) */}
       {isAdmin && kpis?.by_cell?.length > 0 && (
-        <div className="mb-8 p-5 rounded-[24px] glass-light">
+        <div className="mb-8 p-5 rounded-2xl glass-light">
           <h3 className="text-15 text-bg font-semibold mb-4">Por célula</h3>
           <div className="space-y-2">
             {kpis.by_cell.map((c, i) => (

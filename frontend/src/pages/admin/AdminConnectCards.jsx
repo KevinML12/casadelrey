@@ -140,7 +140,7 @@ export default function AdminConnectCards() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-pri animate-spin" />
         </div>
       ) : cards.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
           <div className="text-center">
             <p className="text-body-l text-bg font-medium">Sin tarjetas</p>
             <p className="text-body-s text-bg/50 mt-1">
@@ -151,7 +151,7 @@ export default function AdminConnectCards() {
           </div>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {cards.map((card) => {
             const cat = CATEGORIES[card.category];
             const nextStatus =

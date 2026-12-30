@@ -13,7 +13,7 @@ import { Link } from 'react-router-dom';
  */
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-[12px] border ' +
+  'inline-flex items-center justify-center gap-2 rounded-xl border ' +
   'font-bold tracking-tightish leading-tight transition-colors duration-150 motion-reduce:transition-none ' +
   'cursor-pointer select-none whitespace-normal text-center max-w-full focus-ring ' +
   'disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none';
@@ -65,7 +65,7 @@ export function IconButton({ children, variant = 'standard', className = '', ...
   return (
     <button
       className={
-        'inline-flex items-center justify-center w-11 h-11 rounded-[12px] border ' +
+        'inline-flex items-center justify-center w-11 h-11 rounded-xl border ' +
         'cursor-pointer btn-spring transition-colors duration-200 ' +
         `${variantCls} ${className}`
       }
@@ -81,7 +81,7 @@ export function IconButton({ children, variant = 'standard', className = '', ...
 export function FAB({ children, size = 'md', className = '', ...props }) {
   const sizeCls = {
     sm: 'w-10 h-10 rounded-xl',
-    md: 'w-14 h-14 rounded-[20px]',
+    md: 'w-14 h-14 rounded-2xl',
     lg: 'w-24 h-24 rounded-[28px]',
   }[size];
 

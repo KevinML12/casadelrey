@@ -7,7 +7,7 @@ import Button from "../../components/ui/Button";
 // El editor (TipTap + ProseMirror, ~120 KB comprimido) solo se descarga al
 // crear o editar un post; la lista de posts carga sin el.
 const PostForm = lazy(() => import('./PostForm'));
-const FormFallback = () => <div className="glass-light rounded-[16px] min-h-[420px]" aria-busy="true" />;
+const FormFallback = () => <div className="glass-light rounded-2xl min-h-[420px]" aria-busy="true" />;
 
 const Spinner = () => (
   <div className="flex items-center justify-center py-16">
@@ -106,7 +106,7 @@ export default function AdminBlog() {
       {loading ? (
         <Spinner />
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden">
           {posts.length === 0 ? (
             <div className="flex flex-col items-center py-20 gap-4 text-bg/50">
               <div className="text-center">

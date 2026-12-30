@@ -221,11 +221,11 @@ export default function AdminPetitions() {
       </div>
 
       {loading ? <Spinner /> : petitions.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden">
           <EmptyState filtered={filtered} />
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {petitions.map(p => (
             <div key={p.ID}
               className={`flex items-start gap-4 p-5 transition-colors ${

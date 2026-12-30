@@ -117,7 +117,7 @@ export default function AdminDonationPurposes() {
       </div>
 
       {showForm && (
-        <div className="glass-light rounded-[24px] card-spring p-4 sm:p-6">
+        <div className="glass-light rounded-2xl card-spring p-4 sm:p-6">
           <h2 className="text-title-m mb-4">{editing ? 'Editar destino' : 'Nuevo destino'}</h2>
           <PurposeForm
             initialData={editing}
@@ -132,12 +132,12 @@ export default function AdminDonationPurposes() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : purposes.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-16 gap-4">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-16 gap-4">
           <p className="text-body-l text-bg font-medium">Aún no hay destinos registrados</p>
           <p className="text-body-s text-bg/50">Agrégalos con el botón "Nuevo destino".</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {purposes.map(p => (
             <div key={p.ID} className={`p-4 flex flex-col sm:flex-row gap-4 sm:items-center hover:bg-bg/6 transition-colors ${p.is_active ? '' : 'opacity-60'}`}>
               <div className="flex-1 min-w-0">

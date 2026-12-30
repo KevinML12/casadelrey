@@ -17,7 +17,7 @@ export default function AdminSocial() {
     </header>
     {loading || !ready ? <AdminResourceState loading={loading} error={error || (!loading ? 'Esta versión del servidor aún no admite editar las redes.' : '')} onRetry={load} /> : <>
       {error && <AdminResourceState error={error} />}
-      <form onSubmit={event => { event.preventDefault(); save(introKeys); }} className="glass-light rounded-[16px] p-5 sm:p-7">
+      <form onSubmit={event => { event.preventDefault(); save(introKeys); }} className="glass-light rounded-2xl p-5 sm:p-7">
         <fieldset disabled={saving} className="space-y-5">
           <h2 className="text-18 font-bold">Presentación</h2>
           <Input label="Título del apartado" value={draft.social_title ?? ''} onChange={set('social_title')} />
@@ -25,7 +25,7 @@ export default function AdminSocial() {
           <Button type="submit" disabled={!introKeys.some(dirty) || saving}>{saving ? 'Guardando…' : 'Guardar presentación'}</Button>
         </fieldset>
       </form>
-      <div className="glass-light rounded-[16px] divide-y divide-bg/10">
+      <div className="glass-light rounded-2xl divide-y divide-bg/10">
         {SOCIAL_CHANNELS.map(channel => {
           const urlKey = `social_${channel.key}_url`;
           const textKey = `social_${channel.key}_description`;

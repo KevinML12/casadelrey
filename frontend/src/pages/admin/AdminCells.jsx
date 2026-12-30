@@ -184,7 +184,7 @@ export default function AdminCells() {
         </div>
       </div>
       <p role="status" className="text-13 text-bg/60">{filtered.length} de {cells.length} células</p>
-      {!filtered.length ? <AdminResourceState empty={cells.length ? 'No hay células con esos filtros.' : 'Todavía no hay células. Crea la primera para publicarla.'} /> : <div className="glass-light overflow-hidden rounded-[16px] divide-y divide-bg/10">
+      {!filtered.length ? <AdminResourceState empty={cells.length ? 'No hay células con esos filtros.' : 'Todavía no hay células. Crea la primera para publicarla.'} /> : <div className="glass-light overflow-hidden rounded-2xl divide-y divide-bg/10">
         {filtered.map(cell => <article key={cell.ID} aria-label={cell.name} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-bg/5 px-2 py-1 font-mono text-12 font-bold">{cell.code}</span><h2 className="text-17 font-bold">{cell.name}</h2><span className={`rounded-md px-2 py-1 text-11 font-semibold ${cell.is_active ? 'bg-bg text-white' : 'bg-bg/5 text-bg/60'}`}>{cell.is_active ? 'Publicada' : 'Oculta'}</span></div>

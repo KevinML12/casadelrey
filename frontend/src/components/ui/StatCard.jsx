@@ -31,7 +31,7 @@ export default function StatCard({ label, value, tint = 'pri', sub, variant = 'l
   const valColor = light ? 'text-bg' : (['pri', 'ter'].includes(tint) ? 'text-white' : (TINTS[tint] || TINTS.pri));
   const material = light ? (nested ? 'glass-light-nested' : 'glass-light') : 'liquid-glass';
   return (
-    <div className={`${material} rounded-[24px] card-spring p-5 flex flex-col gap-2`}>
+    <div className={`${material} rounded-2xl card-spring p-5 flex flex-col gap-2`}>
       <p className={`text-11 uppercase tracking-widest ${light ? 'text-bg/50' : 'text-white/40'}`}>{label}</p>
       <p className={`text-28 font-black leading-tight ${valColor}`}>{value ?? '—'}</p>
       {sub && <p className={`text-12 ${light ? 'text-bg/45' : 'text-white/40'}`}>{sub}</p>}

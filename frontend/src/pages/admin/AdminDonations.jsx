@@ -74,12 +74,12 @@ export default function AdminDonations() {
       {error && (
         <div
           role="alert"
-          className="rounded-[12px] border border-rose/30 bg-white/70 p-4"
+          className="rounded-xl border border-rose/30 bg-white/70 p-4"
         >
           <p>{error}</p>
           <button
             onClick={load}
-            className="min-h-11 mt-2 px-4 rounded-[10px] bg-bg text-white text-14 font-semibold focus-ring"
+            className="min-h-11 mt-2 px-4 rounded-xl bg-bg text-white text-14 font-semibold focus-ring"
           >
             Reintentar
           </button>
@@ -134,7 +134,7 @@ export default function AdminDonations() {
       </div>
       <section
         aria-label="Listado de donaciones"
-        className="glass-light rounded-[16px] divide-y divide-bg/15 overflow-hidden"
+        className="glass-light rounded-2xl divide-y divide-bg/15 overflow-hidden"
       >
         {loading ? (
           <p role="status" className="p-5 text-14">
@@ -180,7 +180,7 @@ export default function AdminDonations() {
                 {d.payment_method === "presencial" ? (
                   <button
                     onClick={() => setSelected(d)}
-                    className="mt-3 min-h-11 rounded-[10px] px-4 bg-bg text-white font-semibold text-13 focus-ring"
+                    className="mt-3 min-h-11 rounded-xl px-4 bg-bg text-white font-semibold text-13 focus-ring"
                   >
                     {d.is_successful
                       ? "Volver a pendiente"
@@ -225,7 +225,7 @@ export default function AdminDonations() {
           <button
             disabled={saving || (selected.is_successful && !reason.trim())}
             onClick={confirm}
-            className="mt-6 w-full min-h-12 rounded-[12px] bg-bg text-white font-semibold focus-ring disabled:opacity-50"
+            className="mt-6 w-full min-h-12 rounded-xl bg-bg text-white font-semibold focus-ring disabled:opacity-50"
           >
             {saving
               ? "Guardando…"

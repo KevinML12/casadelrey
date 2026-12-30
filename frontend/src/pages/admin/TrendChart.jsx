@@ -10,7 +10,7 @@ function TrendTooltip({ active, payload, label }) {
   const amount = payload.find(p => p.dataKey === 'donations_amount')?.value ?? 0;
   const users = payload.find(p => p.dataKey === 'new_users')?.value ?? 0;
   return (
-    <div className="glass-light rounded-[14px] px-3.5 py-2.5 shadow-card-lg">
+    <div className="glass-light rounded-xl px-3.5 py-2.5 shadow-card-lg">
       <p className="text-11 text-bg/50 font-semibold uppercase tracking-widest mb-1">{fmtShortDate(label)}</p>
       <p className="text-13 text-bg font-bold">Q{Number(amount).toFixed(0)} recaudado</p>
       {users > 0 && <p className="text-12 text-bg/60 mt-0.5">{users} usuario{users !== 1 ? 's' : ''} nuevo{users !== 1 ? 's' : ''}</p>}
@@ -28,7 +28,7 @@ export default function TrendChart({ data, loading }) {
   const avgDaily    = data.length ? totalAmount / data.length : 0;
 
   return (
-    <div className="glass-light rounded-[16px] p-6 md:p-7 lg:col-span-2 min-w-0">
+    <div className="glass-light rounded-2xl p-6 md:p-7 lg:col-span-2 min-w-0">
       <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <p className="text-13 text-bg/45 font-semibold uppercase tracking-widest">Tendencia · últimos 30 días</p>

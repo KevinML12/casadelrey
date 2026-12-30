@@ -39,7 +39,7 @@ function RevertSection({ receipt, onDone, onClose }) {
   );
 
   return (
-    <div className="glass-light rounded-[24px] card-spring p-4 space-y-3 animate-fade-in">
+    <div className="glass-light rounded-2xl card-spring p-4 space-y-3 animate-fade-in">
       <p className="text-body-s text-bg font-semibold">¿Revertir este comprobante a pendiente?</p>
       <p className="text-body-s text-bg/50">Volverá a aparecer en la cola de verificación y deberás revisarlo nuevamente.</p>
       <label className="block text-14 font-semibold">Motivo de la revisión<textarea value={reason} onChange={event=>setReason(event.target.value)} maxLength={255} className="input-light mt-2" rows={2} required /></label>
@@ -256,12 +256,12 @@ export default function AdminReceipts() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-pri animate-spin" />
         </div>
       ) : receipts.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
           <p className="text-body-l text-bg font-medium">Sin comprobantes</p>
           <p className="text-body-s">Los comprobantes enviados por los usuarios aparecerán aquí.</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {receipts.map(r => {
             const st = STATUS[r.status] || STATUS.pendiente;
             return (

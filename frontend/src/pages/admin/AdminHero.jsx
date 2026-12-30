@@ -135,7 +135,7 @@ function HeroForm({ initial, onSave, onCancel }) {
       <form onSubmit={submit} className="space-y-5">
 
         {/* Textos */}
-        <div className="glass-light rounded-[24px] card-spring space-y-3 p-5">
+        <div className="glass-light rounded-2xl card-spring space-y-3 p-5">
           <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">Textos</p>
 
           <Input label="Label superior" helperText='Ej. "● IGLESIA CRISTIANA · HUEHUETENANGO"'
@@ -155,7 +155,7 @@ function HeroForm({ initial, onSave, onCancel }) {
         </div>
 
         {/* CTA — el hero público solo soporta UN botón */}
-        <div className="glass-light rounded-[24px] card-spring space-y-3 p-5">
+        <div className="glass-light rounded-2xl card-spring space-y-3 p-5">
           <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">Botón</p>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Texto" value={form.cta_primary_text} onChange={set('cta_primary_text')} placeholder="Ver próximos eventos" />
@@ -164,7 +164,7 @@ function HeroForm({ initial, onSave, onCancel }) {
         </div>
 
         {/* Visual */}
-        <div className="glass-light rounded-[24px] card-spring space-y-3 p-5">
+        <div className="glass-light rounded-2xl card-spring space-y-3 p-5">
           <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">Imagen de fondo</p>
 
           <Field label="Foto del hero">
@@ -286,7 +286,7 @@ export default function AdminHero() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : heroes.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
           <div className="text-center">
             <p className="text-body-l text-bg font-medium">Sin heroes guardados</p>
             <p className="text-body-s mt-1">El sitio usa el hero por defecto. Crea uno para personalizarlo.</p>

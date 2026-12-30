@@ -50,10 +50,10 @@ function CategoryForm({ initialData, onSave, onClose, onBusy }) {
         <Input type="number" step="1" label="Orden de aparición" value={form.sort_order} onChange={set('sort_order')} helperText="Los números menores aparecen primero." />
       </div>
       <Textarea label="Descripción" value={form.description} onChange={set('description')} rows={3} />
-      <div className="rounded-[12px] border border-bg/15 p-4">
+      <div className="rounded-xl border border-bg/15 p-4">
         <h3 className="text-15 font-bold">Fotografía de la categoría</h3>
         <p className="mt-2 text-13 text-bg/65">Elige una panorámica o foto grupal. Se usa como fondo en Inicio y Células. Conservamos la calidad de la imagen que subas.</p>
-        {form.image_url && <img src={form.image_url} alt="Vista previa de la categoría" className="mt-4 aspect-video w-full rounded-[10px] object-cover" />}
+        {form.image_url && <img src={form.image_url} alt="Vista previa de la categoría" className="mt-4 aspect-video w-full rounded-xl object-cover" />}
         <label className="mt-4 block text-13 font-bold" htmlFor="category-photo">{uploading ? 'Subiendo fotografía…' : 'Subir fotografía'}</label>
         <input id="category-photo" type="file" accept="image/*" onChange={upload} className="mt-2 block w-full text-13 file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-bg file:px-4 file:font-semibold file:text-white" />
         <div className="mt-4"><Input label="Enlace de la fotografía" inputMode="url" value={form.image_url} onChange={set('image_url')} helperText="También puedes pegar el enlace de una imagen que ya tengas publicada." /></div>
@@ -93,9 +93,9 @@ export default function AdminCellCategories() {
   return <div className="mx-auto max-w-5xl space-y-6">
     <header className="flex flex-wrap items-start justify-between gap-4"><div className="max-w-2xl"><h1 className="text-28 font-bold tracking-tightish">Categorías y fotos</h1><p className="mt-2 text-15 leading-relaxed text-bg/65">Organiza las células que se muestran en Inicio y Células. Cambia su nombre, descripción, fotografía y orden desde aquí.</p></div><Button onClick={() => setEditing({})} disabled={loading || !!error}>Nueva categoría</Button></header>
     <CellAdminNav />
-    {loading || error ? <AdminResourceState loading={loading} error={error} onRetry={load} /> : !categories.length ? <AdminResourceState empty="Todavía no hay categorías. Crea una para agrupar tus células." /> : <div className="glass-light overflow-hidden rounded-[16px] divide-y divide-bg/10">
+    {loading || error ? <AdminResourceState loading={loading} error={error} onRetry={load} /> : !categories.length ? <AdminResourceState empty="Todavía no hay categorías. Crea una para agrupar tus células." /> : <div className="glass-light overflow-hidden rounded-2xl divide-y divide-bg/10">
       {categories.map(category => <article key={category.ID} aria-label={category.name} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        {category.image_url ? <img src={category.image_url} alt="" loading="lazy" className="aspect-video w-full rounded-[10px] object-cover sm:w-28 sm:shrink-0" /> : <span className="flex h-16 w-28 shrink-0 items-center justify-center rounded-[10px] border border-bg/10 text-12 text-bg/50">Sin fotografía</span>}
+        {category.image_url ? <img src={category.image_url} alt="" loading="lazy" className="aspect-video w-full rounded-xl object-cover sm:w-28 sm:shrink-0" /> : <span className="flex h-16 w-28 shrink-0 items-center justify-center rounded-xl border border-bg/10 text-12 text-bg/50">Sin fotografía</span>}
         <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h2 className="text-17 font-bold">{category.name}</h2><span className="rounded-md bg-bg/5 px-2 py-1 text-11 font-semibold">{category.is_active ? 'Publicada' : 'Oculta'}</span></div><p className="mt-2 text-13 text-bg/65">{[category.age_group, CELL_TYPES.find(type => type.value === category.type_key)?.label || category.type_key || 'Informativa', `Orden ${category.sort_order || 0}`].filter(Boolean).join(' · ')}</p>{category.description && <p className="mt-1 line-clamp-2 text-13 text-bg/65">{category.description}</p>}</div>
         <div className="flex flex-wrap gap-2"><Button variant="outlined" onClick={() => setEditing(category)}>Editar</Button><Button variant="text" disabled={updating === category.ID} onClick={() => toggle(category)}>{updating === category.ID ? 'Guardando…' : category.is_active ? 'Ocultar' : 'Mostrar'}</Button></div>
       </article>)}

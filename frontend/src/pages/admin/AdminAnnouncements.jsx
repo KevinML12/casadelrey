@@ -132,7 +132,7 @@ export default function AdminAnnouncements() {
 
       {/* Form */}
       {showForm && (
-        <div className="glass-light rounded-[24px] card-spring mb-8 p-6">
+        <div className="glass-light rounded-2xl card-spring mb-8 p-6">
           <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest mb-5">
             {editing ? 'Editar anuncio' : 'Nuevo anuncio'}
           </p>
@@ -150,12 +150,12 @@ export default function AdminAnnouncements() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : items.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
           <p className="text-body-l text-bg font-medium">Sin anuncios</p>
           <p className="text-body-s text-bg/50">Crea el primero con el botón de arriba.</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {items.map(a => (
             <div key={a.ID} className="flex items-start gap-4 p-5 hover:bg-bg/8 transition-colors group">
               <div className="flex-1 min-w-0">

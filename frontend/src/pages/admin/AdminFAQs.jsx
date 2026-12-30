@@ -100,7 +100,7 @@ export default function AdminFAQs() {
       </div>
 
       {showForm && (
-        <div className="glass-light rounded-[24px] card-spring p-4 sm:p-6">
+        <div className="glass-light rounded-2xl card-spring p-4 sm:p-6">
           <h2 className="text-title-m mb-4">{editingFaq ? 'Editar FAQ' : 'Agregar FAQ'}</h2>
           <FAQForm 
             initialData={editingFaq} 
@@ -115,11 +115,11 @@ export default function AdminFAQs() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : faqs.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-16 gap-4">
+        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-16 gap-4">
           <p className="text-body-l text-bg font-medium">No hay FAQs agregadas</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
           {faqs.map(faq => (
             <div key={faq.ID} className={`p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start hover:bg-bg/6 transition-colors ${faq.is_active ? '' : 'opacity-60'}`}>
               <div className="flex-1 min-w-0">
