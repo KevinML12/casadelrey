@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import apiClient from "../../lib/apiClient";
 import toast from "react-hot-toast";
 import Button, { IconButton } from "../../components/ui/Button";
-import Input, { Select } from "../../components/ui/Input";
-import { FilterChip } from "../../components/ui/Chip";
+import { Select } from "../../components/ui/Input";
 import Paginator from "../../components/ui/Paginator";
 import AdminResourceState from "../../components/ui/AdminResourceState";
 import CellCodePicker from "../../components/ui/CellCodePicker";
@@ -197,7 +196,7 @@ export default function AdminUsers() {
   const filtered = users;
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="mx-auto max-w-4xl">
       {creating && (
         <CreateUserDialog
           onClose={() => setCreating(false)}
@@ -215,140 +214,123 @@ export default function AdminUsers() {
         />
       )}
 
-      {/* Page header */}
-      <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
+      {/* Encabezado editorial */}
+      <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-headline-s text-bg font-bold leading-tight">
-            Usuarios
-          </h1>
-          <p className="text-body-s text-bg/50 mt-0.5">
+          <h1 className="text-d3 text-bg">Usuarios</h1>
+          <p className="mt-1 text-14 text-bg/45">
             {meta?.total ?? users.length} personas
           </p>
         </div>
         <Button onClick={() => setCreating(true)}>Crear cuenta</Button>
-      </div>
+      </header>
 
-      {/* Barra de búsqueda */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
-        <div className="flex-1">
-          <Input
-            value={search}
-            onChange={(e) => {
-              setPage(1);
-              setSearch(e.target.value);
-            }}
-            placeholder="Buscar por nombre o correo…"
-          />
-        </div>
-      </div>
-
-      {/* Filter chips por rol */}
-      <div className="flex gap-2 mb-6 flex-wrap">
-        <FilterChip
-          selected={filter === ""}
-          onClick={() => {
+      {/* Buscar — campo con hairline, sin caja */}
+      <div className="mb-6 border-b border-bg/15 transition-colors focus-within:border-bg/45">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => {
             setPage(1);
-            setFilter("");
+            setSearch(e.target.value);
           }}
-        >
-          Todos
-        </FilterChip>
-        {ROLES.map((r) => {
-          const cfg = ROLE_CONFIG[r];
-          return (
-            <FilterChip
-              key={r}
-              selected={filter === r}
-              onClick={() => {
-                setPage(1);
-                setFilter(r);
-              }}
+          aria-label="Buscar usuarios"
+          placeholder="Buscar por nombre o correo"
+          className="w-full bg-transparent py-3 text-16 text-bg placeholder:text-bg/35 focus:outline-none"
+        />
+      </div>
+
+      {/* Filtros — pestañas con subrayado activo */}
+      <div className="mb-3 flex flex-wrap gap-x-6 border-b border-bg/10">
+        {[
+          { value: "", label: "Todos" },
+          ...ROLES.map((r) => ({ value: r, label: ROLE_CONFIG[r].label })),
+        ].map(({ value, label }) => (
+          <button
+            key={value || "all"}
+            type="button"
+            onClick={() => {
+              setPage(1);
+              setFilter(value);
+            }}
+            className={`-mb-px border-b-2 pb-2.5 pt-1 text-14 transition-colors ${filter === value ? "border-bg font-semibold text-bg" : "border-transparent text-bg/40 hover:text-bg/70"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Lista abierta sobre el canvas, sin card */}
+      {error ? (
+        <AdminResourceState
+          error={error}
+          onRetry={() => setRevision((value) => value + 1)}
+        />
+      ) : loading ? (
+        <Spinner />
+      ) : filtered.length === 0 ? (
+        <div className="py-16 text-center">
+          <p className="text-16 text-bg">Sin resultados</p>
+          <p className="mt-1 text-14 text-bg/45">
+            {search
+              ? `No hay usuarios que coincidan con “${search}”.`
+              : "No hay usuarios con ese rol."}
+          </p>
+        </div>
+      ) : (
+        <ul className="divide-y divide-bg/8">
+          {filtered.map((u) => (
+            <li
+              key={u.ID}
+              className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-4"
             >
-              {cfg.label}
-            </FilterChip>
-          );
-        })}
-      </div>
-
-      {/* Lista */}
-      <div className="glass-light rounded-[24px] card-spring overflow-hidden">
-        {error ? (
-          <AdminResourceState
-            error={error}
-            onRetry={() => setRevision((value) => value + 1)}
-          />
-        ) : loading ? (
-          <Spinner />
-        ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center py-20 gap-4 text-bg/50">
-            <div className="text-center">
-              <p className="text-body-l text-bg font-medium">Sin resultados</p>
-              <p className="text-body-s text-bg/50 mt-1">
-                {search
-                  ? `No hay usuarios que coincidan con "${search}".`
-                  : "No hay usuarios con ese rol."}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="divide-y divide-bg/8">
-            {filtered.map((u) => {
-              return (
-                <div
-                  key={u.ID}
-                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-bg/5 sm:flex-row sm:items-center sm:gap-4"
-                >
-                  {/* Persona */}
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <UserAvatar name={u.name} />
-                    <div className="min-w-0">
-                      <span className="block text-body-l text-bg font-medium truncate">
-                        {u.name || "(sin nombre)"}
-                      </span>
-                      <p className="text-body-s text-bg/50 truncate">{u.email}</p>
-                      {u.cell_type && (
-                        <p className="text-label-s text-bg/50 capitalize mt-0.5">
-                          {u.cell_type}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Controles — bajo el nombre en móvil, a la derecha en escritorio */}
-                  <div className="flex items-center gap-3 pl-[52px] sm:shrink-0 sm:pl-0">
-                    {u.role === "leader" && (
-                      <button
-                        onClick={() => setCellModal(u)}
-                        className="h-11 shrink-0 rounded-lg border border-bg/10 px-3 font-mono text-label-m text-bg/50 transition-colors hover:border-acento hover:text-bg"
-                        title="Editar código de célula"
-                      >
-                        {u.cell_code || "Sin código"}
-                      </button>
-                    )}
-                    <div className="w-40 shrink-0">
-                      <RoleSelect
-                        userId={u.ID}
-                        name={u.name}
-                        currentRole={u.role}
-                        onUpdated={updateRole}
-                      />
-                    </div>
-                    <p className="hidden shrink-0 text-label-s text-bg/50 lg:block">
-                      {u.CreatedAt
-                        ? new Date(u.CreatedAt).toLocaleDateString("es-ES", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "2-digit",
-                          })
-                        : "—"}
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <UserAvatar name={u.name} />
+                <div className="min-w-0">
+                  <span className="block truncate text-16 text-bg">
+                    {u.name || "(sin nombre)"}
+                  </span>
+                  <p className="truncate text-13 text-bg/45">{u.email}</p>
+                  {u.cell_type && (
+                    <p className="mt-0.5 text-12 capitalize text-bg/40">
+                      {u.cell_type}
                     </p>
-                  </div>
+                  )}
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+              </div>
+
+              <div className="flex items-center gap-3 pl-[52px] sm:shrink-0 sm:pl-0">
+                {u.role === "leader" && (
+                  <button
+                    onClick={() => setCellModal(u)}
+                    className="h-10 shrink-0 rounded-lg px-2.5 font-mono text-13 text-bg/45 transition-colors hover:text-bg"
+                    title="Editar código de célula"
+                  >
+                    {u.cell_code || "Sin código"}
+                  </button>
+                )}
+                <div className="w-40 shrink-0">
+                  <RoleSelect
+                    userId={u.ID}
+                    name={u.name}
+                    currentRole={u.role}
+                    onUpdated={updateRole}
+                  />
+                </div>
+                <p className="hidden shrink-0 text-12 text-bg/40 lg:block">
+                  {u.CreatedAt
+                    ? new Date(u.CreatedAt).toLocaleDateString("es-ES", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "2-digit",
+                      })
+                    : "—"}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       {!loading && !error && <Paginator meta={meta} onPage={setPage} />}
     </div>
   );
