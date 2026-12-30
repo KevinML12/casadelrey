@@ -1,4 +1,5 @@
 import Paginator from "../../components/ui/Paginator";
+import AdminPageHeader from "../../components/ui/AdminPageHeader";
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "../../lib/apiClient";
 import toast from "react-hot-toast";
@@ -247,28 +248,17 @@ export default function AdminBoletas() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      {/* Page header */}
-      <div className="flex items-start justify-between mb-8 gap-4 flex-wrap">
-        <div className="flex items-center gap-4">
-          <div>
-            <h1 className="text-headline-s text-bg font-black leading-tight">
-              Boletas de Nuevos
-            </h1>
-            <p className="text-body-s text-bg/50 mt-0.5">
-              {total} registros · En esta página: {counts.convertido || 0} conv.
-              · {counts.reconciliado || 0} rec. · {counts.nuevo || 0} nuevos
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outlined" onClick={() => setCreatingUser(true)}>
-            Crear cuenta
-          </Button>
-          <Button variant="filled" onClick={() => setShowForm((s) => !s)}>
-            {showForm ? "Cancelar" : "Nueva boleta"}
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Boletas de Nuevos"
+        meta={`${total} registros · ${counts.convertido || 0} conv. · ${counts.reconciliado || 0} rec. · ${counts.nuevo || 0} nuevos`}
+      >
+        <Button variant="outlined" onClick={() => setCreatingUser(true)}>
+          Crear cuenta
+        </Button>
+        <Button variant="filled" onClick={() => setShowForm((s) => !s)}>
+          {showForm ? "Cancelar" : "Nueva boleta"}
+        </Button>
+      </AdminPageHeader>
 
       {/* Formulario inline */}
       {creatingUser && (

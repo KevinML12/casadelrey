@@ -1,4 +1,5 @@
 import Paginator from "../../components/ui/Paginator";
+import AdminPageHeader from "../../components/ui/AdminPageHeader";
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "../../lib/apiClient";
 import toast from "react-hot-toast";
@@ -95,19 +96,10 @@ export default function AdminConnectCards() {
 
   return (
     <div className="p-6 max-w-4xl mx-auto">
-      {/* Page header */}
-      <div className="flex items-start justify-between mb-8 gap-4 flex-wrap">
-        <div>
-          <h1 className="text-headline-s text-bg font-black leading-tight">
-            Conéctate
-          </h1>
-          <p className="text-body-s text-bg/50 mt-0.5">
-            {total} registros · En esta página: {counts.nuevo || 0} sin
-            contactar · {counts.contactado || 0} en seguimiento ·{" "}
-            {counts.integrado || 0} integrados
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Conéctate"
+        meta={`${total} registros · ${counts.nuevo || 0} sin contactar · ${counts.contactado || 0} en seguimiento · ${counts.integrado || 0} integrados`}
+      />
 
       {/* Filter chips */}
       <div className="flex gap-2 mb-6 flex-wrap">

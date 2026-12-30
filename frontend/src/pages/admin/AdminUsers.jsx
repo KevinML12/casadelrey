@@ -5,6 +5,7 @@ import Button, { IconButton } from "../../components/ui/Button";
 import { Select } from "../../components/ui/Input";
 import Paginator from "../../components/ui/Paginator";
 import AdminResourceState from "../../components/ui/AdminResourceState";
+import AdminPageHeader from "../../components/ui/AdminPageHeader";
 import CellCodePicker from "../../components/ui/CellCodePicker";
 import CreateUserDialog from "../../components/sections/CreateUserDialog";
 
@@ -214,16 +215,12 @@ export default function AdminUsers() {
         />
       )}
 
-      {/* Encabezado editorial */}
-      <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-d3 text-bg">Usuarios</h1>
-          <p className="mt-1 text-14 text-bg/45">
-            {meta?.total ?? users.length} personas
-          </p>
-        </div>
+      <AdminPageHeader
+        title="Usuarios"
+        meta={`${meta?.total ?? users.length} personas`}
+      >
         <Button onClick={() => setCreating(true)}>Crear cuenta</Button>
-      </header>
+      </AdminPageHeader>
 
       {/* Buscar — campo con hairline, sin caja */}
       <div className="mb-6 border-b border-bg/15 transition-colors focus-within:border-bg/45">

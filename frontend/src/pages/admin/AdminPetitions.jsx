@@ -6,6 +6,7 @@ import Chip, { FilterChip } from '../../components/ui/Chip';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 import Paginator from '../../components/ui/Paginator';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 
 const Spinner = () => (
   <div className="flex items-center justify-center py-16">
@@ -185,28 +186,24 @@ export default function AdminPetitions() {
     <div className="p-6 max-w-3xl mx-auto">
 
       {error && <div role="alert" className="border border-rose/30 p-4 mb-5 rounded-xl">{error}<button type="button" className="min-h-11 ml-3 underline focus-ring" onClick={load}>Reintentar</button></div>}
-      {/* Page header */}
-      <div className="flex items-center justify-between mb-6 gap-4 flex-wrap">
-        <div>
-          <h1 className="text-headline-s text-bg font-black leading-tight">Peticiones</h1>
-          <p className="text-body-s text-bg/50 mt-0.5">
-            {answered === 'false'
-              ? <><span className="text-bg font-semibold">{total}</span> sin responder</>
-              : <>{total} registros · En esta página: <span className="text-bg font-semibold">{unread}</span> sin responder</>}
-          </p>
-        </div>
-        <div className="flex items-center gap-3 flex-wrap">
-          <Button variant="outlined" onClick={handleWeeklyPdf} disabled={pdfLoading}>
-            {pdfLoading ? 'Cargando…' : 'PDF semanal'}
-          </Button>
-          <Button variant="outlined" onClick={() => handleSendWeeklyEmail(false)} disabled={mailLoading}>
-            {mailLoading ? 'Enviando…' : 'Enviar por correo'}
-          </Button>
-          <Button variant="outlined" onClick={() => handleSendWeeklyEmail(true)} disabled={mailLoading}>
-            Enviar semana anterior
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Peticiones"
+        meta={
+          answered === 'false'
+            ? <><span className="font-semibold text-bg">{total}</span> sin responder</>
+            : <>{total} registros · <span className="font-semibold text-bg">{unread}</span> sin responder</>
+        }
+      >
+        <Button variant="outlined" onClick={handleWeeklyPdf} disabled={pdfLoading}>
+          {pdfLoading ? 'Cargando…' : 'PDF semanal'}
+        </Button>
+        <Button variant="outlined" onClick={() => handleSendWeeklyEmail(false)} disabled={mailLoading}>
+          {mailLoading ? 'Enviando…' : 'Enviar por correo'}
+        </Button>
+        <Button variant="outlined" onClick={() => handleSendWeeklyEmail(true)} disabled={mailLoading}>
+          Enviar semana anterior
+        </Button>
+      </AdminPageHeader>
 
       {/* Filtro y búsqueda: lo que hace alcanzable una petición antigua */}
       <div className="flex flex-col gap-4 mb-6">
