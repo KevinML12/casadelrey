@@ -95,7 +95,7 @@ export default function AdminConnectCards() {
   const total = meta?.total || 0;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div>
       <AdminPageHeader
         title="Conéctate"
         meta={`${total} registros · ${counts.nuevo || 0} sin contactar · ${counts.contactado || 0} en seguimiento · ${counts.integrado || 0} integrados`}
@@ -132,10 +132,10 @@ export default function AdminConnectCards() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-pri animate-spin" />
         </div>
       ) : cards.length === 0 ? (
-        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
+        <div className="panel-empty text-center">
           <div className="text-center">
-            <p className="text-body-l text-bg font-medium">Sin tarjetas</p>
-            <p className="text-body-s text-bg/50 mt-1">
+            <p className="font-medium text-16 text-bg">Sin tarjetas</p>
+            <p className="text-14 text-bg/65 mt-1">
               {statusFilter
                 ? `No hay registros con estado "${STATUS_LABEL[statusFilter]}".`
                 : "Aquí aparecerán los visitantes que se registren en /conectate."}
@@ -143,7 +143,7 @@ export default function AdminConnectCards() {
           </div>
         </div>
       ) : (
-        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {cards.map((card) => {
             const cat = CATEGORIES[card.category];
             const nextStatus =
@@ -151,11 +151,11 @@ export default function AdminConnectCards() {
             return (
               <div
                 key={card.ID}
-                className="flex items-start gap-4 p-5 hover:bg-bg/8 transition-colors"
+                className="flex items-start gap-4 py-5 "
               >
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className="text-body-l text-bg font-medium">
+                    <span className="font-medium text-16 text-bg">
                       {card.name}
                     </span>
                     {cat && <Chip color={cat.color}>{cat.label}</Chip>}
@@ -163,7 +163,7 @@ export default function AdminConnectCards() {
                       {STATUS_LABEL[card.status]}
                     </Chip>
                   </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-body-s text-bg/50">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-14 text-bg/65">
                     {card.phone && <span>{card.phone}</span>}
                     {card.email && <span>{card.email}</span>}
                     {card.how_found && (
@@ -178,9 +178,9 @@ export default function AdminConnectCards() {
                       esa célula ya asignado (lo hace el backend), así que
                       normalmente el select de arriba ya viene resuelto. */}
                   {card.cell && (
-                    <p className="text-body-s text-bg mt-1.5">
+                    <p className="text-14 text-bg mt-1.5">
                       Pidió entrar a{" "}
-                      <strong className="font-semibold">
+                      <strong>
                         {card.cell.name}
                       </strong>
                       {card.cell.zone ? ` · ${card.cell.zone}` : ""}
@@ -193,7 +193,7 @@ export default function AdminConnectCards() {
                       normalmente traen el dato que decide la conversación
                       ("trabajo de día, ¿hay alguna de noche?"). */}
                   {card.message && (
-                    <p className="text-body-s text-bg/70 mt-1.5 italic leading-relaxed">
+                    <p className="text-14 text-bg/65 mt-1.5 italic leading-relaxed">
                       “{card.message}”
                     </p>
                   )}
@@ -210,7 +210,7 @@ export default function AdminConnectCards() {
                               : null,
                           })
                         }
-                        className="text-label-m px-2.5 py-1.5 rounded-lg border border-bg/10 bg-transparent text-bg/50 focus:outline-none focus:border-pri"
+                        className="text-12 px-2.5 py-1.5 rounded-lg border border-bg/10 bg-transparent text-bg/65 focus:outline-none focus:border-pri"
                       >
                         <option value="">Sin asignar</option>
                         {leaders.map((l) => (
@@ -221,7 +221,7 @@ export default function AdminConnectCards() {
                       </select>
                     )}
                     {!isAdmin && card.leader_assigned && (
-                      <span className="text-label-m text-bg/50">
+                      <span className="text-12 text-bg/65">
                         Asignado a {card.leader_assigned.name}
                       </span>
                     )}
@@ -230,7 +230,7 @@ export default function AdminConnectCards() {
                         onClick={() =>
                           updateCard(card.ID, { status: nextStatus })
                         }
-                        className="text-label-m px-2.5 py-1.5 rounded-lg border border-bg/10 text-bg hover:bg-bg/8 transition-colors"
+                        className="text-12 px-2.5 py-1.5 rounded-lg border border-bg/10 text-bg hover:bg-bg/8 transition-colors"
                       >
                         Marcar como {STATUS_LABEL[nextStatus].toLowerCase()}
                       </button>
@@ -239,7 +239,7 @@ export default function AdminConnectCards() {
                 </div>
 
                 <div className="flex items-start gap-2 shrink-0">
-                  <p className="text-label-s text-bg/50 whitespace-nowrap">
+                  <p className="text-12 text-bg/65 whitespace-nowrap">
                     {card.CreatedAt
                       ? new Date(card.CreatedAt).toLocaleDateString("es-ES", {
                           day: "2-digit",
@@ -250,7 +250,7 @@ export default function AdminConnectCards() {
                   {isAdmin && (
                     <button
                       onClick={() => deleteCard(card.ID)}
-                      className="text-13 font-semibold text-bg/55 hover:text-rose transition-colors"
+                      className="text-14 text-bg/65 hover:text-rose transition-colors"
                     >
                       Eliminar
                     </button>

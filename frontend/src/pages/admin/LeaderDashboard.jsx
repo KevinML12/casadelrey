@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
 import { useAuth } from '../../context/useAuth';
-import StatCard from '../../components/ui/StatCard';
+import { saludo } from '../../lib/greeting';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
+import Figures from '../../components/ui/Figures';
 
 const Spinner = () => (
   <div className="p-6 flex justify-center py-20">
@@ -26,66 +28,30 @@ export default function LeaderDashboard() {
 
   if (loading) return <Spinner />;
 
-  const cards = isAdmin
-    ? [
-        { icon: 'article',    label: 'Reportes',    value: kpis?.total_reports ?? 0,    tint: 'pri' },
-        { icon: 'groups',     label: 'Asistentes',  value: kpis?.total_attendance ?? 0, tint: 'sec' },
-        { icon: 'person_add', label: 'Visitantes',  value: kpis?.total_visitors ?? 0,   tint: 'ter' },
-      ]
-    : [
-        { icon: 'article',      label: 'Reportes',     value: kpis?.total_reports ?? 0,    tint: 'pri' },
-        { icon: 'groups',       label: 'Asistentes',   value: kpis?.total_attendees ?? 0,  tint: 'sec' },
-        { icon: 'person_add',   label: 'Conversiones', value: kpis?.total_converts ?? 0,   tint: 'ter' },
-        { icon: 'clock',        label: 'Pendientes',   value: kpis?.pending_reports ?? 0,  tint: 'pri' },
-        { icon: 'task_alt',      label: 'Aprobados',    value: kpis?.approved_reports ?? 0, tint: 'sec' },
-        { icon: 'person_add',   label: 'Boletas',      value: kpis?.total_boletas ?? 0,    tint: 'ter' },
-      ];
+  const figures = [
+    ['Reportes', kpis?.total_reports ?? 0], ['Asistentes', kpis?.total_attendees ?? 0], ['Convertidos', kpis?.total_converts ?? 0],
+    ...(isAdmin ? [] : [['Pendientes', kpis?.pending_reports ?? 0], ['Aprobados', kpis?.approved_reports ?? 0], ['Nuevos', kpis?.total_boletas ?? 0]]),
+  ];
+  const rows = isAdmin
+    ? (kpis?.by_cell || []).map(c => ({ id: `${c.cell_code}-${c.cell_name}`, name: c.cell_name, detail: `${c.reports} reportes · ${c.total_attendees} asistentes` }))
+    : (kpis?.recent_reports || []).map(r => ({ id: r.ID, name: r.cell_name, detail: `${r.meeting_date || '—'} · ${r.total_attendees ?? 0} asistentes` }));
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
-      <h1 className="text-26 text-bg font-black mb-1">
-        {isAdmin ? 'Estadísticas de Células' : 'Mis Células'}
-      </h1>
-      <p className="text-14 text-bg/40 mb-6">Resumen de tus reportes</p>
-
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
-        {cards.map(({ icon, label, value, tint }) => (
-          <StatCard key={label} icon={icon} label={label} value={value} tint={tint} />
-        ))}
-      </div>
-
-      {/* Por célula (admin) */}
-      {isAdmin && kpis?.by_cell?.length > 0 && (
-        <div className="mb-8 p-5 rounded-2xl glass-light">
-          <h3 className="text-15 text-bg font-semibold mb-4">Por célula</h3>
-          <div className="space-y-2">
-            {kpis.by_cell.map((c, i) => (
-              <div key={i} className="flex justify-between items-center py-2 border-b border-bg/10 last:border-0">
-                <span className="text-14 text-bg font-medium">{c.cell_name}</span>
-                <span className="text-14 text-bg/50">{c.reports} reportes · {c.attendance} asistentes</span>
+    <div>
+      <AdminPageHeader title={isAdmin ? 'Todas las células' : `${saludo()}, ${(user?.name || 'bienvenido').split(' ')[0]}`} />
+      <Figures label="Totales de tus reportes" items={figures} />
+      {rows.length > 0 && (
+        <section className="mt-10">
+          <h2 className="font-medium mb-3 text-18">{isAdmin ? 'Por célula' : 'Últimos reportes'}</h2>
+          <div className="panel-list">
+            {rows.map(row => (
+              <div key={row.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3">
+                <span className="text-16 text-bg">{row.name}</span>
+                <span className="text-14 text-bg/65">{row.detail}</span>
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {/* Últimos reportes (líder) */}
-      {!isAdmin && kpis?.recent_reports?.length > 0 && (
-        <div>
-          <h3 className="text-15 text-bg font-semibold mb-3">Últimos reportes</h3>
-          <div className="space-y-2">
-            {kpis.recent_reports.map(r => (
-              <div key={r.ID}
-                className="flex justify-between items-center py-2.5 px-4 rounded-2xl glass-light">
-                <span className="text-14 text-bg font-medium">{r.cell_name}</span>
-                <span className="text-12 text-bg/40">
-                  {r.meeting_date || '—'} · {r.total_attendees ?? 0} asistentes
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        </section>
       )}
     </div>
   );

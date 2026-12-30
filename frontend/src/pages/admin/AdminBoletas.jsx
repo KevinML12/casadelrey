@@ -40,7 +40,7 @@ const EMPTY = {
 
 function FieldLabel({ children, required }) {
   return (
-    <label className="block text-label-l text-bg/50 mb-1.5">
+    <label className="block text-14 text-bg/65 mb-1.5">
       {children}
       {required && <span className="text-rose ml-0.5">*</span>}
     </label>
@@ -48,7 +48,7 @@ function FieldLabel({ children, required }) {
 }
 
 function SectionHeader({ children }) {
-  return <p className="text-label-l text-bg font-semibold mb-4">{children}</p>;
+  return <p className="text-14 text-bg mb-4">{children}</p>;
 }
 
 function BoletaForm({ onSave, onCancel }) {
@@ -247,9 +247,9 @@ export default function AdminBoletas() {
   const total = meta?.total || 0;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div>
       <AdminPageHeader
-        title="Boletas de Nuevos"
+        title="Nuevos"
         meta={`${total} registros · ${counts.convertido || 0} conv. · ${counts.reconciliado || 0} rec. · ${counts.nuevo || 0} nuevos`}
       >
         <Button variant="outlined" onClick={() => setCreatingUser(true)}>
@@ -266,7 +266,7 @@ export default function AdminBoletas() {
       )}
       {showForm && (
         <div className="glass-light rounded-2xl card-spring mb-8 p-6">
-          <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest mb-5">
+          <p className="text-14 text-bg/65 mb-5">
             Registrar nuevo miembro
           </p>
           <BoletaForm
@@ -313,10 +313,10 @@ export default function AdminBoletas() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : boletas.length === 0 ? (
-        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
+        <div className="panel-empty text-center">
           <div className="text-center">
-            <p className="text-body-l text-bg font-medium">Sin boletas</p>
-            <p className="text-body-s text-bg/50 mt-1">
+            <p className="font-medium text-16 text-bg">Sin boletas</p>
+            <p className="text-14 text-bg/65 mt-1">
               {catFilter
                 ? `No hay registros con categoría "${catFilter}".`
                 : "Crea la primera boleta con el botón de arriba."}
@@ -324,37 +324,34 @@ export default function AdminBoletas() {
           </div>
         </div>
       ) : (
-        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {boletas.map((b) => {
             const cat = CAT_MAP[b.category];
             return (
               <div
                 key={b.ID}
-                className="flex items-start gap-4 p-5 hover:bg-bg/8 transition-colors"
+                className="flex items-start gap-4 py-5 "
               >
                 {/* Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className="text-body-l text-bg font-medium">
+                    <span className="font-medium text-16 text-bg">
                       {b.guest_name}
                     </span>
                     {cat && <Chip color={cat.color}>{cat.label}</Chip>}
                   </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-body-s text-bg/50">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-14 text-bg/65">
                     {b.guest_phone && <span>{b.guest_phone}</span>}
                     {b.address && <span>{b.address}</span>}
                     {b.inviter_name && (
                       <span>
-                        Invitado por{" "}
-                        <strong className="text-bg ml-1">
-                          {b.inviter_name}
-                        </strong>
+                        Invitado por {b.inviter_name}
                         {b.inviter_phone && ` · ${b.inviter_phone}`}
                       </span>
                     )}
                   </div>
                   {b.notes && (
-                    <p className="text-body-s text-bg/50 mt-2 bg-bg/4 border border-bg/10 rounded-xl px-3 py-2 leading-relaxed">
+                    <p className="text-14 text-bg/65 mt-2 bg-bg/4 border border-bg/10 rounded-xl px-3 py-2 leading-relaxed">
                       {b.notes}
                     </p>
                   )}
@@ -362,7 +359,7 @@ export default function AdminBoletas() {
 
                 {/* Trailing */}
                 <div className="flex items-start gap-2 shrink-0">
-                  <p className="text-label-s text-bg/50 whitespace-nowrap">
+                  <p className="text-12 text-bg/65 whitespace-nowrap">
                     {b.date
                       ? new Date(b.date + "T12:00").toLocaleDateString(
                           "es-ES",
@@ -373,7 +370,7 @@ export default function AdminBoletas() {
                   {isAdmin && (
                     <button
                       onClick={() => deleteBoleta(b.ID)}
-                      className="text-13 font-semibold text-bg/55 hover:text-rose transition-colors"
+                      className="text-14 text-bg/65 hover:text-rose transition-colors"
                     >
                       Eliminar
                     </button>

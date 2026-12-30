@@ -16,10 +16,10 @@ const Spinner = () => (
 
 function EmptyState({ filtered }) {
   return (
-    <div className="flex flex-col items-center py-20 gap-4 text-bg/50">
+    <div className="flex flex-col items-center py-20 gap-4 text-bg/65">
       <div className="text-center">
-        <p className="text-body-l text-bg font-medium">Sin peticiones</p>
-        <p className="text-body-s text-bg/50 mt-1">
+        <p className="font-medium text-16 text-bg">Sin peticiones</p>
+        <p className="text-14 text-bg/65 mt-1">
           {filtered ? 'Ninguna petición coincide con el filtro o la búsqueda.' : 'Las peticiones de oración aparecerán aquí.'}
         </p>
       </div>
@@ -183,15 +183,15 @@ export default function AdminPetitions() {
   const filtered = Boolean(answered || query);
 
   return (
-    <div className="p-6 max-w-3xl mx-auto">
+    <div>
 
       {error && <div role="alert" className="border border-rose/30 p-4 mb-5 rounded-xl">{error}<button type="button" className="min-h-11 ml-3 underline focus-ring" onClick={load}>Reintentar</button></div>}
       <AdminPageHeader
         title="Peticiones"
         meta={
           answered === 'false'
-            ? <><span className="font-semibold text-bg">{total}</span> sin responder</>
-            : <>{total} registros · <span className="font-semibold text-bg">{unread}</span> sin responder</>
+            ? <><span className=" text-bg">{total}</span> sin responder</>
+            : <>{total} registros · <span className=" text-bg">{unread}</span> sin responder</>
         }
       >
         <Button variant="outlined" onClick={handleWeeklyPdf} disabled={pdfLoading}>
@@ -218,37 +218,35 @@ export default function AdminPetitions() {
       </div>
 
       {loading ? <Spinner /> : petitions.length === 0 ? (
-        <div className="glass-light rounded-2xl card-spring overflow-hidden">
+        <div className="panel-list">
           <EmptyState filtered={filtered} />
         </div>
       ) : (
-        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {petitions.map(p => (
             <div key={p.ID}
-              className={`flex items-start gap-4 p-5 transition-colors ${
-                p.is_answered ? 'opacity-60' : 'hover:bg-bg/8'
-              }`}
+              className={`flex flex-col gap-3 py-5 sm:flex-row sm:items-start sm:gap-6 ${p.is_answered ? 'opacity-60' : ''}`}
             >
               {/* Content */}
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="text-body-l text-bg font-medium">{p.name}</span>
+                <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span className="font-medium text-16 text-bg">{p.name}</span>
                   {p.subject && (
-                    <span className="text-body-s text-bg/50">· {p.subject}</span>
+                    <span className="text-14 text-bg/65">{p.subject}</span>
                   )}
                   {!p.is_answered && (
                     <Chip color="primary">Nueva</Chip>
                   )}
                 </div>
                 {p.email && (
-                  <p className="text-body-s text-bg/50 mb-2">{p.email}</p>
+                  <p className="text-14 text-bg/65 mb-2">{p.email}</p>
                 )}
                 {p.message && (
-                  <p className="text-body-s text-bg/50 leading-relaxed bg-bg/4 border border-bg/10 rounded-xl px-4 py-3">
+                  <p className="mt-1 text-14 text-bg leading-relaxed">
                     {p.message}
                   </p>
                 )}
-                <p className="text-label-s text-bg/50 mt-2">
+                <p className="text-12 text-bg/65 mt-2">
                   {p.CreatedAt ? new Date(p.CreatedAt).toLocaleDateString('es-ES', {
                     day: '2-digit', month: 'long', year: 'numeric'
                   }) : '—'}
@@ -259,7 +257,7 @@ export default function AdminPetitions() {
               {!p.is_answered && (
                 <button
                   onClick={() => markRead(p.ID)}
-                  className="shrink-0 mt-0.5 text-13 font-semibold text-bg/55 hover:text-bg transition-colors"
+                  className="focus-ring min-h-10 shrink-0 self-start rounded-lg text-14 text-bg/65 transition-colors hover:text-bg"
                 >
                   Marcar como respondida
                 </button>

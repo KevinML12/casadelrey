@@ -269,7 +269,7 @@ test('directorio de líderes (administrador): dice que la ficha la ven los volun
   });
   await page.goto('/admin/leaders');
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { name: 'Directorio de líderes' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Líderes', exact: true })).toBeVisible();
   await expect(main).toContainText('Tu líder');
   await expect(main).not.toContainText('Células (público)');
   await main.getByRole('button', { name: 'Nuevo líder' }).click();
@@ -283,7 +283,7 @@ test('mi ficha (líder): dice que la ven los voluntarios, no «Células»', asyn
   });
   await page.goto('/leader/my-directory');
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { name: 'Mi ficha de directorio' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Mi ficha', exact: true })).toBeVisible();
   await expect(main).toContainText('Tu líder');
   await expect(main).not.toContainText('en Células');
   await expect(main.getByText('Visible para los voluntarios')).toBeVisible();

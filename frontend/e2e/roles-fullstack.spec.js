@@ -1311,7 +1311,7 @@ test("hero and social settings publish administrator edits and image upload", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await login(page);
   await page.goto("/admin/hero");
-  await page.getByRole("button", { name: "Nuevo hero", exact: true }).click();
+  await page.getByRole("button", { name: "Nueva portada", exact: true }).click();
   await page
     .getByLabel("Título línea 1 *", { exact: true })
     .fill("Comunidad administrada");
@@ -1326,7 +1326,7 @@ test("hero and social settings publish administrator edits and image upload", as
   await page.getByRole("button", { name: "Crear hero", exact: true }).click();
   const row = catalogRow(page, "Comunidad administrada");
   await row.getByRole("button", { name: "Activar", exact: true }).click();
-  await expect(row.getByText("Activo en sitio", { exact: true })).toBeVisible();
+  await expect(row.getByText("Activa en el sitio", { exact: true })).toBeVisible();
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Comunidad administrada", exact: true }),

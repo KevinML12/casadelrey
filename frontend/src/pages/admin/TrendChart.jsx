@@ -11,9 +11,9 @@ function TrendTooltip({ active, payload, label }) {
   const users = payload.find(p => p.dataKey === 'new_users')?.value ?? 0;
   return (
     <div className="glass-light rounded-xl px-3.5 py-2.5 shadow-card-lg">
-      <p className="text-11 text-bg/50 font-semibold uppercase tracking-widest mb-1">{fmtShortDate(label)}</p>
-      <p className="text-13 text-bg font-bold">Q{Number(amount).toFixed(0)} recaudado</p>
-      {users > 0 && <p className="text-12 text-bg/60 mt-0.5">{users} usuario{users !== 1 ? 's' : ''} nuevo{users !== 1 ? 's' : ''}</p>}
+      <p className="text-12 text-bg/65 mb-1">{fmtShortDate(label)}</p>
+      <p className="text-14 text-bg">Q{Number(amount).toFixed(0)} recaudado</p>
+      {users > 0 && <p className="text-12 text-bg/65 mt-0.5">{users} usuario{users !== 1 ? 's' : ''} nuevo{users !== 1 ? 's' : ''}</p>}
     </div>
   );
 }
@@ -31,12 +31,12 @@ export default function TrendChart({ data, loading }) {
     <div className="glass-light rounded-2xl p-6 md:p-7 lg:col-span-2 min-w-0">
       <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
         <div className="flex items-center gap-2">
-          <p className="text-13 text-bg/45 font-semibold uppercase tracking-widest">Tendencia · últimos 30 días</p>
+          <p className="text-14 text-bg/65">Tendencia · últimos 30 días</p>
         </div>
-        <div className="flex items-center gap-4 text-13">
-          <span className="text-bg/50">Total <strong className="text-bg font-bold">Q{totalAmount.toFixed(0)}</strong></span>
-          <span className="text-bg/50">Promedio/día <strong className="text-bg font-bold">Q{avgDaily.toFixed(0)}</strong></span>
-          <span className="text-bg/50">Usuarios nuevos <strong className="text-bg font-bold">{totalUsers}</strong></span>
+        <div className="flex items-center gap-4 text-14">
+          <span className="text-bg/65">Total <strong className="text-bg">Q{totalAmount.toFixed(0)}</strong></span>
+          <span className="text-bg/65">Promedio/día <strong className="text-bg">Q{avgDaily.toFixed(0)}</strong></span>
+          <span className="text-bg/65">Usuarios nuevos <strong className="text-bg">{totalUsers}</strong></span>
         </div>
       </div>
 

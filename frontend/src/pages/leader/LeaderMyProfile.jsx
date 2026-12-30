@@ -9,6 +9,8 @@
 //  un admin, no el propio lider (ver leader_directory.handler.go).
 // ============================================================
 import { useEffect, useState } from 'react';
+import Chip from '../../components/ui/Chip';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Input from '../../components/ui/Input';
@@ -69,38 +71,29 @@ export default function LeaderMyProfile() {
 
   if (loading || !form) {
     return (
-      <div className="p-6 max-w-2xl mx-auto flex justify-center py-20">
+      <div className="flex justify-center py-20">
         <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
-      <div className="flex items-center gap-4 mb-2">
-        <div>
-          <h1 className="text-headline-s text-bg font-black leading-tight">Mi ficha de directorio</h1>
-          <p className="text-body-s text-bg/50 mt-0.5">Lo que ven de ti los voluntarios que te asignan, en «Tu líder» de su panel.</p>
-        </div>
-      </div>
+    <div>
+      <AdminPageHeader title="Mi ficha" meta="Lo que ven de ti los voluntarios que te asignan, en «Tu líder»" />
 
-      <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-label-m font-medium mb-6 ${
-        form.is_active ? 'bg-emerald text-white' : 'bg-bg/8 text-bg/60'
-      }`}>
-        {form.is_active ? 'Visible para los voluntarios' : 'Pendiente de revisión por un admin'}
-      </span>
+      <Chip className="mb-6">{form.is_active ? 'Visible para los voluntarios' : 'Pendiente de revisión por un admin'}</Chip>
 
-      <form onSubmit={handleSubmit} className="space-y-4 glass-light rounded-[24px] card-spring p-5 sm:p-6">
+      <form onSubmit={handleSubmit} className="space-y-4 glass-light rounded-2xl card-spring p-5 sm:p-6">
         <div className="flex items-center gap-4">
           {form.photo_url ? (
             <img src={form.photo_url} alt={form.name} className="w-16 h-16 rounded-full object-cover border border-bg/10" />
           ) : (
-            <div className="w-16 h-16 rounded-full bg-bg/8 border border-bg/10 grid place-items-center text-body-l font-bold text-bg/50">
+            <div className="font-medium w-16 h-16 rounded-full bg-bg/8 border border-bg/10 grid place-items-center text-16 text-bg/65">
               {(form.name || '?')[0].toUpperCase()}
             </div>
           )}
           <label className="cursor-pointer">
-            <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-bg/10 text-body-s text-bg hover:border-bg/20 transition-colors">
+            <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-bg/10 text-14 text-bg hover:border-bg/20 transition-colors">
               {uploading ? 'Subiendo…' : form.photo_url ? 'Cambiar foto' : 'Subir foto'}
             </span>
             <input type="file" accept="image/*" className="hidden" onChange={handlePhoto} disabled={uploading} />

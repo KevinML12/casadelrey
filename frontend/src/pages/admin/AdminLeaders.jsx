@@ -7,6 +7,7 @@
 //  admin (ver docs/DISENO_LIQUID_GLASS_ADMIN.md).
 // ============================================================
 import { useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Input from '../../components/ui/Input';
@@ -66,7 +67,7 @@ function LeaderForm({ onSave, onCancel, initialData }) {
           <div className="w-16 h-16 rounded-full bg-bg/8 border border-bg/10" />
         )}
         <label className="cursor-pointer">
-          <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-bg/10 text-body-s text-bg hover:border-bg/20 transition-colors">
+          <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-bg/10 text-14 text-bg hover:border-bg/20 transition-colors">
             {uploading ? 'Subiendo…' : form.photo_url ? 'Cambiar foto' : 'Subir foto'}
           </span>
           <input type="file" accept="image/*" className="hidden" onChange={handlePhoto} disabled={uploading} />
@@ -90,7 +91,7 @@ function LeaderForm({ onSave, onCancel, initialData }) {
         <input type="checkbox" checked={form.is_active}
           onChange={e => setForm(p => ({ ...p, is_active: e.target.checked }))}
           className="rounded" />
-        <span className="text-body-s text-bg">Visible para los voluntarios</span>
+        <span className="text-14 text-bg">Visible para los voluntarios</span>
       </label>
 
       <div className="flex gap-3 pt-2 border-t border-bg/10">
@@ -137,23 +138,16 @@ export default function AdminLeaders() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-title-l text-bg mb-1">Directorio de líderes</h1>
-          <p className="text-body-m text-bg/50">
-            Foto y contacto de cada líder. Los ve cada voluntario en su panel,
-            en «Tu líder», para poder comunicarse con quien le asignaron.
-          </p>
-        </div>
+    <div className="space-y-6">
+      <AdminPageHeader title="Líderes" meta="Cada voluntario ve esta ficha en «Tu líder»">
         <Button variant="filled" onClick={() => { setEditing(null); setShowForm(!showForm); }}>
           {showForm ? 'Cancelar' : 'Nuevo líder'}
         </Button>
-      </div>
+      </AdminPageHeader>
 
       {showForm && (
         <div className="glass-light rounded-2xl card-spring p-4 sm:p-6">
-          <h2 className="text-title-m mb-4">{editing ? 'Editar líder' : 'Agregar líder'}</h2>
+          <h2 className="text-18 mb-4">{editing ? 'Editar líder' : 'Agregar líder'}</h2>
           <LeaderForm
             initialData={editing}
             onSave={() => { setShowForm(false); setEditing(null); load(); }}
@@ -167,32 +161,32 @@ export default function AdminLeaders() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : leaders.length === 0 ? (
-        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-16 gap-4">
-          <p className="text-body-l text-bg font-medium">Aún no hay líderes en el directorio</p>
-          <p className="text-body-s text-bg/50">Agrégalos con el botón "Nuevo líder".</p>
+        <div className="panel-empty text-center">
+          <p className="font-medium text-16 text-bg">Aún no hay líderes en el directorio</p>
+          <p className="text-14 text-bg/65">Agrégalos con el botón "Nuevo líder".</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="panel-list">
           {leaders.map(l => (
-            <div key={l.ID} className={`glass-light rounded-2xl card-spring p-4 flex gap-4 items-center ${l.is_active ? '' : 'opacity-60'}`}>
+            <div key={l.ID} className={`flex flex-wrap items-center gap-4 py-4 ${l.is_active ? '' : 'opacity-60'}`}>
               {l.photo_url ? (
                 <img src={l.photo_url} alt={l.name} className="w-14 h-14 rounded-full object-cover border border-bg/10 shrink-0" />
               ) : (
                 <div className="w-14 h-14 rounded-full bg-bg/8 border border-bg/10 shrink-0" />
               )}
-              <div className="flex-1 min-w-0">
-                <p className="text-title-s text-bg font-medium truncate">{l.name}</p>
-                {l.area  && <p className="text-body-s text-bg/50 truncate">{l.area}</p>}
-                {l.phone && <p className="text-label-s text-bg/50 mt-0.5">{l.phone}</p>}
+              <div className="min-w-0 flex-1 basis-40">
+                <p className="font-medium text-16 text-bg truncate">{l.name}</p>
+                {l.area  && <p className="text-14 text-bg/65 truncate">{l.area}</p>}
+                {l.phone && <p className="text-12 text-bg/65 mt-0.5">{l.phone}</p>}
               </div>
-              <div className="flex flex-col items-end gap-1.5 shrink-0 text-13 font-semibold">
-                <button onClick={() => { setEditing(l); setShowForm(true); }} className="text-bg/55 hover:text-bg transition-colors">
+              <div className="flex w-full shrink-0 gap-5 pl-[4.5rem] text-14 sm:w-auto sm:pl-0">
+                <button onClick={() => { setEditing(l); setShowForm(true); }} className="text-bg/65 hover:text-bg transition-colors">
                   Editar
                 </button>
-                <button onClick={() => handleToggle(l)} className="text-bg/55 hover:text-bg transition-colors">
+                <button onClick={() => handleToggle(l)} className="text-bg/65 hover:text-bg transition-colors">
                   {l.is_active ? 'Ocultar' : 'Mostrar'}
                 </button>
-                <button onClick={() => handleDelete(l.ID)} className="text-bg/55 hover:text-rose transition-colors">
+                <button onClick={() => handleDelete(l.ID)} className="text-bg/65 hover:text-rose transition-colors">
                   Eliminar
                 </button>
               </div>

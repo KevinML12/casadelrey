@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import Button from '../../components/ui/Button';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from "../../lib/apiClient";
 import Paginator from "../../components/ui/Paginator";
 import ModalWrapper from "../../components/ui/ModalWrapper";
@@ -63,14 +65,8 @@ export default function AdminDonations() {
     }
   };
   return (
-    <div className="max-w-5xl mx-auto space-y-5 text-bg">
-      <div>
-        <h1 className="text-28 font-bold">Donaciones</h1>
-        <p className="mt-2 text-14 text-bg/70">
-          Intenciones y aportes recibidos. Sólo los recibidos se suman a lo
-          recaudado.
-        </p>
-      </div>
+    <div className="space-y-5 text-bg">
+      <AdminPageHeader title="Donaciones" meta="Solo las recibidas suman a lo recaudado" />
       {error && (
         <div
           role="alert"
@@ -79,14 +75,14 @@ export default function AdminDonations() {
           <p>{error}</p>
           <button
             onClick={load}
-            className="min-h-11 mt-2 px-4 rounded-xl bg-bg text-white text-14 font-semibold focus-ring"
+            className="min-h-11 mt-2 px-4 rounded-xl bg-bg text-white text-14 focus-ring"
           >
             Reintentar
           </button>
         </div>
       )}
       <div className="grid sm:grid-cols-3 gap-3">
-        <label className="text-13 font-semibold">
+        <label className="text-14">
           Buscar
           <input
             value={search}
@@ -98,7 +94,7 @@ export default function AdminDonations() {
             className="input-light mt-2"
           />
         </label>
-        <label className="text-13 font-semibold">
+        <label className="text-14">
           Destino
           <select
             value={purpose}
@@ -116,7 +112,7 @@ export default function AdminDonations() {
             ))}
           </select>
         </label>
-        <label className="text-13 font-semibold">
+        <label className="text-14">
           Estado
           <select
             value={status}
@@ -134,7 +130,7 @@ export default function AdminDonations() {
       </div>
       <section
         aria-label="Listado de donaciones"
-        className="glass-light rounded-2xl divide-y divide-bg/15 overflow-hidden"
+        className="panel-list"
       >
         {loading ? (
           <p role="status" className="p-5 text-14">
@@ -151,9 +147,9 @@ export default function AdminDonations() {
               className="p-5 flex flex-col sm:flex-row justify-between gap-4"
             >
               <div className="min-w-0">
-                <h2 className="text-16 font-bold break-words">{d.name}</h2>
+                <h2 className="font-medium text-16 break-words">{d.name}</h2>
                 {d.email && (
-                  <p className="mt-1 text-13 text-bg/65 break-all">{d.email}</p>
+                  <p className="mt-1 text-14 text-bg/65 break-all">{d.email}</p>
                 )}
                 <p className="mt-3 text-14">
                   {purposes.find((item) => item.value === d.donation_purpose)
@@ -171,25 +167,22 @@ export default function AdminDonations() {
                 </p>
               </div>
               <div className="sm:text-right">
-                <p className="text-22 font-bold">
+                <p className="text-24">
                   Q{Number(d.amount).toFixed(2)}
                 </p>
-                <p className="mt-1 text-13 font-semibold">
+                <p className="mt-1 text-14">
                   {d.is_successful ? "Recibido" : "Pendiente"}
                 </p>
                 {d.payment_method === "presencial" ? (
-                  <button
-                    onClick={() => setSelected(d)}
-                    className="mt-3 min-h-11 rounded-xl px-4 bg-bg text-white font-semibold text-13 focus-ring"
-                  >
+                  <Button variant="outlined" className="mt-2" onClick={() => setSelected(d)}>
                     {d.is_successful
                       ? "Volver a pendiente"
                       : "Confirmar recepción"}
-                  </button>
+                  </Button>
                 ) : (
                   <a
                     href="/admin/receipts"
-                    className="mt-3 inline-flex min-h-11 items-center text-13 font-semibold underline underline-offset-4 focus-ring"
+                    className="mt-3 inline-flex min-h-11 items-center text-14 underline underline-offset-4 focus-ring"
                   >
                     Revisar comprobante
                   </a>
@@ -207,12 +200,12 @@ export default function AdminDonations() {
           }}
           ariaLabel="Recepción de donación"
         >
-          <h2 className="text-24 font-bold">
+          <h2 className="text-24">
             {selected.is_successful
               ? "Volver a pendiente"
               : "Confirmar aporte recibido"}
           </h2>
-          <p className="mt-4 text-15">
+          <p className="mt-4 text-14">
             {selected.name} · Q{Number(selected.amount).toFixed(2)}
           </p>
           <p className="mt-3 text-14 text-bg/75">
@@ -220,12 +213,12 @@ export default function AdminDonations() {
               ? "El importe dejará de sumarse a lo recaudado. Se preparará una notificación si hay un correo registrado."
               : "Confirma únicamente cuando el equipo haya recibido el aporte en persona. Se actualizará lo recaudado y se preparará una confirmación si hay correo registrado."}
           </p>
-          <Link to={`/admin/activity-log?resource=donation&resource_id=${selected.ID}`} className="inline-flex min-h-11 items-center underline text-14 font-semibold focus-ring">Ver historial de decisiones</Link>
-          {selected.is_successful && <label className="block mt-3 text-14 font-semibold">Motivo de la corrección<textarea className="input-light mt-2" value={reason} onChange={event=>setReason(event.target.value)} maxLength={255} rows={2} required /></label>}
+          <Link to={`/admin/activity-log?resource=donation&resource_id=${selected.ID}`} className="inline-flex min-h-11 items-center underline text-14 focus-ring">Ver historial de decisiones</Link>
+          {selected.is_successful && <label className="block mt-3 text-14">Motivo de la corrección<textarea className="input-light mt-2" value={reason} onChange={event=>setReason(event.target.value)} maxLength={255} rows={2} required /></label>}
           <button
             disabled={saving || (selected.is_successful && !reason.trim())}
             onClick={confirm}
-            className="mt-6 w-full min-h-12 rounded-xl bg-bg text-white font-semibold focus-ring disabled:opacity-50"
+            className="mt-6 w-full min-h-12 rounded-xl bg-bg text-white focus-ring disabled:opacity-50"
           >
             {saving
               ? "Guardando…"

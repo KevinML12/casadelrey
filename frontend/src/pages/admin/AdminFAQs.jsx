@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Input, { Textarea } from '../../components/ui/Input';
@@ -40,7 +41,7 @@ function FAQForm({ onSave, onCancel, initialData }) {
             <input type="checkbox" checked={form.is_active}
               onChange={e => setForm(p => ({ ...p, is_active: e.target.checked }))}
               className="rounded" />
-            <span className="text-body-s text-bg">Activa</span>
+            <span className="text-14 text-bg">Activa</span>
           </label>
         </div>
       </div>
@@ -88,20 +89,16 @@ export default function AdminFAQs() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-title-l text-bg mb-1">Preguntas Frecuentes (FAQs)</h1>
-          <p className="text-body-m text-bg/50">Gestiona las preguntas comunes que aparecen en la página de Eventos.</p>
-        </div>
+    <div className="space-y-6">
+      <AdminPageHeader title="Preguntas frecuentes" meta="Se muestran en la página de Eventos">
         <Button variant="filled" onClick={() => { setEditingFaq(null); setShowForm(!showForm); }}>
           {showForm ? 'Cancelar' : 'Nueva FAQ'}
         </Button>
-      </div>
+      </AdminPageHeader>
 
       {showForm && (
         <div className="glass-light rounded-2xl card-spring p-4 sm:p-6">
-          <h2 className="text-title-m mb-4">{editingFaq ? 'Editar FAQ' : 'Agregar FAQ'}</h2>
+          <h2 className="text-18 mb-4">{editingFaq ? 'Editar FAQ' : 'Agregar FAQ'}</h2>
           <FAQForm 
             initialData={editingFaq} 
             onSave={() => { setShowForm(false); setEditingFaq(null); load(); }} 
@@ -115,41 +112,41 @@ export default function AdminFAQs() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : faqs.length === 0 ? (
-        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-16 gap-4">
-          <p className="text-body-l text-bg font-medium">No hay FAQs agregadas</p>
+        <div className="panel-empty text-center">
+          <p className="font-medium text-16 text-bg">No hay FAQs agregadas</p>
         </div>
       ) : (
-        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {faqs.map(faq => (
-            <div key={faq.ID} className={`p-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start hover:bg-bg/6 transition-colors ${faq.is_active ? '' : 'opacity-60'}`}>
+            <div key={faq.ID} className={`py-4 sm:p-5 flex flex-col sm:flex-row gap-4 items-start  ${faq.is_active ? '' : 'opacity-60'}`}>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-2">
-                  <span className="text-title-s text-bg font-medium">{faq.question}</span>
+                  <span className="font-medium text-16 text-bg">{faq.question}</span>
                   {!faq.is_active && (
-                    <span className="text-10 font-bold uppercase tracking-wider bg-rose/10 text-rose px-2 py-0.5 rounded">
+                    <span className="text-12 bg-rose/10 text-rose px-2 py-0.5 rounded">
                       Inactiva
                     </span>
                   )}
                 </div>
-                <p className="text-body-m text-bg/50 line-clamp-3">{faq.answer}</p>
-                <div className="mt-3 flex items-center gap-4 text-12 text-bg/45 font-mono">
+                <p className="text-14 text-bg/65 line-clamp-3">{faq.answer}</p>
+                <div className="mt-3 flex items-center gap-4 text-12 text-bg/65 ">
                   <span>Orden: {faq.sort_order}</span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 self-end sm:self-center shrink-0 text-13 font-semibold">
-                <button onClick={() => handleToggle(faq)} className="text-bg/55 hover:text-bg transition-colors">
+              <div className="flex items-center gap-3 self-end sm:self-center shrink-0 text-14">
+                <button onClick={() => handleToggle(faq)} className="text-bg/65 hover:text-bg transition-colors">
                   {faq.is_active ? 'Ocultar' : 'Mostrar'}
                 </button>
                 <span className="text-bg/20">·</span>
                 <button
                   onClick={() => { setEditingFaq(faq); setShowForm(true); window.scrollTo(0, 0); }}
-                  className="text-bg/55 hover:text-bg transition-colors"
+                  className="text-bg/65 hover:text-bg transition-colors"
                 >
                   Editar
                 </button>
                 <span className="text-bg/20">·</span>
-                <button onClick={() => handleDelete(faq.ID)} className="text-bg/55 hover:text-rose transition-colors">
+                <button onClick={() => handleDelete(faq.ID)} className="text-bg/65 hover:text-rose transition-colors">
                   Eliminar
                 </button>
               </div>

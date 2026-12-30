@@ -158,6 +158,13 @@ html.lenis, html.lenis body { height: auto; }
   font-weight: 400 700; font-style: normal; font-display: swap;
 }
 
+/* DM Sans: la letra del panel (la misma de Servicell, licencia OFL en
+   public/fonts/DMSans-LICENSE.txt). El sitio público sigue en Arimo y no
+   descarga estos archivos. */
+@font-face { font-family: 'DM Sans'; src: url('/fonts/DMSans-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('/fonts/DMSans-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'DM Sans'; src: url('/fonts/DMSans-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+
 /* Material Symbols self-hosted (antes @import de Google Fonts en la línea 1
    — bloqueaba el parseo del CSS entero para TODOS los visitantes). Solo lo
    usan los paneles admin/líder/voluntario (clase .ms); el sitio público usa
@@ -799,12 +806,32 @@ html.lenis, html.lenis body { height: auto; }
   #main-content > main, [role="tabpanel"] { animation: none; }
 }
 
-/* Administrative workspaces share one restrained glass surface and clear spacing. */
-.admin-shell .glass-light, .admin-shell .glass-light-nested {
-  border-radius: 16px;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), 0 3px 14px rgba(10,21,38,.035);
+/* ── Panel (administración, líder y voluntario) ──
+   Blanco, una letra, peso normal y líneas finas. Solo pesan el título de la
+   página y los nombres. Las ventanas se dibujan fuera de .admin-shell, por eso
+   también se miran desde body. */
+.admin-shell, body:has(.admin-shell) { background: #fff; font-family: 'DM Sans', -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0; }
+body:has(.admin-shell) .glass-light, body:has(.admin-shell) .glass-light-nested {
+  background: #fff; border: 1px solid #e6e8ec; border-radius: 22px; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
 }
-.admin-content > :where(div) { padding: 0; }
+body:has(.admin-shell) .glass-light::before { display: none; }
+body:has(.admin-shell) .input-light { background-color: #fff; border-color: #d9dbe0; border-radius: 12px; }
+body:has(.admin-shell) .field-label { font-size: 14px; font-weight: 400; color: rgba(10,21,38,.65); }
+body:has(.admin-shell) .field-note { font-size: 14px; font-weight: 400; }
+/* En el teléfono se quedan en 16px: con menos, Safari hace zoom al tocar. */
+@media (min-width: 768px) { body:has(.admin-shell) .input-light { font-size: 14px; } }
+/* Una sola columna para la barra y para TODAS las páginas: el contenido empieza
+   siempre en el mismo lugar, sin importar el ancho que pida cada página. */
+.panel-column, .admin-content > :where(div) { width: 100%; max-width: 68rem; margin-inline: auto; padding: 0; }
+.panel-gutter { scrollbar-gutter: stable both-edges; }
+header.panel-gutter { overflow: hidden; }
+/* Listas abiertas: filas separadas por una línea, sin caja. Las cajas blancas
+   quedan para lo que se edita (formularios). */
+.panel-list { border-top: 1px solid rgba(10,21,38,.1); }
+.panel-list > * + * { border-top: 1px solid rgba(10,21,38,.08); }
+.panel-empty { border-top: 1px solid rgba(10,21,38,.1); padding-block: 3rem; }
+.panel-list > * { padding-inline: 0; }
 .admin-content :where(h1,h2,h3,p,a,td) { overflow-wrap: anywhere; }
 .admin-shell .card-spring:hover { transform: none; }
 

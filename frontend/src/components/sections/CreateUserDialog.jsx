@@ -67,7 +67,7 @@ export default function CreateUserDialog({ onClose, onCreated }) {
 
   return (
     <ModalWrapper ariaLabel="Crear cuentas de usuario" busy={busy} onClose={close}>
-      <h2 className="text-24 font-bold">Crear cuentas</h2>
+      <h2 className="text-24">Crear cuentas</h2>
       <p className="mt-2 text-14 text-bg/65">
         Usa el correo de la persona y define una contraseña individual;
         compártela por el canal acordado. Puedes crear varias seguidas sin
@@ -80,7 +80,7 @@ export default function CreateUserDialog({ onClose, onCreated }) {
           role="status"
           aria-live="polite"
         >
-          <p className="text-13 font-bold text-bg/60">
+          <p className="text-14 text-bg/65">
             {created.length === 1
               ? "1 cuenta creada"
               : `${created.length} cuentas creadas`}{" "}
@@ -90,19 +90,19 @@ export default function CreateUserDialog({ onClose, onCreated }) {
             {created.map((person) => (
               <li
                 key={person.id || person.email}
-                className="flex items-baseline justify-between gap-3 text-13"
+                className="flex items-baseline justify-between gap-3 text-14"
               >
                 <span className="min-w-0 truncate">
-                  <span className="font-semibold">{person.name}</span>{" "}
-                  <span className="text-bg/55">{person.email}</span>
+                  <span>{person.name}</span>{" "}
+                  <span className="text-bg/65">{person.email}</span>
                 </span>
-                <span className="shrink-0 text-bg/55">
+                <span className="shrink-0 text-bg/65">
                   {ROLE_LABEL[person.role] || person.role}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-12 text-bg/55">
+          <p className="mt-2 text-12 text-bg/65">
             Cada una recibe un correo de verificación; deberán verificarlo antes
             de ingresar.
           </p>
@@ -162,7 +162,7 @@ export default function CreateUserDialog({ onClose, onCreated }) {
               required
             />
           ) : (
-            <p className="text-13 text-bg/65">
+            <p className="text-14 text-bg/65">
               Se creará una cuenta de miembro. Los otros roles los asigna un
               administrador.
             </p>

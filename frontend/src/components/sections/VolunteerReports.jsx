@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "../../lib/apiClient";
 import Button from "../ui/Button";
+import Chip from "../ui/Chip";
 
 const LABELS = {
   pendiente: "Pendiente",
@@ -10,8 +11,7 @@ const LABELS = {
 
 export default function VolunteerReports({
   administrative = false,
-  revision = 0,
-}) {
+  revision = 0, action }) {
   const [reports, setReports] = useState([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
@@ -48,17 +48,20 @@ export default function VolunteerReports({
     }
   };
   return (
-    <section aria-label="Reportes de servicio" className="mt-6 space-y-4">
+    <section aria-label="Reportes de servicio" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-20 font-bold text-bg">Reportes de servicio</h2>
-        <Button size="sm" onClick={load} disabled={loading}>
-          Actualizar reportes
-        </Button>
+        <h2 className="text-18 font-medium text-bg">Reportes de servicio</h2>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outlined" onClick={load} disabled={loading}>
+            Actualizar reportes
+          </Button>
+          {action}
+        </div>
       </div>
       {error && (
         <p
           role="alert"
-          className="text-bg bg-white/80 border border-rose/40 p-4 rounded-[12px]"
+          className="glass-light p-4 text-14 text-bg"
         >
           {error}
         </p>
@@ -68,22 +71,21 @@ export default function VolunteerReports({
           Cargando reportes…
         </p>
       ) : reports.length ? (
-        reports.map((report) => (
+        <div className="panel-list">
+        {reports.map((report) => (
           <article
             key={report.ID}
             aria-label={`Reporte de ${report.volunteer_name}`}
-            className="glass-light rounded-[16px] p-5 space-y-3 text-bg"
+            className="space-y-2 py-5 text-bg"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h3 className="font-bold">{report.volunteer_name}</h3>
-                <p className="text-14 text-bg/70">
+                <h3 className="text-16 font-medium">{report.volunteer_name}</h3>
+                <p className="text-14 text-bg/65">
                   {report.area} · {report.service_date}
                 </p>
               </div>
-              <span className="text-13 font-bold rounded-lg px-3 py-2 bg-bg/8">
-                {LABELS[report.status] || report.status}
-              </span>
+              <Chip>{LABELS[report.status] || report.status}</Chip>
             </div>
             {report.leader_name && (
               <p className="text-14">Responsable: {report.leader_name}</p>
@@ -101,7 +103,7 @@ export default function VolunteerReports({
                 href={report.photo_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 items-center font-semibold text-14 underline focus-ring rounded-lg"
+                className="inline-flex min-h-11 items-center text-14 underline focus-ring rounded-lg"
               >
                 Ver fotografía del reporte
               </a>
@@ -126,11 +128,12 @@ export default function VolunteerReports({
               </div>
             )}
           </article>
-        ))
+        ))}
+        </div>
       ) : (
-        <p className="glass-light rounded-[16px] p-5 text-bg/65">
+        <div className="panel-list"><p className="panel-empty text-center text-14 text-bg/65">
           Todavía no hay reportes de servicio.
-        </p>
+        </p></div>
       )}
       {pages > 1 && (
         <div className="flex flex-wrap justify-between gap-3 items-center text-bg">
@@ -141,7 +144,7 @@ export default function VolunteerReports({
           >
             Anterior
           </Button>
-          <span className="text-13">
+          <span className="text-14">
             {page} de {pages}
           </span>
           <Button

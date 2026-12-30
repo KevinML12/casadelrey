@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import apiClient from "../../lib/apiClient";
 import toast from "react-hot-toast";
 import Button, { IconButton } from "../../components/ui/Button";
-import { Select } from "../../components/ui/Input";
+import Input, { Select } from "../../components/ui/Input";
+import { FilterChip } from "../../components/ui/Chip";
 import Paginator from "../../components/ui/Paginator";
 import AdminResourceState from "../../components/ui/AdminResourceState";
 import AdminPageHeader from "../../components/ui/AdminPageHeader";
@@ -47,12 +48,12 @@ function CellModal({ user, onClose, onSaved }) {
       <div className="relative glass-light rounded-2xl w-full max-w-md p-6 animate-fade-in">
         <div className="flex items-center justify-between mb-5">
           <div>
-            <h3 className="text-title-l text-bg font-bold">Código de célula</h3>
-            <p className="text-body-s text-bg/50 mt-0.5">{user.name}</p>
+            <h3 className="font-medium text-18 text-bg">Código de célula</h3>
+            <p className="text-14 text-bg/65 mt-0.5">{user.name}</p>
           </div>
           <IconButton
             onClick={onClose}
-            className="text-20 leading-none"
+            className="text-18 leading-none"
             aria-label="Cerrar"
           >
             ×
@@ -113,7 +114,7 @@ function RoleSelect({ userId, name, currentRole, onUpdated }) {
         value: r,
         label: ROLE_CONFIG[r]?.label || r,
       }))}
-      className="text-label-m"
+      className="text-12"
     />
   );
 }
@@ -126,7 +127,7 @@ function UserAvatar({ name }) {
     .join("");
   return (
     <div className="w-10 h-10 rounded-xl bg-bg/6 border border-bg/10 flex items-center justify-center shrink-0">
-      <span className="text-label-l text-bg/70 font-bold">
+      <span className="text-14 text-bg/65">
         {initials || "?"}
       </span>
     </div>
@@ -197,7 +198,7 @@ export default function AdminUsers() {
   const filtered = users;
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       {creating && (
         <CreateUserDialog
           onClose={() => setCreating(false)}
@@ -222,38 +223,12 @@ export default function AdminUsers() {
         <Button onClick={() => setCreating(true)}>Crear cuenta</Button>
       </AdminPageHeader>
 
-      {/* Buscar — campo con hairline, sin caja */}
-      <div className="mb-6 border-b border-bg/15 transition-colors focus-within:border-bg/45">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => {
-            setPage(1);
-            setSearch(e.target.value);
-          }}
-          aria-label="Buscar usuarios"
-          placeholder="Buscar por nombre o correo"
-          className="w-full bg-transparent py-3 text-16 text-bg placeholder:text-bg/35 focus:outline-none"
-        />
+      <div className="mb-3">
+        <Input type="search" value={search} onChange={(e) => { setPage(1); setSearch(e.target.value); }} aria-label="Buscar usuarios" placeholder="Buscar por nombre o correo" />
       </div>
-
-      {/* Filtros — pestañas con subrayado activo */}
-      <div className="mb-3 flex flex-wrap gap-x-6 border-b border-bg/10">
-        {[
-          { value: "", label: "Todos" },
-          ...ROLES.map((r) => ({ value: r, label: ROLE_CONFIG[r].label })),
-        ].map(({ value, label }) => (
-          <button
-            key={value || "all"}
-            type="button"
-            onClick={() => {
-              setPage(1);
-              setFilter(value);
-            }}
-            className={`-mb-px border-b-2 pb-2.5 pt-1 text-14 transition-colors ${filter === value ? "border-bg font-semibold text-bg" : "border-transparent text-bg/40 hover:text-bg/70"}`}
-          >
-            {label}
-          </button>
+      <div className="mb-6 flex flex-wrap gap-1">
+        {[["", "Todos"], ...ROLES.map((role) => [role, ROLE_CONFIG[role].label])].map(([value, label]) => (
+          <FilterChip key={label} selected={filter === value} onClick={() => { setPage(1); setFilter(value); }}>{label}</FilterChip>
         ))}
       </div>
 
@@ -268,14 +243,14 @@ export default function AdminUsers() {
       ) : filtered.length === 0 ? (
         <div className="py-16 text-center">
           <p className="text-16 text-bg">Sin resultados</p>
-          <p className="mt-1 text-14 text-bg/45">
+          <p className="mt-1 text-14 text-bg/65">
             {search
               ? `No hay usuarios que coincidan con “${search}”.`
               : "No hay usuarios con ese rol."}
           </p>
         </div>
       ) : (
-        <ul className="divide-y divide-bg/8">
+        <ul className="panel-list">
           {filtered.map((u) => (
             <li
               key={u.ID}
@@ -287,9 +262,9 @@ export default function AdminUsers() {
                   <span className="block truncate text-16 text-bg">
                     {u.name || "(sin nombre)"}
                   </span>
-                  <p className="truncate text-13 text-bg/45">{u.email}</p>
+                  <p className="truncate text-14 text-bg/65">{u.email}</p>
                   {u.cell_type && (
-                    <p className="mt-0.5 text-12 capitalize text-bg/40">
+                    <p className="mt-0.5 text-12 capitalize text-bg/65">
                       {u.cell_type}
                     </p>
                   )}
@@ -300,7 +275,7 @@ export default function AdminUsers() {
                 {u.role === "leader" && (
                   <button
                     onClick={() => setCellModal(u)}
-                    className="h-10 shrink-0 rounded-lg px-2.5 font-mono text-13 text-bg/45 transition-colors hover:text-bg"
+                    className="h-10 shrink-0 rounded-lg px-2.5 text-14 text-bg/65 transition-colors hover:text-bg"
                     title="Editar código de célula"
                   >
                     {u.cell_code || "Sin código"}
@@ -314,7 +289,7 @@ export default function AdminUsers() {
                     onUpdated={updateRole}
                   />
                 </div>
-                <p className="hidden shrink-0 text-12 text-bg/40 lg:block">
+                <p className="hidden shrink-0 text-12 text-bg/65 lg:block">
                   {u.CreatedAt
                     ? new Date(u.CreatedAt).toLocaleDateString("es-ES", {
                         day: "2-digit",

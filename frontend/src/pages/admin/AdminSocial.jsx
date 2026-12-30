@@ -1,4 +1,5 @@
 import Input, { Textarea } from '../../components/ui/Input';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import Button from '../../components/ui/Button';
 import AdminResourceState from '../../components/ui/AdminResourceState';
 import useSettingsEditor from '../../hooks/useSettingsEditor';
@@ -10,16 +11,13 @@ export default function AdminSocial() {
   const set = key => event => setDraft(values => ({ ...values, [key]: event.target.value }));
   const introKeys = ['social_title', 'social_intro'];
   const ready = settings.some(item => item.key === 'social_title');
-  return <div className="mx-auto max-w-4xl space-y-6">
-    <header>
-      <h1 className="text-28 font-bold text-bg tracking-tightish">Redes de la iglesia</h1>
-      <p className="mt-2 max-w-2xl text-15 leading-relaxed text-bg/65">Promueve los perfiles de la comunidad. El título, la presentación y las descripciones se editan aquí y se muestran en Inicio y Nosotros.</p>
-    </header>
+  return <div className="space-y-6">
+    <AdminPageHeader title="Redes" meta="Se muestran en Inicio y Nosotros" />
     {loading || !ready ? <AdminResourceState loading={loading} error={error || (!loading ? 'Esta versión del servidor aún no admite editar las redes.' : '')} onRetry={load} /> : <>
       {error && <AdminResourceState error={error} />}
       <form onSubmit={event => { event.preventDefault(); save(introKeys); }} className="glass-light rounded-2xl p-5 sm:p-7">
         <fieldset disabled={saving} className="space-y-5">
-          <h2 className="text-18 font-bold">Presentación</h2>
+          <h2 className="font-medium text-18">Presentación</h2>
           <Input label="Título del apartado" value={draft.social_title ?? ''} onChange={set('social_title')} />
           <Textarea label="Texto de presentación" rows={3} value={draft.social_intro ?? ''} onChange={set('social_intro')} helperText="Puedes dejarlos vacíos si prefieres mostrar únicamente las redes." />
           <Button type="submit" disabled={!introKeys.some(dirty) || saving}>{saving ? 'Guardando…' : 'Guardar presentación'}</Button>
@@ -33,12 +31,12 @@ export default function AdminSocial() {
           const invalid = url.trim() && !validSocialProfile(channel.key, url.trim());
           return <form key={channel.key} onSubmit={event => { event.preventDefault(); if (!invalid) save([urlKey, textKey], { [urlKey]: url.trim() }); }} className="p-5 sm:p-7">
             <fieldset disabled={saving} className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-18 font-bold">{channel.label}</h2><span className="text-12 font-semibold text-bg/60">{url.trim() ? 'Perfil configurado' : 'Oculto'}</span></div>
+              <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-medium text-18">{channel.label}</h2><span className="text-12 text-bg/65">{url.trim() ? 'Perfil configurado' : 'Oculto'}</span></div>
               <Input label={`Enlace del perfil de ${channel.label}`} type="url" value={url} onChange={set(urlKey)} error={invalid ? 'Escribe el enlace https:// de un perfil o canal de esta red.' : undefined} helperText="Déjalo vacío para ocultar esta red también en el pie de página." />
               <Textarea label={`Descripción de ${channel.label}`} rows={2} value={draft[textKey] ?? ''} onChange={set(textKey)} helperText="Texto opcional y editable para presentar esta red." />
               <div className="flex flex-wrap items-center gap-3">
                 <Button type="submit" disabled={saving || invalid || ![urlKey, textKey].some(dirty)}>{saving ? 'Guardando…' : `Guardar ${channel.label}`}</Button>
-                {url.trim() && !invalid && <a href={url.trim()} target="_blank" rel="noopener noreferrer" className="min-h-11 inline-flex items-center px-3 text-13 font-bold focus-ring rounded-lg">Abrir perfil</a>}
+                {url.trim() && !invalid && <a href={url.trim()} target="_blank" rel="noopener noreferrer" className="min-h-11 inline-flex items-center px-3 text-14 focus-ring rounded-lg">Abrir perfil</a>}
               </div>
             </fieldset>
           </form>;

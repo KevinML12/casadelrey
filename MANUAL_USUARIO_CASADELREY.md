@@ -81,7 +81,7 @@ Al entrar verá el panel de "Administración". El menú está ordenado por secci
 | Subir fotos | "Galería" | En "Subir fotografías a un álbum", elija el álbum, seleccione hasta 20 fotos y toque "Subir y publicar". |
 | Poner un anuncio | "Anuncios" | Toque "Nuevo anuncio", escriba el título y el contenido, y toque "Crear anuncio". En "Inicio" se ven los dos más recientes. |
 | Cambiar la portada | "Portada" | Toque "Editar", cambie los textos y toque "Guardar cambios". Para cambiar la foto, toque primero "Quitar imagen" y luego "Subir foto del hero". |
-| Cambiar la foto de fondo de una página | "Fotos del sitio" | Toque "Cambiar foto" en la foto que quiere reemplazar. |
+| Cambiar la foto de fondo de una página | "Fotos del sitio" | Toque la página, por ejemplo "Nosotros", y luego "Cambiar foto" en la foto que quiere reemplazar. |
 
 ### Dinero
 

@@ -6,6 +6,7 @@
 //  patrón que AdminVolunteerAreas.
 // ============================================================
 import { useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Input, { Textarea } from '../../components/ui/Input';
@@ -102,23 +103,16 @@ export default function AdminDonationPurposes() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-title-l text-bg mb-1">Donaciones — Destinos</h1>
-          <p className="text-body-m text-bg/50">
-            A dónde puede dirigir su siembra un donante -- se muestran en /donate, tanto en el
-            selector de "Destino" como en las tarjetas de "¿A dónde va tu donación?".
-          </p>
-        </div>
+    <div className="space-y-6">
+      <AdminPageHeader title="Destinos de donación" meta="Lo que puede elegir quien dona en el sitio">
         <Button variant="filled" onClick={() => { setEditing(null); setShowForm(!showForm); }}>
           {showForm ? 'Cancelar' : 'Nuevo destino'}
         </Button>
-      </div>
+      </AdminPageHeader>
 
       {showForm && (
         <div className="glass-light rounded-2xl card-spring p-4 sm:p-6">
-          <h2 className="text-title-m mb-4">{editing ? 'Editar destino' : 'Nuevo destino'}</h2>
+          <h2 className="text-18 mb-4">{editing ? 'Editar destino' : 'Nuevo destino'}</h2>
           <PurposeForm
             initialData={editing}
             onSave={() => { setShowForm(false); setEditing(null); load(); }}
@@ -132,31 +126,31 @@ export default function AdminDonationPurposes() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : purposes.length === 0 ? (
-        <div className="glass-light rounded-2xl card-spring flex flex-col items-center py-16 gap-4">
-          <p className="text-body-l text-bg font-medium">Aún no hay destinos registrados</p>
-          <p className="text-body-s text-bg/50">Agrégalos con el botón "Nuevo destino".</p>
+        <div className="panel-empty text-center">
+          <p className="font-medium text-16 text-bg">Aún no hay destinos registrados</p>
+          <p className="text-14 text-bg/65">Agrégalos con el botón "Nuevo destino".</p>
         </div>
       ) : (
-        <div className="glass-light rounded-2xl card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {purposes.map(p => (
-            <div key={p.ID} className={`p-4 flex flex-col sm:flex-row gap-4 sm:items-center hover:bg-bg/6 transition-colors ${p.is_active ? '' : 'opacity-60'}`}>
+            <div key={p.ID} className={`py-4 flex flex-col sm:flex-row gap-4 sm:items-center  ${p.is_active ? '' : 'opacity-60'}`}>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-0.5">
-                  <p className="text-title-s text-bg font-medium">{p.title}</p>
-                  <span className="text-label-s text-bg/50 px-2 py-0.5 rounded-full bg-bg/8 font-mono">{p.value}</span>
+                  <p className="font-medium text-16 text-bg">{p.title}</p>
+                  <span className="text-12 text-bg/65 px-2 py-0.5 rounded-full bg-bg/8 ">{p.value}</span>
                 </div>
-                {p.description && <p className="text-body-s text-bg/50">{p.description}</p>}
+                {p.description && <p className="text-14 text-bg/65">{p.description}</p>}
               </div>
-              <div className="flex items-center gap-3 shrink-0 self-end sm:self-center text-13 font-semibold">
-                <button onClick={() => { setEditing(p); setShowForm(true); }} className="text-bg/55 hover:text-bg transition-colors">
+              <div className="flex items-center gap-3 shrink-0 self-end sm:self-center text-14">
+                <button onClick={() => { setEditing(p); setShowForm(true); }} className="text-bg/65 hover:text-bg transition-colors">
                   Editar
                 </button>
                 <span className="text-bg/20">·</span>
-                <button onClick={() => handleToggle(p)} className="text-bg/55 hover:text-bg transition-colors">
+                <button onClick={() => handleToggle(p)} className="text-bg/65 hover:text-bg transition-colors">
                   {p.is_active ? 'Ocultar' : 'Mostrar'}
                 </button>
                 <span className="text-bg/20">·</span>
-                <button onClick={() => handleDelete(p.ID)} className="text-bg/55 hover:text-rose transition-colors">
+                <button onClick={() => handleDelete(p.ID)} className="text-bg/65 hover:text-rose transition-colors">
                   Eliminar
                 </button>
               </div>

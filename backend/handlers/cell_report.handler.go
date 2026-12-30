@@ -43,7 +43,6 @@ func (h *CellReportHandler) CreateCellReport(c echo.Context) error {
 		Notes          string  `json:"notes"`
 	}
 
-
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "Datos de entrada inválidos."})
 	}
@@ -191,13 +190,13 @@ func (h *CellReportHandler) GetCellStats(c echo.Context) error {
 	base.Select("COALESCE(SUM(offering), 0)").Scan(&totalOffering)
 
 	type CellSum struct {
-		CellName       string  `gorm:"column:cell_name"`
-		CellCode       string  `gorm:"column:cell_code"`
-		Reports        int64   `gorm:"column:reports"`
-		TotalAttendees int64   `gorm:"column:total_attendees"`
-		Converts       int64   `gorm:"column:converts"`
-		Reconciled     int64   `gorm:"column:reconciled"`
-		TotalOffering  float64 `gorm:"column:total_offering"`
+		CellName       string  `gorm:"column:cell_name" json:"cell_name"`
+		CellCode       string  `gorm:"column:cell_code" json:"cell_code"`
+		Reports        int64   `gorm:"column:reports" json:"reports"`
+		TotalAttendees int64   `gorm:"column:total_attendees" json:"total_attendees"`
+		Converts       int64   `gorm:"column:converts" json:"converts"`
+		Reconciled     int64   `gorm:"column:reconciled" json:"reconciled"`
+		TotalOffering  float64 `gorm:"column:total_offering" json:"total_offering"`
 	}
 	var byCell []CellSum
 	base.Select("cell_name, cell_code, COUNT(*) as reports, COALESCE(SUM(total_attendees), 0) as total_attendees, COALESCE(SUM(converts), 0) as converts, COALESCE(SUM(reconciled), 0) as reconciled, COALESCE(SUM(offering), 0) as total_offering").

@@ -15,6 +15,7 @@
 //  ni mandando el ID a mano.
 // ============================================================
 import { useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Input, { Textarea } from '../../components/ui/Input';
@@ -66,7 +67,7 @@ export default function LeaderMyCell() {
 
   if (cargando) {
     return (
-      <div className="p-6 max-w-2xl mx-auto flex justify-center py-20">
+      <div className="flex justify-center py-20">
         <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
       </div>
     );
@@ -74,10 +75,10 @@ export default function LeaderMyCell() {
 
   if (sinCelula) {
     return (
-      <div className="p-6 max-w-2xl mx-auto">
-        <h1 className="text-headline-s text-bg font-bold leading-tight">Mi célula</h1>
-        <div className="glass-light rounded-[22px] card-spring p-6 mt-6">
-          <p className="text-body-m text-bg/70 leading-relaxed">
+      <div>
+        <AdminPageHeader title="Mi célula" />
+        <div className="panel-empty">
+          <p className="text-14 text-bg/65 leading-relaxed">
             Todavía no tienes una célula asignada. Un administrador te la asigna
             desde el panel, en Células, eligiéndote como líder.
           </p>
@@ -87,13 +88,10 @@ export default function LeaderMyCell() {
   }
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
-      <h1 className="text-headline-s text-bg font-bold leading-tight">{cell.name}</h1>
-      <p className="text-body-s text-bg/50 mt-0.5">
-        {cell.code}{cell.zone ? ` · ${cell.zone}` : ''} — esto es lo que ve quien visita la página de Células.
-      </p>
+    <div>
+      <AdminPageHeader title="Mi célula" meta={[cell.name, cell.code, cell.zone].filter(Boolean).join(' · ')} />
 
-      <form onSubmit={guardar} className="glass-light rounded-[22px] card-spring p-5 sm:p-6 mt-6 space-y-4">
+      <form onSubmit={guardar} className="glass-light rounded-2xl card-spring p-5 sm:p-6 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
             label="Día de reunión"
@@ -119,20 +117,19 @@ export default function LeaderMyCell() {
           onChange={set('what_to_expect')}
           rows={3}
           placeholder="Qué pasa en una reunión típica: cuánto dura, si se canta, si hay comida…"
-          helperText="Es la pregunta silenciosa de quien nunca ha ido a orar a casa de alguien que no conoce. Contestarla baja la barrera más que cualquier otra cosa."
+          helperText="Ayuda a quien va por primera vez."
         />
 
         <div className="flex items-center gap-3 pt-2 border-t border-bg/10">
           <Button type="submit" variant="filled" disabled={guardando} className="justify-center">
             {guardando ? 'Guardando…' : 'Guardar cambios'}
           </Button>
-          <p className="text-body-s text-bg/45">Se publica al instante.</p>
+          <p className="text-14 text-bg/65">Se publica al instante en la página de Células.</p>
         </div>
       </form>
 
-      <p className="text-body-s text-bg/45 mt-4 leading-relaxed">
-        El nombre, el código, el tipo y la zona los administra el equipo — si
-        alguno está mal, avísales.
+      <p className="text-14 text-bg/65 mt-4 leading-relaxed">
+        El nombre, el código, el tipo y la zona los cambia un administrador.
       </p>
     </div>
   );
