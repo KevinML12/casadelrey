@@ -56,7 +56,7 @@ export default function LeaderLayout() {
                   key={to}
                   to={to}
                   end={exact}
-                  className={({ isActive }) => `focus-ring flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-[10px] px-3 text-13 font-bold transition-colors duration-150 ${isActive ? 'bg-bg text-white' : 'text-bg/60 hover:bg-bg/5 hover:text-bg'}`}
+                  className={({ isActive }) => `focus-ring flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-[10px] px-3 text-13 font-bold transition-colors duration-150 ${isActive ? 'bg-bg/8 text-bg' : 'text-bg/55 hover:bg-bg/5 hover:text-bg'}`}
                 >
                   {label}
                   <Badge count={counts[badge]} />

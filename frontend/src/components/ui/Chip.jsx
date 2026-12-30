@@ -34,8 +34,8 @@ export function FilterChip({ selected, count, children, className = '', ...props
         'text-13 font-semibold whitespace-nowrap ' +
         'cursor-pointer select-none transition-all duration-200 ' +
         (selected
-          ? 'bg-bg text-white border-bg shadow-card '
-          : 'bg-transparent text-bg/55 border-bg/15 hover:text-bg hover:bg-bg/5 '
+          ? 'bg-bg/8 text-bg border-bg/15 '
+          : 'bg-transparent text-bg/50 border-bg/12 hover:text-bg hover:bg-bg/5 '
         ) + className
       }
       {...props}

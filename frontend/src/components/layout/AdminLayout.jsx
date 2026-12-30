@@ -81,7 +81,7 @@ export default function AdminLayout() {
                     type="button"
                     onClick={() => navigate(group.items[0].to)}
                     aria-current={active ? 'true' : undefined}
-                    className={`focus-ring flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-[10px] px-3 text-13 font-bold transition-colors duration-150 ${active ? 'bg-bg text-white' : 'text-bg/60 hover:bg-bg/5 hover:text-bg'}`}
+                    className={`focus-ring flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-[10px] px-3 text-13 font-bold transition-colors duration-150 ${active ? 'bg-bg/8 text-bg' : 'text-bg/55 hover:bg-bg/5 hover:text-bg'}`}
                   >
                     {group.section}
                     {!active && <Badge count={count} />}

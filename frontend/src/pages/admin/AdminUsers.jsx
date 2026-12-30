@@ -125,8 +125,8 @@ function UserAvatar({ name }) {
     .map((w) => w[0]?.toUpperCase() || "")
     .join("");
   return (
-    <div className="w-10 h-10 rounded-xl bg-bg flex items-center justify-center shrink-0">
-      <span className="text-label-l text-white font-bold">
+    <div className="w-10 h-10 rounded-xl bg-bg/6 border border-bg/10 flex items-center justify-center shrink-0">
+      <span className="text-label-l text-bg/70 font-bold">
         {initials || "?"}
       </span>
     </div>
