@@ -64,6 +64,8 @@ const ROUTE_BG_KEYS = {
   '/':             'public_bg_home',
 };
 
+const PAGINAS_CON_IDENTIDAD = new Set(['/']);
+
 // Public shell — Liquid Glass sobre canvas navy.
 // Lenis da scroll suave con inercia (se desactiva con prefers-reduced-motion).
 //
@@ -110,14 +112,27 @@ export default function App() {
   // Settings del backend sobreescribe el fallback estático si está disponible
   const bgImage = settings[ROUTE_BG_KEYS[bgHit]] || null;
 
+  // Páginas que ya llevan la identidad nueva (lienzo claro, DM Sans, cristal
+  // solo sobre foto; ver styles/sitio.css). Las demás conservan el lienzo
+  // marino y su foto de ruta hasta que se conviertan; al terminar, esta
+  // lista y la rama vieja desaparecen.
+  const conIdentidad = PAGINAS_CON_IDENTIDAD.has(location.pathname);
+  useEffect(() => {
+    document.documentElement.classList.toggle('con-identidad', conIdentidad);
+    return () => document.documentElement.classList.remove('con-identidad');
+  }, [conIdentidad]);
+
   return (
-    <div className="relative min-h-screen flex flex-col bg-bg text-ink overflow-clip" style={bgImage ? { backgroundImage: `linear-gradient(rgba(10,21,38,.88), rgba(10,21,38,.88)), url(${JSON.stringify(photoSource(bgImage))})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+    <div
+      className={conIdentidad ? 'sitio relative min-h-screen flex flex-col overflow-clip' : 'relative min-h-screen flex flex-col bg-bg text-ink overflow-clip'}
+      style={conIdentidad ? undefined : bgImage ? { backgroundImage: `linear-gradient(rgba(10,21,38,.88), rgba(10,21,38,.88)), url(${JSON.stringify(photoSource(bgImage))})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
+    >
       <a href="#main-content" className="skip-link">Ir al contenido</a>
       <Header />
       <div id="main-content" tabIndex={-1} className="flex-1 w-full relative z-10 outline-none">
         <Outlet />
       </div>
-      <Footer />
+      <Footer sobrio={conIdentidad} />
     </div>
   );
 }

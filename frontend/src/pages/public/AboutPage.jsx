@@ -1,3 +1,4 @@
+import SectionBg from '../../components/ui/SectionBg';
 import { Link } from 'react-router-dom';
 import PageHero from '../../components/layout/PageHero';
 import ChurchStory from '../../components/sections/ChurchStory';
@@ -20,12 +21,12 @@ export default function AboutPage() {
   const volunteers = useVolunteerAreasResource();
   const categories = useApiResource('/cell-categories');
   const areas = volunteers.areas.map(area => ({ ...area, key: area.value, description: area.desc, image: photos[`voluntariado_${area.value}`] || area.photoFallback, images: [photos[`voluntariado_${area.value}`] || area.photoFallback, photos[`voluntariado_${area.value}_2`]].filter(Boolean) }));
-  const cells = (Array.isArray(categories.data) ? categories.data : []).filter(category => category.is_active !== false).map(category => ({ ...category, key: `cat-${category.ID || category.id}`, title: category.name, image: category.image_url || photos.about_comunidad || FALLBACK, meta: category.age_group }));
+  const cells = (Array.isArray(categories.data) ? categories.data : []).filter(category => category.is_active !== false).map(category => ({ ...category, key: `cat-${category.ID || category.id}`, title: category.name, image: category.image_url || photos.about_lideres || photos.about_comunidad || FALLBACK, meta: category.age_group }));
   const institution = [
     { key: 'founders', title: settings.about_founders_names, description: settings.about_founders_description, meta: 'Pastores fundadores', portrait: true, image: photos.about_fundadores || '/images/nosotros/fundadores.jpg', fallbackImage: '/images/nosotros/fundadores.jpg' },
     { key: 'pastors', title: settings.about_pastors_names, description: settings.about_pastors_description, meta: 'Pastores', portrait: true, image: photos.about_pastores || '/images/nosotros/pastores.jpg', fallbackImage: '/images/nosotros/pastores.jpg' },
-    { key: 'mission', title: 'Misión', description: settings.about_mission, image: photos.about_servidores || FALLBACK },
-    { key: 'vision', title: 'Visión', description: settings.about_vision, image: photos.about_comunidad || FALLBACK },
+    { key: 'mission', title: 'Misión', description: settings.about_mission, image: photos.about_servidores || photos.about_comunidad || FALLBACK },
+    { key: 'vision', title: 'Visión', description: settings.about_vision, image: photos.about_servidores || photos.about_comunidad || FALLBACK },
   ].filter(item => item.description || item.title && !['mission', 'vision'].includes(item.key));
   return <main className="min-h-screen overflow-clip text-white">
     <PageHero title={settings.about_title || 'Nosotros'} subtitle={settings.about_intro || ''} photoSlot="hero_nosotros" photoFallback="/images/backgrounds/comunidad-templo.webp" />
@@ -38,7 +39,10 @@ export default function AboutPage() {
       {area.testimonial && <blockquote className="text-14 italic">{area.testimonial}{area.testimonialAuthor && <footer className="mt-2 not-italic">{area.testimonialAuthor}</footer>}</blockquote>}
       <Link to={`/volunteering?departamento=${encodeURIComponent(area.value)}`} className={cta}>Aplicar a {area.title}</Link>
     </div>} />}
-    <div className="max-w-4xl mx-auto px-6 pt-12"><h2 className="text-d2">Encuentra tu célula.</h2></div>
+    <div className="relative overflow-hidden">
+      {photos.about_lideres && <SectionBg src={photos.about_lideres} opacity="opacity-100" scrimClassName="bg-gradient-to-r from-bg/90 via-bg/55 to-bg/25" />}
+      <div className={`relative z-10 max-w-4xl mx-auto px-6 ${photos.about_lideres ? 'py-16 md:py-20' : 'pt-12'}`}><h2 className="text-d2">Encuentra tu célula.</h2></div>
+    </div>
     {categories.loading || categories.error ? <div className="max-w-4xl mx-auto px-6"><CollectionStatus loading={categories.loading} label="las categorías" onRetry={categories.retry} /></div> : <SceneCollection items={cells} id="about-cells" label="Tipos de células" empty="Sin categorías publicadas aún." renderInfo={cell => <div className="space-y-5">
       {cell.age_group && <p className="text-14 font-semibold">{cell.age_group}</p>}
       {cell.description && <p className="text-16 leading-relaxed">{cell.description}</p>}

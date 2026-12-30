@@ -125,3 +125,14 @@ Decisión del dueño: los correos y las páginas de cuenta son una sola pieza, c
 - **Contraste medido en la ficha clara:** 7.3:1 el texto, 6:1 el texto secundario. La ficha lleva una capa blanca bajo el cristal porque se apoya en la parte baja de la foto, que suele ser oscura.
 
 Equipos de gama baja (`html.low-tier`: 2 GB de memoria o menos, o 4 GB con 4 núcleos o menos): se apaga todo desenfoque y cada material cae al mismo aspecto que con «reducir transparencia». Los núcleos por sí solos no clasifican, porque Safari los reporta recortados en todo iPhone.
+
+## Identidad fusionada: Inicio y barra — 30 de diciembre
+
+Decisiones del dueño tras siete rondas de maquetas. Por ahora rigen el **Inicio** y la **barra superior**; las demás páginas públicas conservan el lienzo marino hasta que se conviertan (lista `PAGINAS_CON_IDENTIDAD` en `App.jsx`). Todo vive en `frontend/src/styles/sitio.css` (clases `s-…`, dentro de `.sitio`).
+
+- **Identidad.** DM Sans liviana (400 y 500), una sola escala 13 · 15 · 18 · 22 · 28 · 40 · 56, página blanca con tinta y su versión de noche (sigue al sistema). El azul (`#295F9D`, muestreado de las luces del escenario) vive solo en enlaces y en un filete: **nunca en un cajón relleno**. Sin «Luz para las Naciones»; las frases salen de sus redes y están en `lib/identidad.js` con su fuente.
+- **Cristal.** Ahumado, como el de Apple, y solo donde hay foto detrás: la barra delgada de lado a lado, el humo que nace del borde inferior de una foto y las cápsulas. Sin cajas, sin borde, sin bisel.
+- **El humo no usa `backdrop-filter`.** Medido en los dos motores: el desenfoque de fondo con máscara no se pinta en WebKit (Safari) y en Chromium pierde la máscara dentro de una esquina redonda. Es una segunda copia de la misma foto, desenfocada y fundida con una máscara normal (`Humo` en `ui/Foto.jsx`). La barra y las cápsulas sí usan `backdrop-filter`, sin máscara.
+- **Distribución en collage.** Ninguna sección repite la forma de la anterior: foto grande a un lado y luego al otro, mosaico con columnas desfasadas (el título es una pieza más), fotos chicas montadas sobre la esquina de una grande, el retrato de los pastores cruzando sobre la visión y escenas que se salen del margen hasta el borde. Las fotos sueltas salen de «Fotos del sitio» y se barajan con la fecha: cada día la mezcla es otra.
+- **Movimiento.** Todo con resorte (`RESORTE` y `RESORTE_VIVO` en `lib/motion.js`, componentes en `ui/Brote.jsx`): las piezas llegan al aparecer, lo que se toca se levanta, y cada foto del collage flota a su propio ritmo con el scroll. Con «reducir movimiento» nada se desplaza.
+- **Pendiente conocido.** Las fotos de las categorías de células y las portadas de álbum apuntan a originales de la galería (hasta 13 MB cada uno): cargan lento. Conviene generar miniaturas en la subida.

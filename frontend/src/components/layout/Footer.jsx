@@ -20,12 +20,46 @@ const NAV = [
 // Sin logo/ícono de plataforma a propósito (ago-2026) -- el nombre de la
 // red como texto identifica igual de bien a dónde lleva cada link, sin
 // pictogramas.
-export default function Footer() {
+export default function Footer({ sobrio = false }) {
   const settings = useApi('/settings') || {};
   // WhatsApp va junto a las redes, como un canal mas y con su nombre: no hay
   // boton flotante sobre las fotos.
   const { whatsapp } = bankInfo(settings);
   const channels = [...(whatsapp ? [{ label: 'WhatsApp', href: `https://wa.me/${whatsapp}` }] : []), ...socialProfiles(settings)];
+  // Páginas con la identidad nueva: el mismo contenido, en texto callado
+  // sobre la página. Sin logo (es blanco y aquí el fondo puede serlo), sin
+  // cristal (no hay foto detrás) y sin cajas.
+  if (sobrio) return (
+    <footer className="s-pie">
+      <div className="s-ancho">
+        <div className="s-pie__cols">
+          <div>
+            <Link to="/" className="s-pie__marca focus-ring">Casa del Rey</Link>
+            <p>Iglesia cristiana · Huehuetenango</p>
+            {settings.about_founders_names && <p className="s-nota mt-2 max-w-xs">{settings.about_founders_names}</p>}
+            <div className="s-pie__canales">
+              {channels.map(s => <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" className="s-pie__enlace focus-ring">{s.label}</a>)}
+            </div>
+          </div>
+          <nav aria-label="Explora la iglesia">
+            <p className="s-pie__titulo">Explora</p>
+            <ul className="s-pie__lista">
+              {NAV.map(n => <li key={n.id}><Link to={n.id} className="s-pie__enlace focus-ring">{n.label}</Link></li>)}
+            </ul>
+          </nav>
+          <div>
+            <p className="s-pie__titulo">Visítanos</p>
+            {settings.about_address && (settings.about_map_url
+              ? <a href={settings.about_map_url} target="_blank" rel="noopener noreferrer" className="s-pie__enlace focus-ring">{settings.about_address}</a>
+              : <p>{settings.about_address}</p>)}
+            {settings.about_podcast_schedule && <p className="mt-3"><span className="block text-[var(--tinta)]">{settings.about_podcast_title}</span>{settings.about_podcast_schedule}</p>}
+          </div>
+        </div>
+        <p className="s-pie__fin">© {new Date().getFullYear()} Iglesia Cristiana Casa del Rey. Todos los derechos reservados.</p>
+      </div>
+    </footer>
+  );
+
   return (
     <footer className="relative bg-bg pt-14 sm:pt-20 pb-8 border-t border-white/5 overflow-hidden">
       <div className="relative z-10 max-w-6xl mx-auto px-6">

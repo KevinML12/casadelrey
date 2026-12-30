@@ -316,17 +316,13 @@ test('photo scenes share one named glass variant and no component overrides the 
 
   await isolate(page, path => path === '/blog/' ? { body: [{ ID: 1, title: 'Mensaje', slug: 'mensaje', excerpt: 'Resumen' }] } : path === '/volunteer-areas' ? { body: [{ value: 'alabanza', title: 'Alabanza', description: 'Musica en los servicios' }] } : undefined);
   const material = card => card.evaluate(el => ({ blur: getComputedStyle(el).backdropFilter, fill: getComputedStyle(el).backgroundImage, inline: el.getAttribute('style') || '' }));
-  await page.goto('/');
-  const message = page.locator('section[aria-label="Mensajes de la comunidad"] .liquid-glass--photo');
-  await expect(message).toBeVisible();
-  const expected = await material(message);
-  expect(expected.blur).toBe('blur(14px) saturate(1.4) brightness(0.48)');
-  expect(expected.fill).toContain('rgba(255, 255, 255, 0.05)');
-  expect(expected.inline).not.toContain('--glass');
   await page.goto('/volunteering');
   const department = page.locator('button.liquid-glass--photo[aria-haspopup="dialog"]');
   await expect(department).toBeVisible();
-  expect(await material(department)).toEqual(expected);
+  const look = await material(department);
+  expect(look.blur).toBe('blur(14px) saturate(1.4) brightness(0.48)');
+  expect(look.fill).toContain('rgba(255, 255, 255, 0.05)');
+  expect(look.inline).not.toContain('--glass');
 });
 
 // Gama baja = poca memoria reportada por Chromium. Safari no la reporta y
@@ -339,18 +335,20 @@ for (const [device, memory, cores, low] of [['a 2 GB phone', 2, 8, true], ['a 4 
     }, [memory, cores]);
     await isolate(page);
     await page.goto('/');
-    const action = page.getByRole('link', { name: 'Ver calendario completo', exact: true });
-    await expect(action).toBeVisible();
+    const bar = page.locator('.s-barra').first();
+    await expect(bar).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver calendario completo', exact: true })).toBeVisible();
     const blurred = () => page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => el.getClientRects().length && getComputedStyle(el).backdropFilter !== 'none').length);
     if (low) {
       await expect(page.locator('html')).toHaveClass(/low-tier/);
       expect(await blurred()).toBe(0);
-      expect(await action.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(15, 25, 43, 0.97)');
-      expect(await page.locator('.glass-nav').first().evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(255, 255, 255, 0.98)');
+      // Barra maciza y sin la copia desenfocada de las fotos: nada que componer en cada cuadro.
+      expect(await bar.evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(13, 15, 20)');
+      expect(await page.locator('.s-humo__eco, .s-portada__eco').evaluateAll(list => list.filter(el => el.getClientRects().length).length)).toBe(0);
     } else {
       await expect(page.locator('html')).not.toHaveClass(/low-tier/);
       expect(await blurred()).toBeGreaterThan(0);
-      expect(await action.evaluate(el => getComputedStyle(el).backdropFilter)).toContain('blur(8px)');
+      expect(await bar.evaluate(el => getComputedStyle(el).backdropFilter)).toContain('blur(26px)');
     }
   });
 }
@@ -398,7 +396,8 @@ test('buttons over the navy canvas are matte and scene controls share the smoked
   // Todo cristal interactivo es una ficha ahumada o un botón mate; no queda cristal con brillos en un botón.
   for (const path of ['/gallery', '/', '/events', '/celulas']) {
     if (path !== '/gallery') await page.goto(path);
-    await expect(page.locator('footer a.liquid-glass').first()).toBeVisible();
+    if (path === '/') await expect(page.locator('footer.s-pie')).toBeVisible();
+    else await expect(page.locator('footer a.liquid-glass').first()).toBeVisible();
     expect(await page.locator(':is(a, button).liquid-glass:not(.liquid-glass--photo):not(.liquid-glass--button)').count(), path).toBe(0);
   }
 });

@@ -14,7 +14,9 @@ export default function ChurchStory({ items, background }) {
   if (!current) return null;
   const go = direction => setSelected(items[(index + direction + items.length) % items.length].key);
   return <section aria-label="Nuestra iglesia" className="relative isolate overflow-clip py-16 md:py-24">
-    <SectionBg src={background} opacity="opacity-100" scrimClassName="bg-gradient-to-r from-bg/65 via-bg/20 to-bg/55" />
+    {/* Misión y Visión no llevan retrato: su fotografía (Fotos del sitio →
+        Nosotros → «Misión y visión») pasa a ser el fondo de la sección. */}
+    <SectionBg src={current.portrait ? background : current.image || background} fallbackSrc={background} opacity="opacity-100" scrimClassName="bg-gradient-to-r from-bg/65 via-bg/20 to-bg/55" />
     <div className="relative z-10 max-w-6xl mx-auto px-6">
       <LayeredPanel className="liquid-glass rounded-[16px] overflow-hidden max-w-5xl" onKeyDown={event => {
         if (event.key === 'ArrowRight') { event.preventDefault(); go(1); }
