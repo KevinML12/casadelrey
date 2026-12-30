@@ -25,8 +25,10 @@ const TINTS = {
 // LeaderDashboard, que la pone directo sobre el canvas), deja nested en
 // false — .glass-light-nested sin nada semi-opaco detrás se lava.
 export default function StatCard({ label, value, tint = 'pri', sub, variant = 'light', nested = false }) {
-  const valColor = variant === 'dark' && ['pri', 'ter'].includes(tint) ? 'text-white' : (TINTS[tint] || TINTS.pri);
   const light = variant !== 'dark';
+  // Panel claro: el número grande va en tinta navy, sin color semántico
+  // (acentos mínimos). Los TINTS solo aplican en variant="dark".
+  const valColor = light ? 'text-bg' : (['pri', 'ter'].includes(tint) ? 'text-white' : (TINTS[tint] || TINTS.pri));
   const material = light ? (nested ? 'glass-light-nested' : 'glass-light') : 'liquid-glass';
   return (
     <div className={`${material} rounded-[24px] card-spring p-5 flex flex-col gap-2`}>

@@ -1,26 +1,22 @@
 /**
  * Chips del panel — MODO CLARO estilo Apple (tinta navy sobre blanco).
- * Pastillas con tinte suave del color semántico, exclusivas del panel.
- * Sin íconos a propósito (ago-2026) -- el color+texto ya distingue el
- * estado/selección, `icon` se ignora si algún caller viejo aún lo pasa.
+ * Un SOLO estilo sobrio (dic-2026): tinte neutro muy tenue con hairline y
+ * tinta navy, SIN color semántico. La palabra (Aprobado, Pendiente,
+ * Rechazado, Líder…) lleva el significado — "acentos mínimos" pedido por el
+ * dueño. `color`/`icon` se aceptan por compatibilidad con llamadores viejos
+ * pero ya no cambian el estilo (sin íconos, ago-2026).
  *
  * Chip (default):  assist / status — etiqueta no interactiva
  * FilterChip:      filtro interactivo, estado seleccionado (sin check)
  */
-const colorMap = {
-  default:   'bg-bg/6 border border-bg/12 text-bg/70',
-  primary:   'bg-acento/12 border border-acento/25 text-acento',
-  secondary: 'bg-bg/6 border border-bg/12 text-bg',
-  tertiary:  'bg-acento/10 border border-acento/20 text-acento',
-  error:     'bg-rose/10 border border-rose/25 text-rose',
-};
-
-export default function Chip({ color = 'default', children, className = '', ...props }) {
+export default function Chip({ color, icon, children, className = '', ...props }) {
+  void color;
+  void icon;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 h-7 px-3 rounded-full
+      className={`inline-flex items-center h-7 px-3 rounded-full
         text-12 font-semibold whitespace-nowrap select-none
-        ${colorMap[color]} ${className}`}
+        bg-bg/6 border border-bg/12 text-bg/70 ${className}`}
       {...props}
     >
       {children}

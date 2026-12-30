@@ -20,17 +20,13 @@ const Spinner = () => (
   </div>
 );
 
-function MiniStat({ label, value, tint = 'pri' }) {
-  const tintMap = {
-    pri: 'text-bg',
-    sec: 'text-emerald',
-    ter: 'text-acento',
-  };
+function MiniStat({ label, value }) {
+  // Número en tinta navy, sin color semántico (acentos mínimos).
   return (
     <div className="glass-light rounded-[24px] card-spring p-4 flex flex-col gap-2">
       <div>
         <p className="text-label-s text-bg/50 uppercase tracking-widest">{label}</p>
-        <p className={`text-headline-s font-black ${tintMap[tint]}`}>{value}</p>
+        <p className="text-headline-s font-black text-bg">{value}</p>
       </div>
     </div>
   );
@@ -243,15 +239,15 @@ export default function CellReportsPage() {
                     {/* Números */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {[
-                        { label: 'Asistentes',    value: r.total_attendees ?? 0, tint: 'text-bg' },
-                        { label: 'Convertidos',   value: r.converts ?? 0,        tint: 'text-emerald' },
-                        { label: 'Reconciliados', value: r.reconciled ?? 0,      tint: 'text-acento' },
-                        { label: 'Ofrenda',       value: `Q${Number(r.offering ?? 0).toFixed(0)}`, tint: 'text-bg' },
-                      ].map(({ label, value, tint }) => (
+                        { label: 'Asistentes',    value: r.total_attendees ?? 0 },
+                        { label: 'Convertidos',   value: r.converts ?? 0 },
+                        { label: 'Reconciliados', value: r.reconciled ?? 0 },
+                        { label: 'Ofrenda',       value: `Q${Number(r.offering ?? 0).toFixed(0)}` },
+                      ].map(({ label, value }) => (
                         <div key={label} className="glass-light rounded-[24px] card-spring p-4 flex flex-col gap-2">
                           <div>
                             <p className="text-label-s text-bg/50 uppercase tracking-widest">{label}</p>
-                            <p className={`text-headline-s font-black ${tint}`}>{value}</p>
+                            <p className="text-headline-s font-black text-bg">{value}</p>
                           </div>
                         </div>
                       ))}
