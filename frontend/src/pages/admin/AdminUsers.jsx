@@ -218,11 +218,11 @@ export default function AdminUsers() {
       {/* Page header */}
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-headline-s text-bg font-black leading-tight">
+          <h1 className="text-headline-s text-bg font-bold leading-tight">
             Usuarios
           </h1>
           <p className="text-body-s text-bg/50 mt-0.5">
-            {meta?.total ?? users.length} personas encontradas
+            {meta?.total ?? users.length} personas
           </p>
         </div>
         <Button onClick={() => setCreating(true)}>Crear cuenta</Button>
@@ -233,7 +233,6 @@ export default function AdminUsers() {
         <div className="flex-1">
           <Input
             value={search}
-            label="Buscar usuarios"
             onChange={(e) => {
               setPage(1);
               setSearch(e.target.value);
