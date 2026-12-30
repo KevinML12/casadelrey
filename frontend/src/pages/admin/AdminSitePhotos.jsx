@@ -21,7 +21,7 @@ function PhotoRow({ label, sublabel, imageUrl, uploading, onPick }) {
       <div className="flex-1 min-w-0">
         <p className="text-title-s font-semibold text-bg truncate">{label}</p>
         {sublabel && <p className="text-label-s text-bg/50 mt-0.5">{sublabel}</p>}
-        {!imageUrl && <p className="text-label-s mt-1 text-amber">Usando la imagen por defecto del sitio</p>}
+        {!imageUrl && <p className="text-label-s mt-1 text-bg/50">Usando la imagen por defecto del sitio</p>}
       </div>
       <label className="shrink-0 px-4 py-2.5 rounded-full border border-bg/10 text-label-m font-semibold text-bg hover:bg-bg/6 cursor-pointer transition-colors">
         {uploading ? 'Subiendo…' : 'Cambiar foto'}
