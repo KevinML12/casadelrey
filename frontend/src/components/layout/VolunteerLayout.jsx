@@ -1,14 +1,10 @@
-import PhotoImage from '../ui/PhotoImage';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
-import { useApi } from '../../lib/feed';
 import toast from 'react-hot-toast';
 
 export default function VolunteerLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const settings = useApi('/settings') || {};
-  const bgImage = settings.volunteer_bg || '/images/bg-volunteer.png';
 
   const handleLogout = () => {
     logout();
@@ -16,42 +12,35 @@ export default function VolunteerLayout() {
     navigate('/login');
   };
 
-  const initial = (user?.name || user?.email || '?')[0].toUpperCase();
-
   return (
-    <div className="admin-shell admin-light relative min-h-screen bg-paper text-bg flex flex-col">
-      <PhotoImage src={bgImage} sizes="100vw" className="fixed inset-0 w-full h-full object-cover opacity-[0.12] mix-blend-multiply pointer-events-none" alt="" />
+    <div className="admin-shell admin-light relative flex h-[100dvh] flex-col overflow-hidden bg-white text-bg">
+      <header className="panel-gutter relative z-10 shrink-0 border-b border-bg/10 bg-white px-4 sm:px-6">
+        <div className="panel-column flex min-h-16 items-center gap-3">
+          <Link to="/" className="focus-ring flex shrink-0 items-center gap-3 rounded-lg">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-bg"><img src="/logo.png" width="28" height="28" alt="Casa del Rey" className="h-7 w-7 object-contain" /></span>
+            <span className="leading-tight">
+              <span className="block text-14">Casa del Rey</span>
+              <span className="block text-12 text-bg/65">Voluntario</span>
+            </span>
+          </Link>
 
-      {/* Topbar — panel de cristal flotante */}
-      <header className="relative z-10 m-3 mb-0 glass-light rounded-[16px] min-h-[64px] flex items-center px-4 sm:px-6 gap-4 shrink-0 sticky top-3">
-        <Link to="/" className="flex items-center gap-2.5 mr-auto rounded-lg focus-ring">
-          <span className="grid place-items-center w-10 h-10 rounded-2xl bg-bg shadow-card">
-            <img src="/logo.png" alt="Casa del Rey" className="w-8 h-8 object-contain" />
-          </span>
-          <div className="hidden sm:block">
-            <p className="text-15 font-extrabold tracking-tightish text-bg leading-tight">Casa del Rey</p>
-            <p className="text-10 font-extrabold uppercase tracking-widest text-bg/55 mt-0.5">Voluntario</p>
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            <div className="hidden text-right sm:block leading-tight">
+              <p className="text-14 text-bg">{user?.name}</p>
+              <p className="text-12 text-bg/65">{user?.email}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="focus-ring min-h-10 rounded-[10px] px-3 text-14 text-bg/65 transition-colors duration-150 hover:bg-bg/5 hover:text-bg"
+            >
+              Salir
+            </button>
           </div>
-        </Link>
-
-        <div className="flex items-center gap-3">
-          <div className="text-right hidden sm:block">
-            <p className="text-14 text-bg font-bold leading-tight">{user?.name}</p>
-            <p className="text-12 text-bg/45">{user?.email}</p>
-          </div>
-          <span className="grid place-items-center w-9 h-9 rounded-full bg-bg text-white text-13 font-extrabold shadow-card">
-            {initial}
-          </span>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-[12px] text-13 font-semibold text-bg/60 hover:text-rose hover:bg-rose/8 transition-colors duration-150 focus-ring"
-          >
-            Salir
-          </button>
         </div>
       </header>
 
-      <main className="relative z-10 flex-1">
+      <main className="admin-content panel-gutter relative z-10 min-h-0 flex-1 overflow-y-auto px-4 py-7 sm:px-6 sm:py-9">
         <Outlet />
       </main>
     </div>

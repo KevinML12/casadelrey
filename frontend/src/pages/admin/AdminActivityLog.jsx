@@ -1,19 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../lib/apiClient';
 import Paginator from '../../components/ui/Paginator';
-import { FilterChip } from '../../components/ui/Chip';
+import { Select } from '../../components/ui/Input';
 
-const ACTIONS = ['create', 'update', 'delete', 'approve', 'login', 'payment_decision'];
-const RESOURCES = ['user', 'post', 'event', 'boleta', 'cell_report', 'volunteer', 'announcement', 'gallery', 'receipt', 'donation'];
-
-const ACTION_COLORS = {
-  create:  'bg-emerald',
-  update:  'bg-bg',
-  delete:  'bg-rose',
-  approve: 'bg-amber',
-  login:   'bg-bg/8',
-};
+const ACTIONS = { create: 'Creó', update: 'Cambió', delete: 'Eliminó', approve: 'Aprobó', login: 'Ingresó', payment_decision: 'Revisó un pago' };
+const RESOURCES = { user: 'Usuarios', post: 'Blog', event: 'Eventos', boleta: 'Nuevos', cell_report: 'Reportes de célula', volunteer: 'Voluntarios', announcement: 'Anuncios', gallery: 'Galería', receipt: 'Comprobantes', donation: 'Donaciones' };
+const options = (names) => Object.entries(names).map(([value, label]) => ({ value, label }));
 
 function fmtDate(d) {
   return new Date(d).toLocaleString('es-ES', {
@@ -55,79 +49,39 @@ export default function AdminActivityLog() {
   useEffect(() => { load(page); }, [page,load]);
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div>
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-headline-s text-bg font-black leading-tight">Historial de Actividad</h1>
-        <p className="text-body-s text-bg/50 mt-0.5">{meta?.total ?? 0} eventos registrados</p>
+      <AdminPageHeader title="Actividad" meta={`${meta?.total ?? 0} registros`} />
+
+      <div className="mb-6 grid gap-4 sm:max-w-xl sm:grid-cols-2">
+        <Select aria-label="Qué se hizo" value={actionF} onChange={event => setActionF(event.target.value)} options={options(ACTIONS)} placeholder="Toda la actividad" />
+        <Select aria-label="Dónde" value={resourceF} onChange={event => setResourceF(event.target.value)} options={options(RESOURCES)} placeholder="Todos los apartados" />
       </div>
 
-      {/* Filters */}
-      <div className="mb-6 space-y-3">
-        <div>
-          <p className="text-label-s text-bg/50 mb-2 uppercase tracking-widest">Acción</p>
-          <div className="flex gap-2 flex-wrap">
-            <FilterChip selected={actionF === ''} onClick={() => setActionF('')}>Todas</FilterChip>
-            {ACTIONS.map(a => (
-              <FilterChip key={a} selected={actionF === a} onClick={() => setActionF(a)}>
-                {a}
-              </FilterChip>
-            ))}
-          </div>
-        </div>
-        <div>
-          <p className="text-label-s text-bg/50 mb-2 uppercase tracking-widest">Recurso</p>
-          <div className="flex gap-2 flex-wrap">
-            <FilterChip selected={resourceF === ''} onClick={() => setResourceF('')}>Todos</FilterChip>
-            {RESOURCES.map(r => (
-              <FilterChip key={r} selected={resourceF === r} onClick={() => setResourceF(r)}>
-                {r}
-              </FilterChip>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {error && <div role="alert" className="rounded-[12px] border border-rose/30 p-4 mb-4"><p>{error}</p><button type="button" className="min-h-11 underline focus-ring" onClick={()=>load(page)}>Reintentar</button></div>}
+      {error && <div role="alert" className="rounded-xl border border-rose/30 p-4 mb-4"><p>{error}</p><button type="button" className="min-h-11 underline focus-ring" onClick={()=>load(page)}>Reintentar</button></div>}
       {/* List */}
       {loading ? (
         <div className="flex justify-center py-16">
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-pri animate-spin" />
         </div>
       ) : logs.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4">
-          <p className="text-body-l text-bg font-medium">Sin actividad registrada</p>
+        <div className="panel-empty text-center">
+          <p className="font-medium text-16 text-bg">Sin actividad registrada</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
-          {logs.map(log => {
-            const bg = ACTION_COLORS[log.action] || ACTION_COLORS.login;
-            return (
-              <div key={log.ID} className="flex flex-wrap sm:flex-nowrap items-start gap-4 p-4 hover:bg-bg/8 transition-colors">
-                <div className={`w-9 h-9 rounded-xl shrink-0 mt-0.5 ${bg}`} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                    <span className="text-body-s text-bg font-medium">{log.user_name || `User #${log.user_id}`}</span>
-                    <span className="text-label-s text-bg/50 px-2 py-0.5 rounded-full bg-bg/8">{log.action}</span>
-                    <span className="text-label-s text-bg/50">→</span>
-                    <span className="text-label-s text-bg/50 px-2 py-0.5 rounded-full bg-bg/8">{log.resource}</span>
-                    {log.resource_id > 0 && (
-                      <span className="text-label-s text-bg/50">#{log.resource_id}</span>
-                    )}
-                  </div>
-                  {log.details && (
-                    <p className="text-body-s text-bg/50 mt-0.5 [overflow-wrap:anywhere]">{detailsText(log)}</p>
-                  )}
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-label-s text-bg/50 whitespace-nowrap">{fmtDate(log.CreatedAt)}</p>
-                  {log.ip_address && (
-                    <p className="text-label-s text-bg/50 opacity-60">{log.ip_address}</p>
-                  )}
-                </div>
+        <div className="panel-list">
+          {logs.map(log => (
+            <div key={log.ID} className="flex flex-col gap-1 py-4 sm:flex-row sm:justify-between sm:gap-6">
+              <div className="min-w-0">
+                <p className="text-16 text-bg">{log.user_name || `Usuario ${log.user_id}`}</p>
+                <p className="text-14 text-bg/65 [overflow-wrap:anywhere]">
+                  {ACTIONS[log.action] || log.action} · {RESOURCES[log.resource] || log.resource}{log.resource_id > 0 && ` ${log.resource_id}`}
+                </p>
+                {log.details && <p className="text-14 text-bg/65 [overflow-wrap:anywhere]">{detailsText(log)}</p>}
               </div>
-            );
-          })}
+              <p className="shrink-0 text-14 text-bg/65">{fmtDate(log.CreatedAt)}{log.ip_address && ` · ${log.ip_address}`}</p>
+            </div>
+          ))}
         </div>
       )}
 

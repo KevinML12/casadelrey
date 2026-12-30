@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import Button from '../../components/ui/Button';
+import Chip from '../../components/ui/Chip';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Input from '../../components/ui/Input';
@@ -21,9 +24,9 @@ const EMPTY = {
 function Field({ label, hint, children }) {
   return (
     <div>
-      <label className="block text-label-l text-bg/50 mb-1.5">{label}</label>
+      <label className="block text-14 text-bg/65 mb-1.5">{label}</label>
       {children}
-      {hint && <p className="text-label-s text-bg/50 mt-1">{hint}</p>}
+      {hint && <p className="text-12 text-bg/65 mt-1">{hint}</p>}
     </div>
   );
 }
@@ -54,18 +57,18 @@ function HeroPreview({ data }) {
       {/* Content */}
       <div className="absolute inset-0 flex flex-col justify-center px-8 py-6">
         {data.label_top && (
-          <p className="text-white/80 text-11 font-semibold mb-2">
+          <p className="text-white/80 text-12 font-semibold mb-2">
             {data.label_top}
           </p>
         )}
-        <h1 className="text-white font-black leading-[0.95]" style={{
+        <h1 className="text-white font-bold leading-[0.95]" style={{
           fontSize: 'clamp(1.5rem, 4vw, 2.5rem)',
           letterSpacing: '-0.04em',
         }}>
           {data.title_line_1 || 'LUZ PARA'}
         </h1>
         {data.title_line_2 && (
-          <h1 className="text-white font-black leading-[0.95]" style={{
+          <h1 className="text-white font-bold leading-[0.95]" style={{
             fontSize: 'clamp(1.5rem, 4vw, 2.5rem)',
             letterSpacing: '-0.04em',
           }}>
@@ -76,10 +79,10 @@ function HeroPreview({ data }) {
           <p className="text-white/80 text-xs mt-3">{data.subtitle}</p>
         )}
         {schedule && (
-          <p className="text-white/60 text-10 font-semibold mt-1">{schedule}</p>
+          <p className="text-white/60 text-12 font-semibold mt-1">{schedule}</p>
         )}
         {data.cta_primary_text && (
-          <div className="mt-3 inline-flex w-fit items-center gap-1.5 px-3 py-1.5 rounded-full liquid-glass text-white text-10 font-bold">
+          <div className="mt-3 inline-flex w-fit items-center gap-1.5 px-3 py-1.5 rounded-full liquid-glass text-white text-12 font-bold">
             {data.cta_primary_text}
           </div>
         )}
@@ -135,8 +138,8 @@ function HeroForm({ initial, onSave, onCancel }) {
       <form onSubmit={submit} className="space-y-5">
 
         {/* Textos */}
-        <div className="glass-light rounded-[24px] card-spring space-y-3 p-5">
-          <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">Textos</p>
+        <div className="glass-light rounded-2xl card-spring space-y-3 p-5">
+          <p className="text-14 text-bg/65">Textos</p>
 
           <Input label="Label superior" helperText='Ej. "● IGLESIA CRISTIANA · HUEHUETENANGO"'
             value={form.label_top} onChange={set('label_top')} placeholder="● IGLESIA CRISTIANA · HUEHUETENANGO" />
@@ -155,8 +158,8 @@ function HeroForm({ initial, onSave, onCancel }) {
         </div>
 
         {/* CTA — el hero público solo soporta UN botón */}
-        <div className="glass-light rounded-[24px] card-spring space-y-3 p-5">
-          <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">Botón</p>
+        <div className="glass-light rounded-2xl card-spring space-y-3 p-5">
+          <p className="text-14 text-bg/65">Botón</p>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Texto" value={form.cta_primary_text} onChange={set('cta_primary_text')} placeholder="Ver próximos eventos" />
             <Input label="URL" value={form.cta_primary_url} onChange={set('cta_primary_url')} placeholder="/events" />
@@ -164,19 +167,19 @@ function HeroForm({ initial, onSave, onCancel }) {
         </div>
 
         {/* Visual */}
-        <div className="glass-light rounded-[24px] card-spring space-y-3 p-5">
-          <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">Imagen de fondo</p>
+        <div className="glass-light rounded-2xl card-spring space-y-3 p-5">
+          <p className="text-14 text-bg/65">Imagen de fondo</p>
 
           <Field label="Foto del hero">
             {form.background_image_url ? (
               <div className="flex items-center gap-3">
                 <img src={form.background_image_url} alt="hero" className="w-20 h-20 rounded-xl object-cover border border-bg/10" />
                 <button type="button" onClick={() => setForm(p => ({ ...p, background_image_url: '' }))}
-                  className="text-label-m text-rose hover:underline">Quitar imagen</button>
+                  className="text-12 text-rose hover:underline">Quitar imagen</button>
               </div>
             ) : (
               <label className="flex flex-col items-center gap-2 p-6 rounded-xl border-2 border-dashed border-bg/10 cursor-pointer hover:border-acento transition-colors">
-                <p className="text-body-s text-bg">{uploading ? 'Subiendo…' : 'Subir foto del hero'}</p>
+                <p className="text-14 text-bg">{uploading ? 'Subiendo…' : 'Subir foto del hero'}</p>
                 <input type="file" accept="image/*" className="hidden" onChange={handlePhoto} disabled={uploading} />
               </label>
             )}
@@ -196,11 +199,11 @@ function HeroForm({ initial, onSave, onCancel }) {
 
         <div className="flex gap-3">
           <button type="submit" disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-bg text-white text-label-l font-semibold hover:opacity-90 transition-opacity disabled:opacity-50">
+            className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-bg text-white text-14 font-semibold hover:opacity-90 transition-opacity disabled:opacity-50">
             {loading ? 'Guardando…' : initial?.ID ? 'Guardar cambios' : 'Crear hero'}
           </button>
           <button type="button" onClick={onCancel}
-            className="px-4 h-11 rounded-xl border border-bg/10 text-label-l text-bg/50 hover:bg-bg/8 transition-colors">
+            className="px-4 h-11 rounded-xl border border-bg/10 text-14 text-bg/65 hover:bg-bg/8 transition-colors">
             Cancelar
           </button>
         </div>
@@ -208,9 +211,9 @@ function HeroForm({ initial, onSave, onCancel }) {
 
       {/* Preview sticky */}
       <div className="lg:sticky lg:top-6 lg:self-start">
-        <p className="text-label-l text-bg/50 uppercase tracking-widest mb-2">Vista previa</p>
+        <p className="text-14 text-bg/65 mb-2">Vista previa</p>
         <HeroPreview data={form} />
-        <p className="text-label-s text-bg/50 mt-2 text-center">
+        <p className="text-12 text-bg/65 mt-2 text-center">
           La vista pública se renderizará a tamaño completo
         </p>
       </div>
@@ -252,14 +255,14 @@ export default function AdminHero() {
 
   if (editing !== null) {
     return (
-      <div className="p-6 max-w-6xl mx-auto">
+      <div>
         <div className="flex items-center gap-4 mb-6">
-          <button onClick={() => setEditing(null)} className="text-13 font-semibold text-bg/55 hover:text-bg transition-colors">
+          <button onClick={() => setEditing(null)} className="text-14 text-bg/65 hover:text-bg transition-colors">
             Volver
           </button>
           <div>
-            <h1 className="text-headline-s text-bg font-black">{editing?.ID ? 'Editar hero' : 'Nuevo hero'}</h1>
-            <p className="text-body-s text-bg/50">Personaliza el hero del sitio público</p>
+            <h1 className="text-24 text-bg">{editing?.ID ? 'Editar hero' : 'Nuevo hero'}</h1>
+            <p className="text-14 text-bg/65">Personaliza el hero del sitio público</p>
           </div>
         </div>
         <HeroForm initial={editing} onSave={() => { setEditing(null); load(); }} onCancel={() => setEditing(null)} />
@@ -268,31 +271,24 @@ export default function AdminHero() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div>
 
-      <div className="flex items-start justify-between mb-8 gap-4 flex-wrap">
-        <div>
-          <h1 className="text-headline-s text-bg font-black">Hero del sitio</h1>
-          <p className="text-body-s text-bg/50">Controla lo que ven los visitantes al entrar</p>
-        </div>
-        <button onClick={() => setEditing(EMPTY)}
-          className="flex items-center gap-2 h-10 px-4 rounded-xl bg-bg text-white text-label-l font-semibold hover:opacity-90 transition-opacity">
-          Nuevo hero
-        </button>
-      </div>
+      <AdminPageHeader title="Portada" meta="Lo primero que ve quien entra al sitio">
+        <Button onClick={() => setEditing(EMPTY)}>Nueva portada</Button>
+      </AdminPageHeader>
 
       {loading ? (
         <div className="flex justify-center py-16">
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : heroes.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
+        <div className="panel-empty text-center">
           <div className="text-center">
-            <p className="text-body-l text-bg font-medium">Sin heroes guardados</p>
-            <p className="text-body-s mt-1">El sitio usa el hero por defecto. Crea uno para personalizarlo.</p>
+            <p className="font-medium text-16 text-bg">Sin heroes guardados</p>
+            <p className="text-14 mt-1">El sitio usa el hero por defecto. Crea uno para personalizarlo.</p>
           </div>
           <button onClick={() => setEditing(EMPTY)}
-            className="mt-2 flex items-center gap-2 h-10 px-4 rounded-xl bg-bg text-white text-label-m font-semibold hover:opacity-90 transition-opacity">
+            className="mt-2 flex items-center gap-2 h-10 px-4 rounded-xl bg-bg text-white text-12 font-semibold hover:opacity-90 transition-opacity">
             Crear el primer hero
           </button>
         </div>
@@ -301,30 +297,19 @@ export default function AdminHero() {
           {heroes.map(h => (
             <div key={h.ID} className="rounded-2xl border border-bg/10 overflow-hidden">
               <HeroPreview data={h} />
-              <div className="p-4 bg-bg/6 space-y-3">
+              <div className="space-y-4 p-5">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="text-title-s text-bg font-bold">{h.title_line_1} {h.title_line_2}</h3>
+                  <h3 className="font-medium text-16 text-bg">{h.title_line_1} {h.title_line_2}</h3>
                   {h.is_active && (
-                    <span className="px-2 py-0.5 rounded-full bg-bg text-white text-label-s font-semibold">
-                      Activo en sitio
-                    </span>
+                    <Chip>Activa en el sitio</Chip>
                   )}
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   {!h.is_active && (
-                    <button onClick={() => activate(h.ID)}
-                      className="flex items-center gap-1.5 h-9 px-3 rounded-lg bg-bg text-white text-label-m font-semibold hover:opacity-90 transition-opacity">
-                      Activar
-                    </button>
+                    <Button onClick={() => activate(h.ID)}>Activar</Button>
                   )}
-                  <button onClick={() => setEditing(h)}
-                    className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-bg/10 text-label-m text-bg/50 hover:bg-bg/8 transition-colors">
-                    Editar
-                  </button>
-                  <button onClick={() => remove(h.ID)}
-                    className="flex items-center gap-1.5 h-9 px-3 rounded-lg text-label-m text-rose hover:bg-rose-soft transition-colors">
-                    Eliminar
-                  </button>
+                  <Button variant="outlined" onClick={() => setEditing(h)}>Editar</Button>
+                  <Button variant="text" onClick={() => remove(h.ID)}>Eliminar</Button>
                 </div>
               </div>
             </div>

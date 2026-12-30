@@ -146,9 +146,9 @@ test('refresh updates the rendered account and stale defaults cannot survive log
   });
   await page.addInitScript(token => { localStorage.setItem('token', token); localStorage.setItem('refresh_token', 'initial-fixture'); }, fixtureToken('Initial volunteer'));
   await page.goto('/volunteer/dashboard');
-  await expect(page.getByRole('heading', { name: 'Initial volunteer', exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Initial volunteer', { exact: true })).toBeVisible();
   await page.evaluate(async () => { const { default: api } = await import('/src/lib/apiClient.js'); await api.get('/fixture/protected'); });
-  await expect(page.getByRole('heading', { name: 'Renewed volunteer', exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByText('Renewed volunteer', { exact: true })).toBeVisible();
   await page.evaluate(async () => {
     const { default: api } = await import('/src/lib/apiClient.js');
     api.defaults.headers.common.Authorization = 'Bearer stale-fixture';

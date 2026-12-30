@@ -8,7 +8,7 @@ import { compressImageIfNeeded } from '../../lib/compressImage';
 
 const Field = ({ label, children, required }) => (
   <div>
-    <label className="block text-label-l text-bg/50 mb-1.5">
+    <label className="block text-label-l text-bg/65 mb-1.5">
       {label}{required && <span className="text-rose ml-0.5">*</span>}
     </label>
     {children}
@@ -83,8 +83,8 @@ export default function VolunteerReportForm({ onSuccess }) {
   if (submitted) {
     return (
       <div className="flex flex-col items-center text-center py-12 animate-fade-in">
-        <h3 className="text-title-l text-bg font-bold mb-2">¡Reporte enviado!</h3>
-        <p className="text-body-m text-bg/50 mb-6">Gracias por tu servicio en la casa de Dios. Queda en tu lista como «Pendiente» hasta que lo aprueben.</p>
+        <h3 className="text-title-l text-bg mb-2">¡Reporte enviado!</h3>
+        <p className="text-body-m text-bg/65 mb-6">Gracias por tu servicio en la casa de Dios. Queda en tu lista como «Pendiente» hasta que lo aprueben.</p>
         <Button variant="outlined" onClick={() => { setSubmitted(false); setForm(blank()); }}>
           Enviar otro
         </Button>
@@ -94,11 +94,11 @@ export default function VolunteerReportForm({ onSuccess }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <h2 className="text-headline-s text-bg font-black">Reporte de Servicio (Voluntarios)</h2>
+      <h2 className="text-headline-s text-bg">Reporte de Servicio (Voluntarios)</h2>
 
       {/* Identificación */}
       <div className="p-5 rounded-2xl bg-bg/4 border border-bg/10 space-y-4">
-        <p className="text-label-l text-bg font-semibold uppercase tracking-widest">Identificación</p>
+        <p className="text-label-l text-bg uppercase tracking-widest">Identificación</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input label="Nombre del Voluntario *" value={form.volunteer_name} onChange={onInput('volunteer_name')} placeholder="Tu nombre" />
           <Input label="Área de Servicio *" value={form.area} onChange={onInput('area')} placeholder="Ej. Ujieres, Alabanza..." />
@@ -108,7 +108,7 @@ export default function VolunteerReportForm({ onSuccess }) {
 
       {/* Responsables */}
       <div className="p-5 rounded-2xl bg-bg/4 border border-bg/10 space-y-4">
-        <p className="text-label-l text-bg font-semibold uppercase tracking-widest">Responsable</p>
+        <p className="text-label-l text-bg uppercase tracking-widest">Responsable</p>
         <div className="grid grid-cols-1 gap-4">
           <Input label="Líder de Área" value={form.leader_name} onChange={onInput('leader_name')} placeholder="Nombre de tu líder directo" />
         </div>
@@ -116,7 +116,7 @@ export default function VolunteerReportForm({ onSuccess }) {
 
       {/* Detalles */}
       <div className="p-5 rounded-2xl bg-bg/4 border border-bg/10 space-y-4">
-        <p className="text-label-l text-bg font-semibold uppercase tracking-widest">Detalles del Servicio</p>
+        <p className="text-label-l text-bg uppercase tracking-widest">Detalles del Servicio</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <NumField label="Asistencia del Equipo (Opcional)" name="team_attendance" value={form.team_attendance} onChange={set} />
         </div>
@@ -127,7 +127,7 @@ export default function VolunteerReportForm({ onSuccess }) {
         <Textarea label="Notas o Testimonios" rows={3} value={form.notes} onChange={onInput('notes')} placeholder="Algo que destacar del servicio…" />
         <Field label="Foto (Opcional)">
           <div className="flex items-center gap-3">
-            <label className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border border-bg/10 text-label-m font-medium cursor-pointer transition-colors ${uploading ? 'opacity-50' : 'hover:border-acento/40 hover:text-bg'} text-bg/50`}>
+            <label className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border border-bg/10 text-label-m cursor-pointer transition-colors ${uploading ? 'opacity-50' : 'hover:border-acento/40 hover:text-bg'} text-bg/65`}>
               {uploading ? 'Subiendo…' : form.photo_url ? 'Cambiar foto' : 'Subir foto'}
               <input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload} disabled={uploading} />
             </label>

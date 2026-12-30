@@ -1,4 +1,6 @@
+import Chip from '../../components/ui/Chip';
 import { useCallback, useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Button from '../../components/ui/Button';
@@ -53,7 +55,7 @@ function AnnouncementForm({ initial, onSave, onCancel }) {
           label={<>Contenido <span className="text-rose">*</span></>} placeholder="Describe el anuncio…" required />
       </div>
       <div>
-        <label className="block text-label-l text-bg/50 mb-2">Visible para</label>
+        <label className="block text-14 text-bg/65 mb-2">Visible para</label>
         <div className="flex gap-2 flex-wrap">
           {TARGETS.map(t => (
             <FilterChip key={t.value} selected={form.role_target === t.value} icon={t.icon}
@@ -68,13 +70,13 @@ function AnnouncementForm({ initial, onSave, onCancel }) {
           <input type="checkbox" checked={form.is_active}
             onChange={e => setForm(p => ({ ...p, is_active: e.target.checked }))}
             className="rounded border-bg/10" />
-          <span className="text-body-s text-bg">Activo</span>
+          <span className="text-14 text-bg">Activo</span>
         </label>
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={form.publish_now}
             onChange={e => setForm(p => ({ ...p, publish_now: e.target.checked }))}
             className="rounded border-bg/10" />
-          <span className="text-body-s text-bg">Publicar ahora</span>
+          <span className="text-14 text-bg">Publicar ahora</span>
         </label>
       </div>
       <div className="flex gap-3 pt-2 border-t border-bg/10">
@@ -117,23 +119,19 @@ export default function AdminAnnouncements() {
   const targetLabel = v => TARGETS.find(t => t.value === v)?.label || v;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div>
 
       {/* Header */}
-      <div className="flex items-start justify-between mb-8 gap-4 flex-wrap">
-        <div>
-          <h1 className="text-headline-s text-bg font-black leading-tight">Anuncios</h1>
-          <p className="text-body-s text-bg/50 mt-0.5">{meta?.total ?? 0} anuncio{meta?.total !== 1 ? 's' : ''}</p>
-        </div>
+      <AdminPageHeader title="Anuncios" meta={`${meta?.total ?? 0} anuncio${meta?.total !== 1 ? "s" : ""}`}>
         <Button variant="filled" onClick={() => { setEditing(null); setShowForm(s => !s); }}>
           {showForm ? 'Cancelar' : 'Nuevo anuncio'}
         </Button>
-      </div>
+      </AdminPageHeader>
 
       {/* Form */}
       {showForm && (
-        <div className="glass-light rounded-[24px] card-spring mb-8 p-6">
-          <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest mb-5">
+        <div className="glass-light rounded-2xl card-spring mb-8 p-6">
+          <p className="text-14 text-bg/65 mb-5">
             {editing ? 'Editar anuncio' : 'Nuevo anuncio'}
           </p>
           <AnnouncementForm
@@ -150,32 +148,32 @@ export default function AdminAnnouncements() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : items.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
-          <p className="text-body-l text-bg font-medium">Sin anuncios</p>
-          <p className="text-body-s text-bg/50">Crea el primero con el botón de arriba.</p>
+        <div className="panel-empty text-center">
+          <p className="font-medium text-16 text-bg">Sin anuncios</p>
+          <p className="text-14 text-bg/65">Crea el primero con el botón de arriba.</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {items.map(a => (
-            <div key={a.ID} className="flex items-start gap-4 p-5 hover:bg-bg/8 transition-colors group">
+            <div key={a.ID} className="flex items-start gap-4 py-5  group">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <span className="text-body-l text-bg font-medium">{a.title}</span>
-                  <span className="text-label-s text-bg/50 px-2 py-0.5 rounded-full bg-bg/8">
+                  <span className="font-medium text-16 text-bg">{a.title}</span>
+                  <Chip>
                     {targetLabel(a.role_target)}
-                  </span>
+                  </Chip>
                   {!a.is_active && (
-                    <span className="text-label-s text-bg/50 px-2 py-0.5 rounded-full bg-bg/8">Inactivo</span>
+                    <Chip>Inactivo</Chip>
                   )}
                 </div>
-                <p className="text-body-s text-bg/50 line-clamp-2">{a.content}</p>
+                <p className="text-14 text-bg/65 line-clamp-2">{a.content}</p>
               </div>
-              <div className="flex items-center gap-3 text-13 font-semibold opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity shrink-0">
-                <button onClick={() => { setEditing(a); setShowForm(true); }} className="text-bg/55 hover:text-bg transition-colors">
+              <div className="flex items-center gap-3 text-14 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-opacity shrink-0">
+                <button onClick={() => { setEditing(a); setShowForm(true); }} className="text-bg/65 hover:text-bg transition-colors">
                   Editar
                 </button>
                 <span className="text-bg/20">·</span>
-                <button onClick={() => handleDelete(a.ID)} className="text-bg/55 hover:text-rose transition-colors">
+                <button onClick={() => handleDelete(a.ID)} className="text-bg/65 hover:text-rose transition-colors">
                   Eliminar
                 </button>
               </div>

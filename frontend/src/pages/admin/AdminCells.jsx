@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Button from '../../components/ui/Button';
 import Input, { Select, Textarea } from '../../components/ui/Input';
 import ModalWrapper from '../../components/ui/ModalWrapper';
 import AdminResourceState from '../../components/ui/AdminResourceState';
-import CellAdminNav from '../../components/ui/CellAdminNav';
 import { CELL_TYPES } from '../../lib/cellCodes';
 
 const EMPTY = { code: '', name: '', type: '', description: '', leader_id: '', zone: '', day: '', time: '', what_to_expect: '', address: '', map_url: '' };
@@ -42,7 +42,7 @@ function CellForm({ onSave, onCancel, initialData, leaders, onBusy }) {
     <form onSubmit={handleSubmit} className="space-y-5">
       {error && <p role="alert" className="rounded-xl bg-rose/10 p-3 text-14 text-bg">{error}</p>}
       <fieldset disabled={loading} className="space-y-5">
-      <h3 className="text-15 font-bold">Identificación y responsable</h3>
+      <h3 className="text-14">Identificación y responsable</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input label="Código *" value={form.code} onChange={set('code')} placeholder="Ej. H1" helperText="Conserva el código existente; los nuevos usan H, M, J, P o N y un número." required />
         <Input label="Nombre *" value={form.name} onChange={set('name')} placeholder="Ej. Guerreros del Rey" required />
@@ -81,8 +81,8 @@ function CellForm({ onSave, onCancel, initialData, leaders, onBusy }) {
         <Input label="Hora" value={form.time || ''} onChange={set('time')} placeholder="Ej. 7:00 PM" />
       </div>
 
-      <h3 className="text-15 font-bold">Ubicación y reunión</h3>
-      <p className="text-13 text-bg/60">La zona, dirección y mapa que guardes se muestran en la información pública de esta célula.</p>
+      <h3 className="text-14">Ubicación y reunión</h3>
+      <p className="text-14 text-bg/65">La zona, dirección y mapa que guardes se muestran en la información pública de esta célula.</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         <Textarea
           label="Dirección exacta"
@@ -166,14 +166,11 @@ export default function AdminCells() {
   const filtered = cells.filter(cell => (!type || cell.type === type) && (!visibility || (cell.is_active ? 'visible' : 'hidden') === visibility) && normalize([cell.name, cell.code, cell.zone, cell.leader?.name].join(' ')).includes(normalize(search)));
   const types = [...CELL_TYPES, ...[...new Set(cells.map(cell => cell.type))].filter(value => value && !CELL_TYPES.some(item => item.value === value)).map(value => ({ value, label: value }))];
   const close = () => { if (!busy) setEditing(null); };
-  return <div className="mx-auto max-w-5xl space-y-6">
-    <header className="flex flex-wrap items-start justify-between gap-4">
-      <div className="max-w-2xl"><h1 className="text-28 font-bold tracking-tightish">Células</h1><p className="mt-2 text-15 leading-relaxed text-bg/65">Edita grupos, líderes y horarios. Cambia las fotografías en Categorías y fotos.</p></div>
-      <Button onClick={() => setEditing({})} disabled={loading || !!error}>Nueva célula</Button>
-    </header>
-    <CellAdminNav />
+  return <div className="space-y-6">
+    <AdminPageHeader title="Células">
+        <Button onClick={() => setEditing({})} disabled={loading || !!error}>Nueva célula</Button>
+      </AdminPageHeader>
     {loading || error ? <AdminResourceState loading={loading} error={error} onRetry={load} /> : <>
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-14 text-bg/65"><p><strong className="text-bg">{cells.length}</strong> células</p><p><strong className="text-bg">{cells.filter(cell => cell.is_active).length}</strong> publicadas</p><p><strong className="text-bg">{cells.filter(cell => !cell.is_active).length}</strong> ocultas</p></div>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
         <div className="flex min-w-0 flex-1 items-end gap-2">
         <Input label="Buscar células" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Nombre, código, zona o líder" />
@@ -183,20 +180,20 @@ export default function AdminCells() {
         <Select label="Visibilidad" value={visibility} onChange={event => setVisibility(event.target.value)} options={[{ value: 'visible', label: 'Publicadas' }, { value: 'hidden', label: 'Ocultas' }]} placeholder="Todas" />
         </div>
       </div>
-      <p role="status" className="text-13 text-bg/60">{filtered.length} de {cells.length} células</p>
-      {!filtered.length ? <AdminResourceState empty={cells.length ? 'No hay células con esos filtros.' : 'Todavía no hay células. Crea la primera para publicarla.'} /> : <div className="glass-light overflow-hidden rounded-[16px] divide-y divide-bg/10">
+      <p role="status" className="text-14 text-bg/65">{filtered.length} de {cells.length} células · {cells.filter(cell => !cell.is_active).length} ocultas</p>
+      {!filtered.length ? <AdminResourceState empty={cells.length ? 'No hay células con esos filtros.' : 'Todavía no hay células. Crea la primera para publicarla.'} /> : <div className="panel-list">
         {filtered.map(cell => <article key={cell.ID} aria-label={cell.name} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-bg/5 px-2 py-1 font-mono text-12 font-bold">{cell.code}</span><h2 className="text-17 font-bold">{cell.name}</h2><span className={`rounded-md px-2 py-1 text-11 font-semibold ${cell.is_active ? 'bg-bg text-white' : 'bg-bg/5 text-bg/60'}`}>{cell.is_active ? 'Publicada' : 'Oculta'}</span></div>
-            <p className="mt-2 text-13 text-bg/65">{types.find(item => item.value === cell.type)?.label || cell.type} · {cell.leader?.name || 'Sin responsable'}{cell.zone ? ` · ${cell.zone}` : ''}</p>
-            <p className="mt-1 text-13 text-bg/65">{[cell.day, cell.time].filter(Boolean).join(' · ') || 'Horario pendiente de definir'}</p>
+            <div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-bg/5 px-2 py-1 text-12">{cell.code}</span><h2 className="font-medium text-16">{cell.name}</h2><span className={`rounded-md px-2 py-1 text-12 ${cell.is_active ? 'bg-bg text-white' : 'bg-bg/5 text-bg/65'}`}>{cell.is_active ? 'Publicada' : 'Oculta'}</span></div>
+            <p className="mt-2 text-14 text-bg/65">{types.find(item => item.value === cell.type)?.label || cell.type} · {cell.leader?.name || 'Sin responsable'}{cell.zone ? ` · ${cell.zone}` : ''}</p>
+            <p className="mt-1 text-14 text-bg/65">{[cell.day, cell.time].filter(Boolean).join(' · ') || 'Horario pendiente de definir'}</p>
           </div>
           <div className="flex flex-wrap gap-2"><Button variant="outlined" onClick={() => setEditing(cell)}>Editar</Button><Button variant="text" onClick={() => toggle(cell)} disabled={updating === cell.ID}>{updating === cell.ID ? 'Guardando…' : cell.is_active ? 'Ocultar' : 'Mostrar'}</Button></div>
         </article>)}
       </div>}
     </>}
     {editing && <ModalWrapper wide busy={busy} ariaLabel={editing.ID ? 'Editar célula' : 'Nueva célula'} onClose={close}>
-      <h2 className="mb-6 text-24 font-bold">{editing.ID ? 'Editar célula' : 'Nueva célula'}</h2>
+      <h2 className="mb-6 text-24">{editing.ID ? 'Editar célula' : 'Nueva célula'}</h2>
       {!leaders.length && <p className="mb-5 text-14 text-bg/65">Para publicar una célula necesitas asignar un usuario con rol de líder desde Usuarios.</p>}
       <CellForm key={editing.ID || 'new'} initialData={editing} leaders={leaders} onBusy={setBusy} onCancel={close} onSave={() => { setEditing(null); load(); }} />
     </ModalWrapper>}

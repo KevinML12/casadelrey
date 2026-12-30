@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { ADMIN_NAV } from '../src/lib/panelNav.js';
 const photo = '/images/backgrounds/congregacion.webp';
 const token = ['eyJhbGciOiJIUzI1NiJ9', Buffer.from(JSON.stringify({ user_id: 99, name: 'Administrador', role: 'admin', exp: 2000000000 })).toString('base64url'), 'fixture'].join('.');
 const cells = [
@@ -133,6 +134,19 @@ test('mobile admin navigation searches without accents and returns keyboard focu
   await expect(dialog.getByRole('link', { name: 'Categorías de células', exact: true })).toBeVisible();
   await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Menú', exact: true })).toBeFocused();
+});
+// Un lugar, un nombre: el título de cada pantalla es el del menú, y todos
+// tienen la misma letra, el mismo tamaño y empiezan en el mismo punto.
+test('every admin page shares one title style, position and typeface', async ({ page }) => {
+  test.setTimeout(90000); await page.setViewportSize({ width: 1280, height: 800 }); await isolate(page);
+  const seen = {};
+  for (const { to, label } of ADMIN_NAV.flatMap(group => group.items).filter(item => !item.exact)) {
+    await page.goto(to);
+    const title = page.getByRole('main').getByRole('heading', { level: 1 }).first();
+    await expect(title, to).toHaveText(label);
+    seen[to] = await title.evaluate(el => { const css = getComputedStyle(el); return [css.fontFamily.split(',')[0], css.fontSize, css.fontWeight, Math.round(el.getBoundingClientRect().left)].join(' '); });
+  }
+  expect([...new Set(Object.values(seen))], JSON.stringify(seen)).toHaveLength(1);
 });
 test('dashboard shows actual pending reports and requests only received donations', async ({ page }) => {
   let receivedOnly = false;

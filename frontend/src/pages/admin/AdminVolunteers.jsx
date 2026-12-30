@@ -1,11 +1,12 @@
 import Paginator from "../../components/ui/Paginator";
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import { useCallback, useEffect, useState } from "react";
 import apiClient from "../../lib/apiClient";
 import toast from "react-hot-toast";
 import { useAuth } from "../../context/useAuth";
 import Input, { Select } from "../../components/ui/Input";
 import Button from "../../components/ui/Button";
-import Chip from "../../components/ui/Chip";
+import Chip, { FilterChip } from "../../components/ui/Chip";
 import { useVolunteerAreas } from "../../lib/volunteerAreas";
 import VolunteerReports from "../../components/sections/VolunteerReports";
 import ModalWrapper from "../../components/ui/ModalWrapper";
@@ -25,10 +26,10 @@ const Spinner = () => (
 
 function EmptyState({ isAdmin }) {
   return (
-    <div className="flex flex-col items-center py-20 gap-4 text-bg/50">
+    <div className="flex flex-col items-center py-20 gap-4 text-bg/65">
       <div className="text-center">
-        <p className="text-body-l text-bg font-medium">Sin voluntarios</p>
-        <p className="text-body-s text-bg/50 mt-1">
+        <p className="font-medium text-16 text-bg">Sin voluntarios</p>
+        <p className="text-14 text-bg/65 mt-1">
           {isAdmin
             ? "Las inscripciones del formulario público aparecerán aquí."
             : "Los voluntarios asignados a ti aparecerán aquí."}
@@ -119,18 +120,9 @@ export default function AdminVolunteers() {
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div>
       {/* Page header */}
-      <div className="mb-8">
-        <h1 className="text-headline-s text-bg font-black leading-tight">
-          Voluntarios
-        </h1>
-        <p className="text-body-s text-bg/50 mt-0.5">
-          {isAdmin
-            ? "Inscripciones de interés. Asigna a un líder y crea usuarios."
-            : "Voluntarios asignados a ti."}
-        </p>
-      </div>
+      <AdminPageHeader title="Voluntarios" />
 
       {isAdmin && (
         <div
@@ -138,18 +130,12 @@ export default function AdminVolunteers() {
           role="group"
           aria-label="Vista de voluntariado"
         >
-          <Button
-            variant={tab === "registrations" ? "filled" : "outlined"}
-            onClick={() => setTab("registrations")}
-          >
+          <FilterChip selected={tab === "registrations"} onClick={() => setTab("registrations")}>
             Inscripciones
-          </Button>
-          <Button
-            variant={tab === "reports" ? "filled" : "outlined"}
-            onClick={() => setTab("reports")}
-          >
+          </FilterChip>
+          <FilterChip selected={tab === "reports"} onClick={() => setTab("reports")}>
             Reportes de servicio
-          </Button>
+          </FilterChip>
         </div>
       )}
       {tab === "reports" ? (
@@ -157,44 +143,43 @@ export default function AdminVolunteers() {
       ) : loading ? (
         <Spinner />
       ) : volunteers.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring">
+        <div className="glass-light rounded-2xl card-spring">
           <EmptyState isAdmin={isAdmin} />
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {volunteers.map((v) => {
             const chip = STATUS_CHIP[v.status] || STATUS_CHIP.pendiente;
             const deptLabel =
               areas.find((a) => a.value === v.department)?.title ||
-              v.department ||
-              v.area;
+              (v.department || v.area || "").replaceAll("_", " ");
             return (
               <div
                 key={v.ID}
-                className="flex flex-wrap items-start gap-4 p-5 hover:bg-bg/8 transition-colors"
+                className="flex flex-col gap-4 py-5 sm:flex-row sm:items-start"
               >
                 {/* Content */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                    <span className="text-body-l text-bg font-medium">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <span className="font-medium text-16 text-bg">
                       {v.name}
                     </span>
                     <Chip color={chip.color}>{chip.label}</Chip>
-                    {deptLabel && <Chip color="secondary">{deptLabel}</Chip>}
+                    {deptLabel && <span className="text-14 text-bg/65">{deptLabel}</span>}
                   </div>
-                  <p className="text-body-s text-bg/50">{v.email}</p>
+                  <p className="text-14 text-bg/65">{v.email}</p>
                   {v.phone && (
-                    <p className="text-body-s text-bg/50">{v.phone}</p>
+                    <p className="text-14 text-bg/65">{v.phone}</p>
                   )}
                   {v.message && (
-                    <p className="text-body-s text-bg/50 mt-2 line-clamp-2 leading-relaxed">
+                    <p className="text-14 text-bg/65 mt-2 line-clamp-2 leading-relaxed">
                       {v.message}
                     </p>
                   )}
                 </div>
 
                 {/* Trailing actions */}
-                <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   {isAdmin && v.status !== "usuario_creado" && (
                     <div className="w-40">
                       <Select
@@ -207,7 +192,7 @@ export default function AdminVolunteers() {
                           label: l.name,
                         }))}
                         placeholder="Sin asignar"
-                        className="text-label-m"
+                        className="text-12"
                       />
                     </div>
                   )}
@@ -242,10 +227,10 @@ export default function AdminVolunteers() {
             }
           }}
         >
-          <h3 className="text-headline-s text-bg font-black text-center mb-2">
+          <h3 className="text-24 text-bg text-center mb-2">
             Crear usuario
           </h3>
-          <p className="text-body-m text-bg/50 text-center mb-6 leading-relaxed">
+          <p className="text-14 text-bg/65 text-center mb-6 leading-relaxed">
             Se creará la cuenta con el nombre y correo del voluntario. Define
             una contraseña temporal.
           </p>

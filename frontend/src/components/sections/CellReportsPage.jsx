@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import Figures from '../ui/Figures';
+import AdminPageHeader from '../ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import useLatestRequest from '../../hooks/useLatestRequest';
 import toast from 'react-hot-toast';
@@ -19,22 +21,6 @@ const Spinner = () => (
     <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
   </div>
 );
-
-function MiniStat({ label, value, tint = 'pri' }) {
-  const tintMap = {
-    pri: 'text-bg',
-    sec: 'text-emerald',
-    ter: 'text-acento',
-  };
-  return (
-    <div className="glass-light rounded-[24px] card-spring p-4 flex flex-col gap-2">
-      <div>
-        <p className="text-label-s text-bg/50 uppercase tracking-widest">{label}</p>
-        <p className={`text-headline-s font-black ${tintMap[tint]}`}>{value}</p>
-      </div>
-    </div>
-  );
-}
 
 export default function CellReportsPage() {
   const { user } = useAuth();
@@ -94,42 +80,48 @@ export default function CellReportsPage() {
   const total = meta?.total ?? reports.length;
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div>
 
       {/* Page header */}
-      <div className="flex items-start justify-between mb-8 gap-4 flex-wrap">
-        <div className="flex items-center gap-4">
-          <div>
-            <h1 className="text-headline-s text-bg font-black leading-tight">Reportes de Células</h1>
-            <p className="text-body-s text-bg/50 mt-0.5">
-              {total} registros
-              {isAdmin && <> · En esta página: <span className="text-bg font-semibold">{pendingCount}</span> pendiente{pendingCount !== 1 ? 's' : ''} de aprobación</>}
-            </p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="filled" onClick={() => setShowForm(s => !s)}>
+      <AdminPageHeader title={isAdmin ? "Reportes de célula" : "Células"} meta={isAdmin ? `${total} registros · ${pendingCount} por aprobar en esta página` : `${total} registros`}>
+        <Button variant="filled" onClick={() => setShowForm(s => !s)}>
             {showForm ? 'Cerrar formulario' : 'Nuevo reporte'}
           </Button>
-        </div>
-      </div>
+      </AdminPageHeader>
 
       {/* Formulario */}
       {showForm && (
-        <div className="glass-light rounded-[24px] card-spring mb-8 p-6">
+        <div className="glass-light rounded-2xl card-spring mb-8 p-6">
           <CellReportForm onSuccess={refresh} onClose={() => setShowForm(false)} />
         </div>
       )}
 
-      {/* Stats */}
       {stats && (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-          <MiniStat label="Reportes"      value={stats.total_reports ?? 0}    tint="pri" />
-          <MiniStat label="Asistentes"    value={stats.total_attendees ?? 0}   tint="sec" />
-          <MiniStat label="Convertidos"   value={stats.total_converts ?? 0}    tint="ter" />
-          <MiniStat label="Reconciliados" value={stats.total_reconciled ?? 0}  tint="pri" />
-          <MiniStat label="Ofrenda"       value={`Q${(stats.total_offering ?? 0).toFixed(0)}`} tint="sec" />
+        <div className="mb-8">
+          <Figures label="Totales de los reportes" items={[
+            ['Asistentes', stats.total_attendees ?? 0], ['Convertidos', stats.total_converts ?? 0],
+            ['Reconciliados', stats.total_reconciled ?? 0], ['Ofrenda', `Q${(stats.total_offering ?? 0).toFixed(0)}`],
+          ]} />
         </div>
+      )}
+
+      {stats?.by_cell?.length > 0 && (
+        <details className="mb-8">
+          <summary className="focus-ring cursor-pointer rounded-lg py-2 text-14 text-bg/65">Resumen por célula</summary>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[34rem] text-left text-14">
+              <thead><tr className="border-b border-bg/10">{['Célula', 'Reportes', 'Asistentes', 'Convertidos', 'Reconciliados', 'Ofrenda'].map(h => <th key={h} className="py-3 pr-4 font-normal text-bg/65">{h}</th>)}</tr></thead>
+              <tbody className="divide-y divide-bg/8">
+                {stats.by_cell.map(c => (
+                  <tr key={`${c.cell_code}-${c.cell_name}`}>
+                    <td className="py-3 pr-4 text-bg">{c.cell_name}{c.cell_code && <span className="ml-2 text-bg/65">{c.cell_code}</span>}</td>
+                    {[c.reports, c.total_attendees, c.converts, c.reconciled, `Q${Number(c.total_offering ?? 0).toFixed(0)}`].map((value, i) => <td key={i} className="py-3 pr-4 tabular-nums text-bg/65">{value}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
       )}
 
       {/* Filter chips */}
@@ -149,71 +141,37 @@ export default function CellReportsPage() {
         </div>
       )}
 
-      {/* Resumen por célula */}
-      {stats?.by_cell?.length > 0 && (
-        <div className="glass-light rounded-[24px] card-spring mb-8 overflow-hidden">
-          <div className="px-5 py-4 border-b border-bg/10">
-            <h3 className="text-title-s text-bg font-semibold">Resumen por célula</h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-bg/10 bg-bg/4">
-                  {['Célula', 'Reportes', 'Asistentes', 'Conv.', 'Rec.', 'Ofrenda'].map(h => (
-                    <th key={h} className="text-left px-5 py-3 text-label-s text-bg/50 uppercase tracking-widest">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-bg/8">
-                {stats.by_cell.map((c, i) => (
-                  <tr key={i} className="hover:bg-bg/8 transition-colors">
-                    <td className="px-5 py-3 text-body-s text-bg font-medium">
-                      {c.cell_code && <span className="text-bg mr-1.5 font-mono">[{c.cell_code}]</span>}{c.cell_name}
-                    </td>
-                    <td className="px-5 py-3 text-body-s text-bg/50">{c.reports}</td>
-                    <td className="px-5 py-3 text-body-s text-bg/50">{c.total_attendees}</td>
-                    <td className="px-5 py-3 text-body-s text-bg/50">{c.converts}</td>
-                    <td className="px-5 py-3 text-body-s text-bg/50">{c.reconciled}</td>
-                    <td className="px-5 py-3 text-body-s text-bg font-semibold">Q{Number(c.total_offering ?? 0).toFixed(0)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
       {/* Lista de reportes */}
       {loading ? <Spinner /> : reports.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4">
+        <div className="panel-empty text-center">
           <div className="text-center">
-            <p className="text-body-l text-bg font-medium">Sin reportes</p>
-            <p className="text-body-s text-bg/50 mt-1">
+            <p className="font-medium text-16 text-bg">Sin reportes</p>
+            <p className="text-14 text-bg/65 mt-1">
               {filter ? `No hay reportes con estado "${filter}".` : 'Crea el primero con el botón de arriba.'}
             </p>
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="panel-list">
           {reports.map(r => {
             const st = STATUS_CONFIG[r.status] || STATUS_CONFIG.pendiente;
             const open = expanded === r.ID;
             return (
-              <div key={r.ID} className="glass-light rounded-[24px] card-spring overflow-hidden">
+              <div key={r.ID}>
 
                 {/* Accordion trigger */}
                 <button onClick={() => setExpanded(open ? null : r.ID)}
-                  className="w-full text-left flex items-start gap-4 p-5 hover:bg-bg/8 transition-colors">
+                  className="w-full text-left flex items-start gap-4 py-5 ">
 
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
                       {r.cell_code && (
-                        <span className="text-label-s font-mono px-2 h-7 flex items-center rounded-lg bg-bg text-white">{r.cell_code}</span>
+                        <span className="order-1 text-14 text-bg/65">{r.cell_code}</span>
                       )}
-                      <span className="text-body-l text-bg font-medium">{r.cell_name}</span>
+                      <span className="font-medium text-16 text-bg">{r.cell_name}</span>
                       <Chip color={st.color} icon={st.icon}>{st.label}</Chip>
                     </div>
-                    <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-body-s text-bg/50">
+                    <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-14 text-bg/65">
                       {isAdmin && r.leader_name && (
                         <span>{r.leader_name}</span>
                       )}
@@ -224,14 +182,14 @@ export default function CellReportsPage() {
                       </span>
                       <span>{r.total_attendees ?? 0} asist.</span>
                       {((r.converts ?? 0) + (r.reconciled ?? 0)) > 0 && (
-                        <span className="text-bg font-medium">
+                        <span className="text-bg">
                           {(r.converts || 0) + (r.reconciled || 0)} nuevos
                         </span>
                       )}
                     </div>
                   </div>
 
-                  <span className="text-13 font-semibold text-bg/50 shrink-0 mt-1 whitespace-nowrap">
+                  <span className="text-14 text-bg/65 shrink-0 mt-1 whitespace-nowrap">
                     {open ? 'Ver menos' : 'Ver más'}
                   </span>
                 </button>
@@ -243,22 +201,22 @@ export default function CellReportsPage() {
                     {/* Números */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {[
-                        { label: 'Asistentes',    value: r.total_attendees ?? 0, tint: 'text-bg' },
-                        { label: 'Convertidos',   value: r.converts ?? 0,        tint: 'text-emerald' },
-                        { label: 'Reconciliados', value: r.reconciled ?? 0,      tint: 'text-acento' },
-                        { label: 'Ofrenda',       value: `Q${Number(r.offering ?? 0).toFixed(0)}`, tint: 'text-bg' },
-                      ].map(({ label, value, tint }) => (
-                        <div key={label} className="glass-light rounded-[24px] card-spring p-4 flex flex-col gap-2">
+                        { label: 'Asistentes',    value: r.total_attendees ?? 0 },
+                        { label: 'Convertidos',   value: r.converts ?? 0 },
+                        { label: 'Reconciliados', value: r.reconciled ?? 0 },
+                        { label: 'Ofrenda',       value: `Q${Number(r.offering ?? 0).toFixed(0)}` },
+                      ].map(({ label, value }) => (
+                        <div key={label} className="glass-light rounded-2xl card-spring p-4 flex flex-col gap-2">
                           <div>
-                            <p className="text-label-s text-bg/50 uppercase tracking-widest">{label}</p>
-                            <p className={`text-headline-s font-black ${tint}`}>{value}</p>
+                            <p className="text-12 text-bg/65">{label}</p>
+                            <p className="text-24 text-bg">{value}</p>
                           </div>
                         </div>
                       ))}
                     </div>
 
                     {/* Info adicional */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-body-s">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-14">
                       {[
                         r.pastor_name && { label: 'Pastor', value: r.pastor_name },
                         r.topic       && { label: 'Tema',   value: r.topic },
@@ -266,8 +224,8 @@ export default function CellReportsPage() {
                         r.address     && { label: 'Dirección', value: r.address },
                       ].filter(Boolean).map(({ label, value }) => (
                         <div key={label} className="flex gap-1.5">
-                          <span className="text-bg/50 shrink-0">{label}:</span>
-                          <span className="text-bg font-medium">{value}</span>
+                          <span className="text-bg/65 shrink-0">{label}:</span>
+                          <span className="text-bg">{value}</span>
                         </div>
                       ))}
                     </div>
@@ -279,7 +237,7 @@ export default function CellReportsPage() {
 
                     {r.notes && (
                       <div className="glass-light rounded-[20px] card-spring px-4 py-3">
-                        <p className="text-body-s text-bg/50 leading-relaxed">{r.notes}</p>
+                        <p className="text-14 text-bg/65 leading-relaxed">{r.notes}</p>
                       </div>
                     )}
 

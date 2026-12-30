@@ -5,29 +5,52 @@
 //  Sube a R2 vía /upload y guarda la URL en el slot correspondiente.
 // ============================================================
 import { useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import { compressImageIfNeeded } from '../../lib/compressImage';
 
+// La etiqueta viene como "Página — Foto": se usa para agrupar por página.
+const PAGE_NAMES = { Home: 'Inicio', 'Login/Recuperación': 'Ingreso', 'Crear cuenta': 'Ingreso', 'Mi Perfil': 'Ingreso', Correos: 'Correos que se envían' };
+const byPage = (photos) => {
+  const pages = new Map();
+  for (const photo of photos) {
+    const [page, ...rest] = (photo.label || photo.key).split(' — ');
+    const name = PAGE_NAMES[page] || page;
+    if (!pages.has(name)) pages.set(name, []);
+    pages.get(name).push({ ...photo, name: (rest.join(' — ') || page).replace(' (foto extra para el carrusel, opcional)', ', segunda foto (opcional)') });
+  }
+  return [...pages];
+};
+
 function PhotoRow({ label, sublabel, imageUrl, uploading, onPick }) {
   return (
-    <div className="flex items-center gap-4 p-4 rounded-2xl border border-bg/10">
-      <div className="bg-bg/8 rounded-[20px] w-20 h-20 overflow-hidden shrink-0">
-        {imageUrl
-          ? <img src={imageUrl} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-          : <div className="w-full h-full" />
-        }
+    <div className="flex items-center gap-4 py-3">
+      <div className="h-14 w-20 shrink-0 overflow-hidden rounded-sm bg-bg/[0.06]">
+        {imageUrl && <img src={imageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
       </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-title-s font-semibold text-bg truncate">{label}</p>
-        {sublabel && <p className="text-label-s text-bg/50 mt-0.5">{sublabel}</p>}
-        {!imageUrl && <p className="text-label-s mt-1 text-amber">Usando la imagen por defecto del sitio</p>}
+      <div className="min-w-0 flex-1">
+        <p className="text-16 text-bg">{label}</p>
+        <p className="text-14 text-bg/65">{sublabel || (imageUrl ? 'Foto propia' : 'Foto de respaldo')}</p>
       </div>
-      <label className="shrink-0 px-4 py-2.5 rounded-full border border-bg/10 text-label-m font-semibold text-bg hover:bg-bg/6 cursor-pointer transition-colors">
+      <label className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-xl border border-bg/15 px-4 text-14 text-bg transition-colors focus-within:outline focus-within:outline-2 hover:bg-bg/5">
         {uploading ? 'Subiendo…' : 'Cambiar foto'}
-        <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={onPick} />
+        <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={onPick} />
       </label>
     </div>
+  );
+}
+
+function PhotoGroup({ title, photos, children }) {
+  const own = photos.filter((photo) => photo.image_url).length;
+  return (
+    <details>
+      <summary className="focus-ring flex min-h-14 cursor-pointer items-center justify-between gap-4 text-16">
+        <h2>{title}</h2>
+        <span className="text-14 text-bg/65">{own} de {photos.length} con foto propia</span>
+      </summary>
+      <div className="pb-4">{children}</div>
+    </details>
   );
 }
 
@@ -83,53 +106,29 @@ export default function AdminSitePhotos() {
   };
 
   if (loading) {
-    return <div className="p-8 text-bg/50">Cargando…</div>;
+    return <div className="p-8 text-bg/65">Cargando…</div>;
   }
 
   return (
-    <div className="p-6 md:p-8 max-w-3xl mx-auto space-y-10">
-      <div>
-        <h1 className="text-headline-s font-bold text-bg">Fotos del sitio</h1>
-        <p className="text-body-s text-bg/50 mt-1">
-          Para los fondos, utiliza fotos panorámicas o grupales de la congregación y los espacios de la iglesia.
-          Evita retratos y primeros planos: la fotografía acompaña al contenido de las tarjetas de cristal.
-          Mientras no subas una, se conserva una foto real de respaldo.
-        </p>
+    <div className="space-y-10">
+      <AdminPageHeader title="Fotos del sitio" meta="Para los fondos, mejor fotos panorámicas o de grupo que retratos" />
+
+      <div className="panel-list">
+        {byPage(sitePhotos).map(([page, photos]) => (
+          <PhotoGroup key={page} title={page} photos={photos}>
+            {photos.map(p => (
+              <PhotoRow key={p.key} label={p.name} imageUrl={p.image_url} uploading={uploadingKey === p.key} onPick={e => handleSitePhoto(p.key, e.target.files[0])} />
+            ))}
+          </PhotoGroup>
+        ))}
+        {categories.length > 0 && (
+          <PhotoGroup title="Categorías de células" photos={categories}>
+            {categories.map(cat => (
+              <PhotoRow key={cat.ID} label={cat.name} sublabel={cat.age_group} imageUrl={cat.image_url} uploading={uploadingKey === `cat-${cat.ID}`} onPick={e => handleCategoryPhoto(cat, e.target.files[0])} />
+            ))}
+          </PhotoGroup>
+        )}
       </div>
-
-      <section>
-        <h2 className="text-title-m font-bold text-bg mb-4">Fondos y fotografías del sitio</h2>
-        <div className="space-y-3">
-          {sitePhotos.map(p => (
-            <PhotoRow
-              key={p.key}
-              label={p.label}
-              imageUrl={p.image_url}
-              uploading={uploadingKey === p.key}
-              onPick={e => handleSitePhoto(p.key, e.target.files[0])}
-            />
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="text-title-m font-bold text-bg mb-4">Categorías de células</h2>
-        <p className="text-label-m text-bg/50 mb-4 -mt-2">
-          Esta foto aparece en la vista previa del Home y en el panel de /celulas.
-        </p>
-        <div className="space-y-3">
-          {categories.map(cat => (
-            <PhotoRow
-              key={cat.ID}
-              label={cat.name}
-              sublabel={cat.age_group}
-              imageUrl={cat.image_url}
-              uploading={uploadingKey === `cat-${cat.ID}`}
-              onPick={e => handleCategoryPhoto(cat, e.target.files[0])}
-            />
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

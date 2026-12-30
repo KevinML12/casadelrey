@@ -6,6 +6,7 @@
 //  administra aparte, en /admin/site-photos (key voluntariado_<value>).
 // ============================================================
 import { useCallback, useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Button from '../../components/ui/Button';
@@ -65,9 +66,9 @@ function AreaForm({ onSave, onCancel, initialData }) {
         placeholder="Qué hace este departamento..."
       />
 
-      <fieldset className="rounded-[12px] border border-bg/15 p-4">
-        <legend className="px-2 text-14 font-semibold">Recomendaciones del cuestionario</legend>
-        <p className="text-13 text-bg/70 mb-3">Elige cómo descubrir este departamento. Sin etiquetas seguirá visible en el recorrido.</p>
+      <fieldset className="rounded-xl border border-bg/15 p-4">
+        <legend className="px-2 text-14">Recomendaciones del cuestionario</legend>
+        <p className="text-14 text-bg/65 mb-3">Elige cómo descubrir este departamento. Sin etiquetas seguirá visible en el recorrido.</p>
         <div className="grid sm:grid-cols-2 gap-3">{INTERESTS.map(([value,label])=><label key={value} className="flex items-center gap-3 min-h-11"><input type="checkbox" checked={(form.interests || []).includes(value)} onChange={()=>toggle('interests',value)} />{label}</label>)}</div>
 
       <div className="flex flex-wrap gap-4 border-t border-bg/10 mt-3 pt-3">{[['frente','Al frente'],['apoyo','Entre bastidores']].map(([value,label])=><label key={value} className="flex items-center gap-3 min-h-11"><input type="checkbox" checked={(form.visibility || []).includes(value)} onChange={()=>toggle('visibility',value)} />{label}</label>)}</div>
@@ -147,24 +148,17 @@ export default function AdminVolunteerAreas() {
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-6">
+    <div className="space-y-6">
       {error && <div role="alert" className="border border-rose/30 p-4 mb-5 rounded-xl">{error}<button type="button" className="min-h-11 ml-3 underline focus-ring" onClick={load}>Reintentar</button></div>}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-headline-s text-bg font-black leading-tight">Voluntariado — Departamentos</h1>
-          <p className="text-body-m text-bg/50 mt-0.5">
-            Los departamentos que se muestran en la página pública de Voluntariado. La foto de
-            cada uno se sube aparte, en Fotos del sitio (busca "Voluntariado").
-          </p>
-        </div>
+      <AdminPageHeader title="Departamentos" meta="Los que aparecen en Voluntariado. Su foto se cambia en Fotos del sitio">
         <Button variant="filled" onClick={() => { setEditing(null); setShowForm(!showForm); }}>
           {showForm ? 'Cancelar' : 'Nuevo departamento'}
         </Button>
-      </div>
+      </AdminPageHeader>
 
       {showForm && (
-        <div className="glass-light rounded-[24px] card-spring p-4 sm:p-6">
-          <h2 className="text-title-m mb-4">{editing ? 'Editar departamento' : 'Nuevo departamento'}</h2>
+        <div className="glass-light rounded-2xl card-spring p-4 sm:p-6">
+          <h2 className="text-18 mb-4">{editing ? 'Editar departamento' : 'Nuevo departamento'}</h2>
           <AreaForm
             initialData={editing}
             onSave={() => { setShowForm(false); setEditing(null); load(); }}
@@ -178,33 +172,33 @@ export default function AdminVolunteerAreas() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
         </div>
       ) : areas.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-16 gap-4">
-          <p className="text-body-l text-bg font-medium">Sin departamentos todavía</p>
+        <div className="panel-empty text-center">
+          <p className="font-medium text-16 text-bg">Sin departamentos todavía</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {areas.map(area => (
-            <div key={area.ID} className={`p-4 flex flex-col sm:flex-row gap-4 sm:items-center hover:bg-bg/6 transition-colors ${area.is_active ? '' : 'opacity-60'}`}>
+            <div key={area.ID} className={`py-4 flex flex-col sm:flex-row gap-4 sm:items-center  ${area.is_active ? '' : 'opacity-60'}`}>
               <div className="flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-0.5">
-                  <p className="text-title-s text-bg font-medium">{area.title}</p>
-                  <span className="text-label-s text-bg/50 px-2 py-0.5 rounded-full bg-bg/8 font-mono">{area.value}</span>
+                  <p className="font-medium text-16 text-bg">{area.title}</p>
+                  <span className="text-12 text-bg/65 px-2 py-0.5 rounded-full bg-bg/8 ">{area.value}</span>
                 </div>
-                {area.description && <p className="text-body-s text-bg/50">{area.description}</p>}
+                {area.description && <p className="text-14 text-bg/65">{area.description}</p>}
                 {area.why && (
-                  <p className="text-label-s text-bg/45 mt-1 line-clamp-2">¿Por qué aquí? {area.why}</p>
+                  <p className="text-12 text-bg/65 mt-1 line-clamp-2">¿Por qué aquí? {area.why}</p>
                 )}
               </div>
-              <div className="flex items-center gap-3 text-13 font-semibold shrink-0 self-end sm:self-center">
-                <button onClick={() => { setEditing(area); setShowForm(true); }} className="text-bg/55 hover:text-bg transition-colors">
+              <div className="flex items-center gap-3 text-14 shrink-0 self-end sm:self-center">
+                <button onClick={() => { setEditing(area); setShowForm(true); }} className="text-bg/65 hover:text-bg transition-colors">
                   Editar
                 </button>
                 <span className="text-bg/20">·</span>
-                <button onClick={() => handleToggle(area)} className="text-bg/55 hover:text-bg transition-colors">
+                <button onClick={() => handleToggle(area)} className="text-bg/65 hover:text-bg transition-colors">
                   {area.is_active ? 'Ocultar' : 'Mostrar'}
                 </button>
                 <span className="text-bg/20">·</span>
-                <button onClick={() => handleDelete(area.ID)} className="text-bg/55 hover:text-rose transition-colors">
+                <button onClick={() => handleDelete(area.ID)} className="text-bg/65 hover:text-rose transition-colors">
                   Eliminar
                 </button>
               </div>

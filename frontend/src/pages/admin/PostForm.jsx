@@ -29,8 +29,8 @@ function EditorToolbar({ editor }) {
     <button
       type="button"
       onClick={onClick}
-      className={`px-2 py-1 rounded-md text-12 font-semibold transition-colors ${
-        active ? "bg-bg text-white" : "text-bg/50 hover:bg-bg/8 hover:text-bg"
+      className={`px-2 py-1 rounded-md text-12 transition-colors ${
+        active ? "bg-bg text-white" : "text-bg/65 hover:bg-bg/8 hover:text-bg"
       }`}
     >
       {label}
@@ -171,14 +171,14 @@ export default function PostForm({ initial = EMPTY, onSave, onCancel, loading })
   };
 
   return (
-    <div className="glass-light rounded-[24px] card-spring p-6 mb-6 animate-fade-in">
+    <div className="glass-light rounded-2xl card-spring p-6 mb-6 animate-fade-in">
       <div className="flex items-center justify-between mb-5">
-        <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">
+        <p className="text-label-l text-bg/65 uppercase tracking-widest">
           {initial.ID ? "Editar post" : "Nuevo post"}
         </p>
         <button
           onClick={onCancel}
-          className="text-20 leading-none text-bg/50 hover:text-bg transition-colors"
+          className="text-20 leading-none text-bg/65 hover:text-bg transition-colors"
           aria-label="Cerrar"
         >
           ×
@@ -203,7 +203,7 @@ export default function PostForm({ initial = EMPTY, onSave, onCancel, loading })
         </div>
 
         <div>
-          <label className="block text-label-l text-bg/50 mb-1.5">
+          <label className="block text-label-l text-bg/65 mb-1.5">
             Imagen de portada
           </label>
           <div className="flex gap-2">
@@ -216,7 +216,7 @@ export default function PostForm({ initial = EMPTY, onSave, onCancel, loading })
               />
             </div>
             <label
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border border-bg/10 text-label-m font-medium cursor-pointer transition-colors ${uploading ? "opacity-50" : "hover:border-acento/40 hover:text-bg"} text-bg/50`}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border border-bg/10 text-label-m cursor-pointer transition-colors ${uploading ? "opacity-50" : "hover:border-acento/40 hover:text-bg"} text-bg/65`}
             >
               {uploading ? "Subiendo…" : "Subir"}
               <input
@@ -253,7 +253,7 @@ export default function PostForm({ initial = EMPTY, onSave, onCancel, loading })
             label={
               <>
                 Enlace a red social{" "}
-                <span className="font-normal text-bg/40">
+                <span className="font-normal text-bg/65">
                   (opcional — redirige al hacer clic)
                 </span>
               </>
@@ -283,9 +283,9 @@ export default function PostForm({ initial = EMPTY, onSave, onCancel, loading })
 
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label className="text-label-l text-bg/50">
+            <label className="text-label-l text-bg/65">
               Contenido{" "}
-              <span className="font-normal text-bg/40">
+              <span className="font-normal text-bg/65">
                 (opcional si hay enlace)
               </span>
             </label>
@@ -293,14 +293,14 @@ export default function PostForm({ initial = EMPTY, onSave, onCancel, loading })
               <button
                 type="button"
                 onClick={insertContentImage}
-                className="text-label-s text-bg/50 hover:text-bg transition-colors"
+                className="text-label-s text-bg/65 hover:text-bg transition-colors"
               >
                 Insertar imagen
               </button>
               <button
                 type="button"
                 onClick={() => setPreview((p) => !p)}
-                className="text-label-s text-bg/50 hover:text-bg transition-colors"
+                className="text-label-s text-bg/65 hover:text-bg transition-colors"
               >
                 {preview ? "Editor" : "Preview"}
               </button>

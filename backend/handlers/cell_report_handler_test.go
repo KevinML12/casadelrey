@@ -199,3 +199,36 @@ func TestApproveReport_ReporteNoEncontrado_Retorna404(t *testing.T) {
 	require.NoError(t, h.ApproveReport(c))
 	assert.Equal(t, http.StatusNotFound, rec.Code)
 }
+
+// El panel lee cell_name, cell_code, reports… Si la estructura pierde sus
+// nombres JSON, el servidor responde CellName y el resumen sale en blanco.
+func TestGetCellStats_PorCelula_UsaLosNombresQueLeeElPanel(t *testing.T) {
+	db, mock, sqlDB := newMockDB(t)
+	defer sqlDB.Close()
+	h := handlers.NewCellReportHandler(db)
+
+	mock.ExpectQuery(`SELECT count\(\*\) FROM "cell_reports"`).
+		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(2))
+	for range 4 {
+		mock.ExpectQuery(`SELECT COALESCE\(SUM\(`).
+			WillReturnRows(sqlmock.NewRows([]string{"sum"}).AddRow(0))
+	}
+	mock.ExpectQuery(`SELECT cell_name, cell_code, COUNT`).
+		WillReturnRows(sqlmock.NewRows([]string{"cell_name", "cell_code", "reports", "total_attendees", "converts", "reconciled", "total_offering"}).
+			AddRow("Guerreros del Rey", "H1", 2, 18, 2, 1, 350.0))
+
+	c, rec := newCtx(t, ctxOpts{method: "GET", role: "admin", userID: 1})
+	require.NoError(t, h.GetCellStats(c))
+	assert.Equal(t, http.StatusOK, rec.Code)
+
+	var resp struct {
+		ByCell []map[string]interface{} `json:"by_cell"`
+	}
+	decodeBody(t, rec, &resp)
+	require.Len(t, resp.ByCell, 1)
+	assert.Equal(t, map[string]interface{}{
+		"cell_name": "Guerreros del Rey", "cell_code": "H1", "reports": 2.0, "total_attendees": 18.0,
+		"converts": 2.0, "reconciled": 1.0, "total_offering": 350.0,
+	}, resp.ByCell[0])
+	require.NoError(t, mock.ExpectationsWereMet())
+}

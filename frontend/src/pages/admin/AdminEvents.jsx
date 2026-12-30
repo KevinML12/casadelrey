@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Input, { Textarea } from '../../components/ui/Input';
@@ -50,10 +51,10 @@ function EventForm({ initial, onSave, onCancel, loading }) {
   };
 
   return (
-    <div className="glass-light rounded-[24px] card-spring p-6 mb-6 animate-fade-in">
+    <div className="glass-light rounded-2xl card-spring p-6 mb-6 animate-fade-in">
       <div className="flex items-center justify-between mb-5">
-        <p className="text-label-l text-bg/45 font-semibold uppercase tracking-widest">{initial?.ID ? 'Editar evento' : 'Nuevo evento'}</p>
-        <button onClick={onCancel} className="text-20 leading-none text-bg/50 hover:text-bg transition-colors" aria-label="Cerrar">
+        <p className="text-14 text-bg/65">{initial?.ID ? 'Editar evento' : 'Nuevo evento'}</p>
+        <button onClick={onCancel} className="text-18 leading-none text-bg/65 hover:text-bg transition-colors" aria-label="Cerrar">
           ×
         </button>
       </div>
@@ -72,12 +73,12 @@ function EventForm({ initial, onSave, onCancel, loading }) {
         <Textarea label="Descripción" rows={3} value={form.description} onChange={set('description')} />
 
         <div>
-          <label className="block text-label-l text-bg/50 mb-1.5">Foto de portada</label>
+          <label className="block text-14 text-bg/65 mb-1.5">Foto de portada</label>
           <div className="flex gap-2">
             <div className="flex-1 min-w-0">
               <Input type="text" placeholder="https://..." value={form.cover_image} onChange={set('cover_image')} />
             </div>
-            <label className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border border-bg/10 text-label-m font-medium cursor-pointer transition-colors ${uploading ? 'opacity-50' : 'hover:border-acento/40 hover:text-bg'} text-bg/50`}>
+            <label className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border border-bg/10 text-12 cursor-pointer transition-colors ${uploading ? 'opacity-50' : 'hover:border-acento/40 hover:text-bg'} text-bg/65`}>
               {uploading ? 'Subiendo…' : 'Subir'}
               <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} disabled={uploading} />
             </label>
@@ -97,7 +98,7 @@ function EventForm({ initial, onSave, onCancel, loading }) {
           <input type="checkbox" checked={form.requires_payment}
             onChange={e => setForm(p => ({ ...p, requires_payment: e.target.checked }))}
             className="w-4 h-4 accent-acento" />
-          <span className="text-body-s text-bg">Este evento requiere pago</span>
+          <span className="text-14 text-bg">Este evento requiere pago</span>
         </label>
 
         {form.requires_payment && (
@@ -131,9 +132,9 @@ function EventDate({ dateStr }) {
   if (!dateStr) return null;
   const d = new Date(dateStr + 'T12:00:00');
   return (
-    <div className="w-12 h-12 rounded-xl bg-bg flex flex-col items-center justify-center shrink-0">
-      <span className="text-label-s text-white font-bold uppercase leading-none">{MONTH_SHORT[d.getMonth()]}</span>
-      <span className="text-headline-s text-white font-black leading-tight">{d.getDate()}</span>
+    <div className="w-12 shrink-0 text-center">
+      <span className="block text-24 leading-none tabular-nums text-bg">{d.getDate()}</span>
+      <span className="mt-1 block text-12 lowercase text-bg/65">{MONTH_SHORT[d.getMonth()]}</span>
     </div>
   );
 }
@@ -180,7 +181,7 @@ function EventRSVPs({ eventId, onChanged }) {
   };
 
   if (loading) return (
-    <div className="px-5 pb-4 flex items-center gap-2 text-body-s text-bg/50">
+    <div className="px-5 pb-4 flex items-center gap-2 text-14 text-bg/65">
       <div className="w-4 h-4 rounded-full border-2 border-bg/10 border-t-acento animate-spin" />
       Cargando confirmaciones…
     </div>
@@ -188,13 +189,13 @@ function EventRSVPs({ eventId, onChanged }) {
 
   if(error) return <div role="alert" className="px-5 pb-4 text-rose">{error}<button className="min-h-11 ml-3 underline focus-ring" onClick={()=>setRetry(value=>value+1)}>Reintentar</button></div>;
   if (!rsvps?.length) return (
-    <p className="px-5 pb-4 text-body-s text-bg/50">Sin confirmaciones aún.</p>
+    <p className="px-5 pb-4 text-14 text-bg/65">Sin confirmaciones aún.</p>
   );
 
   return (
     <div className="px-5 pb-4">
       <div className="flex items-center gap-2 mb-3">
-        <span className="text-label-s text-bg/50 uppercase tracking-widest">
+        <span className="text-12 text-bg/65">
           {meta?.total ?? rsvps.length} confirmaciones · {totAtts} asistentes estimados
         </span>
       </div>
@@ -202,15 +203,15 @@ function EventRSVPs({ eventId, onChanged }) {
         {rsvps.map(r => (
           <div key={r.ID} className="flex items-center gap-3 px-4 py-3">
             <div className="flex-1 min-w-0">
-              <p className="text-body-s text-bg font-medium">{r.name}</p>
-              <p className="text-label-s text-bg/50 [overflow-wrap:anywhere]">{r.email}{r.phone ? ` · ${r.phone}` : ''}</p>
-              <p className="text-12 text-bg/70 mt-1">{r.payment_status === 'pendiente' ? ((r.reservation_expires_at ? new Date(r.reservation_expires_at).getTime() : new Date(r.CreatedAt).getTime()+86400000) > Date.now() ? 'Pago pendiente · reserva temporal' : 'Reserva vencida · sin cupo retenido') : r.payment_status === 'rechazado' ? 'Pago rechazado · cupo liberado' : r.payment_status === 'verificado' ? 'Pago verificado' : 'Registro confirmado'}</p>
+              <p className="text-14 text-bg">{r.name}</p>
+              <p className="text-12 text-bg/65 [overflow-wrap:anywhere]">{r.email}{r.phone ? ` · ${r.phone}` : ''}</p>
+              <p className="text-12 text-bg/65 mt-1">{r.payment_status === 'pendiente' ? ((r.reservation_expires_at ? new Date(r.reservation_expires_at).getTime() : new Date(r.CreatedAt).getTime()+86400000) > Date.now() ? 'Pago pendiente · reserva temporal' : 'Reserva vencida · sin cupo retenido') : r.payment_status === 'rechazado' ? 'Pago rechazado · cupo liberado' : r.payment_status === 'verificado' ? 'Pago verificado' : 'Registro confirmado'}</p>
             </div>
             <Chip color="secondary">{r.attendee_count || 1} {r.attendee_count === 1 ? 'pers.' : 'pers.'}</Chip>
             <button
               onClick={() => handleCancel(r)}
               disabled={removing === r.ID}
-              className="shrink-0 text-13 font-semibold text-bg/55 hover:text-rose transition-colors disabled:opacity-40 disabled:pointer-events-none"
+              className="shrink-0 text-14 text-bg/65 hover:text-rose transition-colors disabled:opacity-40 disabled:pointer-events-none"
             >
               Cancelar
             </button>
@@ -280,21 +281,17 @@ export default function AdminEvents() {
   const hidden = events.filter(e => !e.is_active).length;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div>
 
       {error && <div role="alert" className="border border-rose/30 p-4 mb-5 rounded-xl">{error}<button className="min-h-11 ml-3 underline focus-ring" onClick={load}>Reintentar</button></div>}
       {/* Page header */}
-      <div className="flex items-center justify-between mb-8 gap-4 flex-wrap">
-        <div>
-          <h1 className="text-headline-s text-bg font-black leading-tight">Eventos</h1>
-          <p className="text-body-s text-bg/50 mt-0.5">{events.length} evento{events.length !== 1 ? 's' : ''}{hidden > 0 ? ` · ${hidden} oculto${hidden !== 1 ? 's' : ''}` : ''}</p>
-        </div>
+      <AdminPageHeader title="Eventos" meta={`${events.length} evento${events.length !== 1 ? "s" : ""}${hidden > 0 ? ` · ${hidden} oculto${hidden !== 1 ? "s" : ""}` : ""}`}>
         {!showForm && (
           <Button variant="filled" onClick={() => { setEditing(null); setShowForm(true); }}>
             Nuevo evento
           </Button>
         )}
-      </div>
+      </AdminPageHeader>
 
       {showForm && (
         // La «key» reinicia el formulario al pasar a otro evento: sin ella
@@ -304,18 +301,18 @@ export default function AdminEvents() {
       )}
 
       {loading ? <Spinner /> : events.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
+        <div className="panel-empty text-center">
           <div className="text-center">
-            <p className="text-body-l text-bg font-medium">Sin eventos</p>
-            <p className="text-body-s text-bg/50 mt-1">Crea el primero con el botón de arriba.</p>
+            <p className="font-medium text-16 text-bg">Sin eventos</p>
+            <p className="text-14 text-bg/65 mt-1">Crea el primero con el botón de arriba.</p>
           </div>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {events.map(ev => (
             <article key={ev.ID} aria-label={ev.title} className="group">
               <div
-                className="flex items-start gap-4 p-5 hover:bg-bg/8 transition-colors cursor-pointer"
+                className="flex cursor-pointer flex-wrap items-start gap-4 py-5 sm:flex-nowrap"
                 onClick={() => setExpanded(p => p === ev.ID ? null : ev.ID)}
               >
 
@@ -325,10 +322,10 @@ export default function AdminEvents() {
                 {/* Content */}
                 <div className="flex-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2 mb-1">
-                    <p className={`text-body-l font-medium ${ev.is_active ? 'text-bg' : 'text-bg/60'}`}>{ev.title}</p>
-                    <span className={`rounded-md px-2 py-1 text-11 font-semibold ${ev.is_active ? 'bg-bg text-white' : 'bg-bg/5 text-bg/60'}`}>{ev.is_active ? 'Publicado' : 'Oculto'}</span>
+                    <p className={`font-medium text-16 ${ev.is_active ? 'text-bg' : 'text-bg/65'}`}>{ev.title}</p>
+                    <Chip>{ev.is_active ? 'Publicado' : 'Oculto'}</Chip>
                   </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-body-s text-bg/50">
+                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-14 text-bg/65">
                     {ev.date && (
                       <span>
                         {new Date(ev.date + 'T12:00:00').toLocaleDateString('es-ES', {
@@ -340,9 +337,6 @@ export default function AdminEvents() {
                       <span>{ev.location}</span>
                     )}
                   </div>
-                  {ev.description && (
-                    <p className="text-body-s text-bg/50 mt-2 line-clamp-2 leading-relaxed">{ev.description}</p>
-                  )}
                   {ev.capacity > 0 && (
                     <Chip color={ev.is_full ? 'error' : 'default'} icon="groups" className="mt-2 w-fit">
                       {ev.attendee_count || 0}/{ev.capacity} cupos{ev.is_full ? ' · lleno' : ''}
@@ -351,18 +345,17 @@ export default function AdminEvents() {
                 </div>
 
                 {/* Trailing */}
-                <div className="flex items-center gap-3 text-13 font-semibold shrink-0 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 transition-opacity">
+                <div className="flex w-full shrink-0 items-center gap-5 pl-16 text-14 sm:w-auto sm:pl-0">
                   <button
                     onClick={(e) => { e.stopPropagation(); setEditing(ev); setShowForm(true); }}
-                    className="text-bg/55 hover:text-bg transition-colors"
+                    className="text-bg/65 hover:text-bg transition-colors"
                   >
                     Editar
                   </button>
-                  <span className="text-bg/20">·</span>
                   <button
                     onClick={(e) => { e.stopPropagation(); toggleVisible(ev); }}
                     disabled={toggling === ev.ID}
-                    className="text-bg/55 hover:text-bg transition-colors disabled:opacity-40"
+                    className="text-bg/65 hover:text-bg transition-colors disabled:opacity-40"
                   >
                     {toggling === ev.ID ? 'Guardando…' : ev.is_active ? 'Ocultar' : 'Mostrar'}
                   </button>

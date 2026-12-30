@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import Button from '../../components/ui/Button';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from "../../lib/apiClient";
 const ERRORS = {
   provider_400: "El proveedor rechazó los datos del envío.",
@@ -65,33 +67,23 @@ export default function AdminEmails() {
     }
   };
   return (
-    <div className="max-w-5xl mx-auto space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-28 font-bold text-bg">Correos</h1>
-          <p className="mt-2 text-14 text-bg/70">
-            Confirmaciones de eventos, donaciones y acciones de cuenta.
-          </p>
-        </div>
-        <button
-          onClick={load}
-          disabled={loading}
-          className="min-h-11 rounded-[12px] px-5 bg-bg text-white font-semibold text-14 focus-ring"
-        >
+    <div className="space-y-5">
+      <AdminPageHeader title="Correos">
+        <Button variant="outlined" onClick={load} disabled={loading}>
           {loading ? "Actualizando…" : "Actualizar"}
-        </button>
-      </div>
+        </Button>
+      </AdminPageHeader>
       {error && (
         <p
           role="alert"
-          className="rounded-[12px] bg-white/80 border border-rose/40 p-4 text-bg"
+          className="rounded-xl bg-white/80 border border-rose/40 p-4 text-bg"
         >
           {error}
         </p>
       )}
       {status && (
-        <section className="glass-light rounded-[16px] p-5 text-bg">
-          <h2 className="text-18 font-bold">
+        <section className="glass-light rounded-2xl p-5 text-bg">
+          <h2 className="font-medium text-18">
             {status.configured
               ? "Configuración de correo lista"
               : "Falta conectar Brevo"}
@@ -101,7 +93,7 @@ export default function AdminEmails() {
               ? "El servidor conserva los avisos ordinarios hasta siete días y procesa los reintentos seguros, con un máximo total de 250 envíos por 24 horas: hasta 225 avisos ordinarios y 25 lugares reservados para acciones de cuenta. Un aviso más reciente sustituye al anterior que todavía no se haya enviado."
               : "Los mensajes permanecen guardados. Configura la clave API, un remitente verificado y el frontend definitivo en Render para empezar a enviar."}
           </p>
-          <div className="mt-4 flex flex-wrap gap-4 text-13">
+          <div className="mt-4 flex flex-wrap gap-4 text-14">
             <span>
               Clave: {status.api_key_configured ? "configurada" : "pendiente"}
             </span>
@@ -123,9 +115,9 @@ export default function AdminEmails() {
       )}
       <section
         aria-label="Historial de correos"
-        className="glass-light rounded-[16px] overflow-hidden text-bg"
+        className="text-bg"
       >
-        <div className="divide-y divide-bg/15">
+        <div className="panel-list">
           {loading && !messages.length ? (
             <p role="status" className="p-5">
               Cargando correos…
@@ -141,14 +133,14 @@ export default function AdminEmails() {
                 className="p-5 flex flex-col sm:flex-row justify-between gap-4"
               >
                 <div className="min-w-0">
-                  <h2 className="font-semibold text-15 break-words">
+                  <h2 className=" text-14 break-words">
                     {item.subject}
                   </h2>
-                  <p className="mt-1 text-13 text-bg/65 break-all">
+                  <p className="mt-1 text-14 text-bg/65 break-all">
                     {item.recipient} ·{" "}
                     {new Date(item.created_at).toLocaleString("es-GT")}
                   </p>
-                  <p className="mt-2 text-13 font-semibold">
+                  <p className="mt-2 text-14">
                     {LABELS[item.status] || item.status} · Intentos:{" "}
                     {item.attempts}
                   </p>
@@ -159,7 +151,7 @@ export default function AdminEmails() {
                     </p>
                   )}
                   {item.status === "uncertain" && (
-                    <p className="mt-2 text-13 text-bg/75">
+                    <p className="mt-2 text-14 text-bg/75">
                       Comprueba el registro en Brevo antes de reenviar para
                       evitar duplicados.
                     </p>
@@ -170,7 +162,7 @@ export default function AdminEmails() {
                     <button
                       disabled={!status?.configured || busy === item.id}
                       onClick={() => retry(item.id)}
-                      className="self-start min-h-11 rounded-[10px] px-4 border border-bg/30 font-semibold text-13 disabled:opacity-45 focus-ring"
+                      className="self-start min-h-11 rounded-xl px-4 border border-bg/30 text-14 disabled:opacity-45 focus-ring"
                     >
                       {busy === item.id ? "Preparando…" : "Reintentar"}
                     </button>
@@ -188,7 +180,7 @@ export default function AdminEmails() {
           <button
             disabled={page === 1}
             onClick={() => setPage((n) => n - 1)}
-            className="min-h-11 px-4 rounded-[10px] border border-bg/30 disabled:opacity-40 focus-ring"
+            className="min-h-11 px-4 rounded-xl border border-bg/30 disabled:opacity-40 focus-ring"
           >
             Anterior
           </button>
@@ -196,7 +188,7 @@ export default function AdminEmails() {
           <button
             disabled={page * 15 >= total}
             onClick={() => setPage((n) => n + 1)}
-            className="min-h-11 px-4 rounded-[10px] border border-bg/30 disabled:opacity-40 focus-ring"
+            className="min-h-11 px-4 rounded-xl border border-bg/30 disabled:opacity-40 focus-ring"
           >
             Siguiente
           </button>

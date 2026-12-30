@@ -1,3 +1,4 @@
+import Chip from '../../components/ui/Chip';
 // ============================================================
 //  AdminProfile — perfil en el lenguaje del PANEL (modo claro estilo
 //  Apple), usado por /admin/profile y /leader/profile. Antes ambas rutas
@@ -6,6 +7,7 @@
 //  rompiendo la consistencia con el resto (Dashboard, Eventos, etc).
 // ============================================================
 import { useEffect, useState } from 'react';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import { useAuth } from '../../context/useAuth';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/apiClient';
@@ -36,8 +38,8 @@ function EditProfileForm({ user, onClose, onSaved }) {
   };
 
   return (
-    <form onSubmit={submit} className="glass-light rounded-[24px] card-spring p-6 md:p-7 mb-6 space-y-4 animate-fade-in">
-      <h2 className="text-16 font-bold text-bg tracking-tightish">Editar perfil</h2>
+    <form onSubmit={submit} className="glass-light rounded-2xl card-spring p-6 md:p-7 mb-6 space-y-4 animate-fade-in">
+      <h2 className="font-medium text-16 text-bg tracking-tightish">Editar perfil</h2>
       <div>
         <Input label="Nombre" value={name} onChange={e => setName(e.target.value)} required />
       </div>
@@ -77,8 +79,8 @@ function ChangePasswordForm({ onClose }) {
   };
 
   return (
-    <form onSubmit={submit} className="glass-light rounded-[24px] card-spring p-6 md:p-7 mb-6 space-y-4 animate-fade-in">
-      <h2 className="text-16 font-bold text-bg tracking-tightish">Cambiar contraseña</h2>
+    <form onSubmit={submit} className="glass-light rounded-2xl card-spring p-6 md:p-7 mb-6 space-y-4 animate-fade-in">
+      <h2 className="font-medium text-16 text-bg tracking-tightish">Cambiar contraseña</h2>
       <div>
         <Input label="Contraseña actual" type="password" value={current} onChange={e => setCurrent(e.target.value)} required />
       </div>
@@ -148,25 +150,19 @@ export default function AdminProfile() {
   const initial = (user?.name || user?.email || '?')[0].toUpperCase();
 
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div>
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-headline-s text-bg font-black leading-tight">Mi Perfil</h1>
-        <p className="text-body-s text-bg/50 mt-0.5">Tu cuenta y tus metas</p>
-      </div>
+      <AdminPageHeader title="Perfil" />
 
       {/* Identidad */}
-      <div className="glass-light rounded-[24px] card-spring p-6 md:p-7 mb-6 flex items-center gap-5">
-        <div className="w-16 h-16 rounded-full bg-bg flex items-center justify-center shrink-0">
-          <span className="text-26 font-bold text-white">{initial}</span>
+      <div className="glass-light rounded-2xl card-spring p-6 md:p-7 mb-6 flex items-center gap-5">
+        <div className="w-16 h-16 rounded-full bg-bg/[0.07] flex items-center justify-center shrink-0">
+          <span className="text-24 text-bg">{initial}</span>
         </div>
         <div className="min-w-0">
-          <p className="text-18 font-bold text-bg leading-tight truncate">{user?.name || 'Sin nombre'}</p>
-          <p className="text-14 text-bg/50 truncate">{user?.email}</p>
-          <span className="inline-flex items-center gap-1.5 mt-2 bg-bg/8 text-bg/70 px-2.5 py-0.5 rounded-full text-12 font-semibold capitalize">
-            <span className="w-1.5 h-1.5 rounded-full bg-acento" />
-            {user?.role || 'usuario'} · cuenta activa
-          </span>
+          <p className="font-medium text-18 text-bg leading-tight truncate">{user?.name || 'Sin nombre'}</p>
+          <p className="text-14 text-bg/65 truncate">{user?.email}</p>
+          <Chip className="mt-2 capitalize">{user?.role || 'usuario'} · cuenta activa</Chip>
         </div>
       </div>
 
@@ -187,8 +183,8 @@ export default function AdminProfile() {
       )}
 
       {/* Metas */}
-      <div className="glass-light rounded-[24px] card-spring p-6 md:p-7 mb-6">
-        <h2 className="text-16 font-bold text-bg tracking-tightish mb-5">Mis metas</h2>
+      <div className="glass-light rounded-2xl card-spring p-6 md:p-7 mb-6">
+        <h2 className="font-medium text-16 text-bg tracking-tightish mb-5">Mis metas</h2>
 
         <form onSubmit={addGoal} className="flex gap-2.5 mb-5">
           <Input
@@ -212,12 +208,12 @@ export default function AdminProfile() {
             <div className="w-5 h-5 rounded-full border-2 border-bg/12 border-t-acento animate-spin" />
           </div>
         ) : goals.length === 0 ? (
-          <p className="text-14 text-bg/50 py-3">Aún no tienes metas. ¡Agrega una!</p>
+          <p className="text-14 text-bg/65 py-3">Aún no tienes metas. ¡Agrega una!</p>
         ) : (
           <div className="space-y-2.5">
             {goals.map(g => (
               <div key={g.ID}
-                className={`flex items-center gap-3.5 p-4 rounded-[16px] bg-bg/4 border border-bg/10 ${g.completed ? 'opacity-60' : ''}`}>
+                className={`flex items-center gap-3.5 p-4 rounded-2xl bg-bg/4 border border-bg/10 ${g.completed ? 'opacity-60' : ''}`}>
                 <button
                   onClick={() => toggleGoal(g)}
                   aria-label={g.completed ? 'Marcar como pendiente' : 'Marcar como completada'}
@@ -226,15 +222,15 @@ export default function AdminProfile() {
                   }`}
                 />
                 <div className="flex-1 min-w-0">
-                  <p className={`text-14 font-medium text-bg ${g.completed ? 'line-through text-bg/45' : ''}`}>
+                  <p className={`text-14 text-bg ${g.completed ? 'line-through text-bg/65' : ''}`}>
                     {g.title}
                   </p>
                   {g.target_date && (
-                    <p className="text-12 text-bg/45 mt-0.5">Para: {g.target_date}</p>
+                    <p className="text-12 text-bg/65 mt-0.5">Para: {g.target_date}</p>
                   )}
                 </div>
                 <button onClick={() => deleteGoal(g.ID)}
-                  className="text-13 font-semibold text-bg/55 hover:text-rose transition-colors shrink-0">
+                  className="text-14 text-bg/65 hover:text-rose transition-colors shrink-0">
                   Eliminar
                 </button>
               </div>

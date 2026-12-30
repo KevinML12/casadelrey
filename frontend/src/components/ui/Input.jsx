@@ -8,9 +8,11 @@ import { useId } from 'react';
 
 const fieldBase = 'input-light';
 
-const labelCls  = 'block text-13 font-bold tracking-tightish text-bg/60 mb-2';
-const errorCls  = 'mt-1.5 text-13 font-medium text-rose';
-const helperCls = 'mt-1.5 text-13 text-bg/45';
+// field-* solo sirven para que el panel las dibuje más livianas (index.css);
+// las pantallas públicas de ingreso conservan su aspecto.
+const labelCls  = 'field-label block text-13 font-bold tracking-tightish text-bg/60 mb-2';
+const errorCls  = 'field-note mt-1.5 text-13 font-medium text-rose';
+const helperCls = 'field-note mt-1.5 text-13 text-bg/45';
 
 
 

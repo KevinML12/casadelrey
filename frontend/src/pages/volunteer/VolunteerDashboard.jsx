@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/useAuth';
+import { saludo } from '../../lib/greeting';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import Input, { Textarea } from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
-import StatCard from '../../components/ui/StatCard';
 import { useVolunteerAreas } from '../../lib/volunteerAreas';
 import { whatsappNumber } from '../../lib/whatsapp';
 import VolunteerReportForm from '../../components/sections/VolunteerReportForm';
@@ -18,7 +19,7 @@ const Spinner = () => (
 
 function GoalCard({ goal, onToggle, onDelete }) {
   return (
-    <div className={`flex items-start gap-4 p-4 transition-colors ${goal.completed ? 'opacity-60' : 'hover:bg-bg/6'}`}>
+    <div className={`flex items-start gap-4 py-4 ${goal.completed ? 'opacity-60' : ''}`}>
       <button
         onClick={() => onToggle(goal)}
         className={`mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
@@ -26,21 +27,21 @@ function GoalCard({ goal, onToggle, onDelete }) {
         }`}
       />
       <div className="flex-1 min-w-0">
-        <p className={`text-body-m font-medium ${goal.completed ? 'line-through text-bg/50' : 'text-bg'}`}>
+        <p className={`text-14 ${goal.completed ? 'line-through text-bg/65' : 'text-bg'}`}>
           {goal.title}
         </p>
         {goal.description && (
-          <p className="text-body-s text-bg/50 mt-1 leading-relaxed">{goal.description}</p>
+          <p className="text-14 text-bg/65 mt-1 leading-relaxed">{goal.description}</p>
         )}
         {goal.target_date && (
-          <p className="text-label-s text-bg/50 mt-2">
+          <p className="text-12 text-bg/65 mt-2">
             {new Date(goal.target_date + 'T12:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}
           </p>
         )}
       </div>
       <button
         onClick={() => onDelete(goal.ID)}
-        className="shrink-0 text-13 font-semibold text-bg/55 hover:text-rose transition-colors"
+        className="shrink-0 text-14 text-bg/65 hover:text-rose transition-colors"
       >
         Eliminar
       </button>
@@ -65,7 +66,7 @@ function NewGoalForm({ onSave, onCancel }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="glass-light rounded-[24px] card-spring space-y-3 p-4">
+    <form onSubmit={handleSubmit} className="glass-light rounded-2xl card-spring space-y-3 p-4">
       <Input
         value={form.title}
         onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
@@ -158,101 +159,77 @@ export default function VolunteerDashboard() {
   const completed = goals.filter(g => g.completed).length;
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-10 space-y-8">
-
-      {/* Bienvenida */}
-      <div className="glass-light rounded-[24px] card-spring overflow-hidden">
-        <div className="px-6 py-5">
-          <p className="text-label-m text-bg/50 mb-1">Bienvenido,</p>
-          <h1 className="text-headline-s text-bg font-black leading-tight">{user?.name}</h1>
-          {dept && (
-            <div className="flex items-center gap-2 mt-3">
-              <span className="text-label-l text-bg font-medium">{dept.label}</span>
-            </div>
-          )}
-        </div>
-        {dept && (
-          <div className="px-6 py-4 border-t border-bg/10">
-            <p className="text-body-s text-bg/50 leading-relaxed">{dept.desc}</p>
-          </div>
-        )}
+    <div className="space-y-10">
+      <div>
+        <AdminPageHeader title={`${saludo()}, ${(user?.name || 'bienvenido').split(' ')[0]}`} meta={dept?.label} />
+        {dept && <p className="-mt-4 max-w-2xl text-14 leading-relaxed text-bg/65">{dept.desc}</p>}
       </div>
 
       {/* Tu líder — comunicación directa (directorio /admin/leaders) */}
       {volunteer?.assigned_leader_name ? (
-        <section className="glass-light rounded-[24px] card-spring p-5">
-          <p className="text-label-s text-bg/50 uppercase tracking-widest mb-3">Tu líder</p>
-          <div className="flex items-center gap-4">
+        <section>
+          <h2 className="mb-3 text-18 font-medium text-bg">Tu líder</h2>
+          <div className="flex flex-wrap items-center gap-4">
             {myLeader?.photo_url ? (
               <img src={myLeader.photo_url} alt={volunteer.assigned_leader_name}
                 className="w-14 h-14 rounded-full object-cover border border-bg/10 shrink-0" />
             ) : (
-              <div className="w-14 h-14 rounded-full bg-bg/8 border border-bg/10 grid place-items-center shrink-0 text-title-m font-bold text-bg/50">
+              <div className="font-medium w-14 h-14 rounded-full bg-bg/8 border border-bg/10 grid place-items-center shrink-0 text-18 text-bg/65">
                 {(volunteer.assigned_leader_name || '?')[0].toUpperCase()}
               </div>
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-title-s text-bg font-medium truncate">{volunteer.assigned_leader_name}</p>
-              {myLeader?.area && <p className="text-body-s text-bg/50 truncate">{myLeader.area}</p>}
+              <p className="font-medium text-16 text-bg truncate">{volunteer.assigned_leader_name}</p>
+              {myLeader?.area && <p className="text-14 text-bg/65 truncate">{myLeader.area}</p>}
             </div>
-            <div className="flex gap-2 shrink-0">
+            <div className="flex min-w-0 flex-wrap gap-2">
               {whatsappNumber(myLeader?.phone) && (
                 <a
                   href={`https://wa.me/${whatsappNumber(myLeader.phone)}?text=${encodeURIComponent(`Hola ${volunteer.assigned_leader_name.split(' ')[0]}, soy ${user?.name || 'voluntario'} de ${dept?.label || 'voluntariado'}.`)}`}
                   target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-bg text-white text-label-m font-semibold hover:opacity-90 transition-opacity"
+                  className="focus-ring inline-flex min-h-11 items-center rounded-xl bg-bg px-5 text-14 font-medium text-white transition-opacity hover:opacity-90"
                 >
                   WhatsApp
                 </a>
               )}
               {myLeader?.email && (
                 <a href={`mailto:${myLeader.email}`} title={myLeader.email}
-                  className="flex items-center px-4 py-2 rounded-full border border-bg/10 text-bg/50 text-label-m font-semibold hover:text-bg hover:border-bg/20 transition-colors truncate max-w-[160px]">
+                  className="focus-ring inline-flex min-h-11 max-w-full items-center break-all rounded-xl border border-bg/15 px-5 text-14 text-bg transition-colors hover:bg-bg/5">
                   {myLeader.email}
                 </a>
               )}
             </div>
           </div>
           {!myLeader && (
-            <p className="text-body-s text-bg/50 mt-3">
+            <p className="text-14 text-bg/65 mt-3">
               Tu líder aún no tiene contacto en el directorio — pídele al equipo que lo agregue en el panel.
             </p>
           )}
         </section>
       ) : volunteer && (
-        <section className="glass-light rounded-[24px] card-spring border-dashed p-5 text-center">
-          <p className="text-body-s text-bg/50">
+        <section>
+          <p className="text-14 text-bg/65">
             Aún no te asignan líder. El equipo se comunicará contigo pronto.
           </p>
         </section>
       )}
 
-      {/* Stats rápidas */}
-      <div className="flex items-center justify-between mb-4 mt-8">
-        <h2 className="text-title-l text-bg font-bold">Resumen</h2>
-        <Button variant="filled" size="sm" onClick={() => setShowReportForm(true)}>
-          Nuevo Reporte
-        </Button>
-      </div>
-      
       {showReportForm && (
         <ModalWrapper onClose={() => setShowReportForm(false)} ariaLabel="Reporte de servicio">
           <VolunteerReportForm onSuccess={() => setReportRevision(value => value + 1)} />
         </ModalWrapper>
       )}
 
-      <VolunteerReports revision={reportRevision} />
-
-      <div className="grid grid-cols-2 gap-4">
-        <StatCard icon="task_alt" label="Pendientes" value={pending} tint="pri" />
-        <StatCard icon="check_circle" label="Completadas" value={completed} tint="ok" />
-      </div>
+      <VolunteerReports revision={reportRevision} action={<Button onClick={() => setShowReportForm(true)}>Nuevo Reporte</Button>} />
 
       {/* Mis metas */}
-      <section className="mt-8">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-title-l text-bg font-bold">Mis metas</h2>
-          <Button variant="filled" size="sm" onClick={() => setShowForm(s => !s)}>
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-18 font-medium text-bg">Mis metas</h2>
+            {goals.length > 0 && <p className="text-14 text-bg/65">{pending} por hacer · {completed} completadas</p>}
+          </div>
+          <Button variant="outlined" onClick={() => setShowForm(s => !s)}>
             {showForm ? 'Cancelar' : 'Nueva meta'}
           </Button>
         </div>
@@ -267,15 +244,9 @@ export default function VolunteerDashboard() {
         )}
 
         {loading ? <Spinner /> : goals.length === 0 ? (
-          <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-12 text-bg/50 gap-3">
-            <p className="text-body-m">Aún no tienes metas registradas.</p>
-            <button onClick={() => setShowForm(true)}
-              className="text-label-m text-bg hover:underline font-medium">
-              Crear tu primera meta →
-            </button>
-          </div>
+          <div className="panel-list"><div className="panel-empty text-center text-14 text-bg/65">Aún no tienes metas registradas.</div></div>
         ) : (
-          <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+          <div className="panel-list">
             {/* Pendientes primero */}
             {goals.filter(g => !g.completed).map(g => (
               <GoalCard key={g.ID} goal={g} onToggle={toggleGoal} onDelete={deleteGoal} />

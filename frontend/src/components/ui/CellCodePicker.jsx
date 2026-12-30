@@ -62,11 +62,11 @@ export default function CellCodePicker({ cellCode, cellType, onChange, disabled 
 
       {/* Preview del código generado */}
       {preview ? (
-        <span className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-bg text-white text-label-l font-bold font-mono">
+        <span className="inline-flex items-center gap-1.5 px-3 h-10 rounded-xl bg-bg text-white text-14">
           {preview}
         </span>
       ) : (
-        <span className="inline-flex items-center px-3 h-10 rounded-xl border border-dashed border-bg/15 text-label-m text-bg/40 font-mono">
+        <span className="inline-flex items-center px-3 h-10 rounded-xl border border-dashed border-bg/15 text-14 text-bg/65">
           —
         </span>
       )}

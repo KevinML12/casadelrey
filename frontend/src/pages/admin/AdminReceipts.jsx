@@ -1,4 +1,5 @@
 import ModalWrapper from '../../components/ui/ModalWrapper';
+import AdminPageHeader from '../../components/ui/AdminPageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import apiClient from '../../lib/apiClient';
 import useLatestRequest from '../../hooks/useLatestRequest';
@@ -33,23 +34,23 @@ function RevertSection({ receipt, onDone, onClose }) {
 
   if (!confirm) return (
     <button onClick={() => setConfirm(true)}
-      className="w-full flex items-center justify-center gap-2 h-10 rounded-xl border border-bg/10 text-label-l text-bg/50 hover:bg-bg/8 transition-colors">
+      className="w-full flex items-center justify-center gap-2 h-10 rounded-xl border border-bg/10 text-14 text-bg/65 hover:bg-bg/8 transition-colors">
       Revertir a pendiente
     </button>
   );
 
   return (
-    <div className="glass-light rounded-[24px] card-spring p-4 space-y-3 animate-fade-in">
-      <p className="text-body-s text-bg font-semibold">¿Revertir este comprobante a pendiente?</p>
-      <p className="text-body-s text-bg/50">Volverá a aparecer en la cola de verificación y deberás revisarlo nuevamente.</p>
-      <label className="block text-14 font-semibold">Motivo de la revisión<textarea value={reason} onChange={event=>setReason(event.target.value)} maxLength={255} className="input-light mt-2" rows={2} required /></label>
+    <div className="glass-light rounded-2xl card-spring p-4 space-y-3 animate-fade-in">
+      <p className="text-14 text-bg">¿Revertir este comprobante a pendiente?</p>
+      <p className="text-14 text-bg/65">Volverá a aparecer en la cola de verificación y deberás revisarlo nuevamente.</p>
+      <label className="block text-14">Motivo de la revisión<textarea value={reason} onChange={event=>setReason(event.target.value)} maxLength={255} className="input-light mt-2" rows={2} required /></label>
       <div className="flex gap-2">
         <button onClick={revert} disabled={loading || !reason.trim()}
-          className="flex-1 flex items-center justify-center gap-2 h-10 rounded-xl bg-bg text-white text-label-l font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity">
+          className="flex-1 flex items-center justify-center gap-2 h-10 rounded-xl bg-bg text-white text-14 hover:opacity-90 disabled:opacity-50 transition-opacity">
           {loading ? 'Revirtiendo…' : 'Sí, revertir'}
         </button>
         <button onClick={() => setConfirm(false)}
-          className="flex-1 h-10 rounded-xl border border-bg/10 text-label-l text-bg/50 hover:bg-bg/8 transition-colors">
+          className="flex-1 h-10 rounded-xl border border-bg/10 text-14 text-bg/65 hover:bg-bg/8 transition-colors">
           Cancelar
         </button>
       </div>
@@ -92,8 +93,8 @@ function VerifyModal({ receipt, onClose, onDone }) {
       <div className="grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-5">
 
         <div className="md:col-span-2 border-b border-bg/15 pb-4">
-          <h3 className="text-title-l text-bg font-bold">Verificar comprobante</h3>
-          <Link className="inline-flex min-h-11 items-center text-14 font-semibold underline focus-ring" to={`/admin/activity-log?resource=receipt&resource_id=${receipt.ID}`}>Ver historial de decisiones</Link>
+          <h3 className="font-medium text-18 text-bg">Verificar comprobante</h3>
+          <Link className="inline-flex min-h-11 items-center text-14 underline focus-ring" to={`/admin/activity-log?resource=receipt&resource_id=${receipt.ID}`}>Ver historial de decisiones</Link>
 
         </div>
 
@@ -101,7 +102,7 @@ function VerifyModal({ receipt, onClose, onDone }) {
         {receipt.receipt_image_url && (
           <div className="px-6 pt-5">
             <ReceiptFile receipt={receipt} />
-            <p className="text-label-s text-bg/50 mt-1.5 text-center">Toca la imagen para verla en tamaño completo</p>
+            <p className="text-12 text-bg/65 mt-1.5 text-center">Toca la imagen para verla en tamaño completo</p>
           </div>
         )}
 
@@ -115,9 +116,9 @@ function VerifyModal({ receipt, onClose, onDone }) {
             { label: 'Referencia', value: receipt.reference_number || '—' },
             { label: 'Propósito',  value: receipt.purpose || '—' },
           ].map(({ label, value }) => (
-            <div key={label} className="flex gap-2 text-body-s">
-              <span className="text-bg/50 w-24 shrink-0">{label}</span>
-              <span className="text-bg font-medium">{value}</span>
+            <div key={label} className="flex gap-2 text-14">
+              <span className="text-bg/65 w-24 shrink-0">{label}</span>
+              <span className="text-bg">{value}</span>
             </div>
           ))}
         </div>
@@ -131,10 +132,10 @@ function VerifyModal({ receipt, onClose, onDone }) {
               <div className="flex gap-3">
                 {['verificado', 'rechazado'].map(s => (
                   <button key={s} onClick={() => { setStatus(s); setConfirmStep(false); }}
-                    className={`flex-1 flex items-center justify-center gap-2 h-10 rounded-xl text-label-l font-semibold transition-colors ${
+                    className={`flex-1 flex items-center justify-center gap-2 h-10 rounded-xl text-14 transition-colors ${
                       status === s
                         ? s === 'verificado' ? 'bg-ter-con text-on-ter-con' : 'bg-err-con text-err'
-                        : 'border border-bg/10 text-bg/50 hover:bg-bg/8'
+                        : 'border border-bg/10 text-bg/65 hover:bg-bg/8'
                     }`}>
                     {s === 'verificado' ? 'Aprobar' : 'Rechazar'}
                   </button>
@@ -143,10 +144,10 @@ function VerifyModal({ receipt, onClose, onDone }) {
               {status === 'rechazado' && (
                 <textarea rows={2} value={reason} onChange={e => setReason(e.target.value)}
                   aria-label="Motivo del rechazo" maxLength={255} placeholder="Explica qué debe corregirse…"
-                  className="w-full px-4 py-2.5 rounded-xl border border-bg/10 bg-transparent text-body-s text-bg placeholder:text-bg/50 focus:outline-none focus:border-pri resize-none" />
+                  className="w-full px-4 py-2.5 rounded-xl border border-bg/10 bg-transparent text-14 text-bg placeholder:text-bg/65 focus:outline-none focus:border-pri resize-none" />
               )}
               <button onClick={handleAction} disabled={loading || (status === 'rechazado' && !reason.trim())}
-                className={`w-full flex items-center justify-center gap-2 h-11 rounded-xl text-label-l font-semibold transition-opacity disabled:opacity-50 ${
+                className={`w-full flex items-center justify-center gap-2 h-11 rounded-xl text-14 transition-opacity disabled:opacity-50 ${
                   status === 'rechazado' ? 'bg-err text-ink hover:opacity-90' : 'bg-bg text-white hover:opacity-90'
                 }`}>
                 {loading ? 'Guardando…' : status === 'rechazado' ? 'Rechazar comprobante' : 'Aprobar comprobante'}
@@ -157,19 +158,19 @@ function VerifyModal({ receipt, onClose, onDone }) {
           {/* Doble confirmación de rechazo */}
           {confirmStep && (
             <div className="rounded-2xl border-2 border-err bg-err-con/20 p-4 space-y-3 animate-fade-in">
-              <p className="text-body-s text-bg font-semibold">¿Confirmas el rechazo?</p>
-              <p className="text-body-s text-bg/50">
+              <p className="text-14 text-bg">¿Confirmas el rechazo?</p>
+              <p className="text-14 text-bg/65">
                 Esta acción guarda el rechazo y prepara un correo con un enlace seguro para corregir el comprobante.
                 Puedes revertirla después si cometiste un error.
               </p>
-              {reason && <p className="text-label-s text-err">Razón: {reason}</p>}
+              {reason && <p className="text-12 text-err">Razón: {reason}</p>}
               <div className="flex gap-2">
                 <button onClick={submit} disabled={loading}
-                  className="flex-1 flex items-center justify-center gap-2 h-10 rounded-xl bg-err text-ink text-label-l font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity">
+                  className="flex-1 flex items-center justify-center gap-2 h-10 rounded-xl bg-err text-ink text-14 hover:opacity-90 disabled:opacity-50 transition-opacity">
                   {loading ? 'Rechazando…' : 'Sí, rechazar'}
                 </button>
                 <button onClick={() => setConfirmStep(false)}
-                  className="flex-1 h-10 rounded-xl border border-bg/10 text-label-l text-bg/50 hover:bg-bg/8 transition-colors">
+                  className="flex-1 h-10 rounded-xl border border-bg/10 text-14 text-bg/65 hover:bg-bg/8 transition-colors">
                   Volver
                 </button>
               </div>
@@ -226,21 +227,12 @@ export default function AdminReceipts() {
   const pick      = value => { setPage(1); setFilter(value); };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div>
       {selected && <VerifyModal receipt={selected} onClose={() => setSelected(null)} onDone={load} />}
 
       {error && <div role="alert" className="border border-rose/30 p-4 mb-5 rounded-xl">{error}<button type="button" className="min-h-11 ml-3 underline focus-ring" onClick={load}>Reintentar</button></div>}
       {/* Header */}
-      <div className="flex items-start justify-between mb-8 gap-4 flex-wrap">
-        <div>
-          <h1 className="text-headline-s text-bg font-black">Comprobantes</h1>
-          <p className="text-body-s text-bg/50 mt-0.5">
-            {filter === 'pendiente'
-              ? <><span className="text-bg font-semibold">{total}</span> pendiente{total !== 1 ? 's' : ''} de verificar</>
-              : <>{total} registros · En esta página: <span className="text-bg font-semibold">{pending}</span> pendiente{pending !== 1 ? 's' : ''} de verificar</>}
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader title="Comprobantes" meta={`${total} registro${total !== 1 ? "s" : ""} · ${pending} por verificar en esta página`} />
 
       {/* Filtros */}
       <div className="flex gap-2 mb-6 flex-wrap">
@@ -256,16 +248,16 @@ export default function AdminReceipts() {
           <div className="w-6 h-6 rounded-full border-2 border-bg/10 border-t-pri animate-spin" />
         </div>
       ) : receipts.length === 0 ? (
-        <div className="glass-light rounded-[24px] card-spring flex flex-col items-center py-20 gap-4 text-bg/50">
-          <p className="text-body-l text-bg font-medium">Sin comprobantes</p>
-          <p className="text-body-s">Los comprobantes enviados por los usuarios aparecerán aquí.</p>
+        <div className="panel-empty text-center">
+          <p className="font-medium text-16 text-bg">Sin comprobantes</p>
+          <p className="text-14">Los comprobantes enviados por los usuarios aparecerán aquí.</p>
         </div>
       ) : (
-        <div className="glass-light rounded-[24px] card-spring overflow-hidden divide-y divide-bg/8">
+        <div className="panel-list">
           {receipts.map(r => {
             const st = STATUS[r.status] || STATUS.pendiente;
             return (
-              <div key={r.ID} className="flex items-start gap-4 p-5 hover:bg-bg/8 transition-colors">
+              <div key={r.ID} className="flex items-start gap-4 py-5 ">
 
                 {/* Miniatura */}
                 {r.receipt_image_url ? (
@@ -277,34 +269,34 @@ export default function AdminReceipts() {
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className="text-body-l text-bg font-medium">{r.payer_name}</span>
+                    <span className="font-medium text-16 text-bg">{r.payer_name}</span>
                     <Chip color={st.color}>{st.label}</Chip>
-                    <span className="text-label-l text-bg font-bold">Q{Number(r.amount).toFixed(2)}</span>
+                    <span className="text-14 text-bg">Q{Number(r.amount).toFixed(2)}</span>
                   </div>
-                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-body-s text-bg/50">
+                  <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-14 text-bg/65">
                     {r.bank_name && <span>{r.bank_name}</span>}
                     {r.reference_number && <span>{r.reference_number}</span>}
                     {r.payer_phone && <span>{r.payer_phone}</span>}
                     {r.purpose && <span>{r.purpose}</span>}
                   </div>
                   {r.rejection_reason && (
-                    <p className="text-label-s text-err mt-1.5">Rechazo: {r.rejection_reason}</p>
+                    <p className="text-12 text-err mt-1.5">Rechazo: {r.rejection_reason}</p>
                   )}
                 </div>
 
                 {/* Fecha + acción */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <p className="text-label-s text-bg/50 hidden sm:block">
+                  <p className="text-12 text-bg/65 hidden sm:block">
                     {r.CreatedAt ? new Date(r.CreatedAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }) : '—'}
                   </p>
                   {r.status === 'pendiente' && (
                     <button onClick={() => setSelected(r)}
-                      className="flex items-center gap-1.5 px-3 h-8 rounded-lg bg-bg text-white text-label-m font-semibold hover:opacity-90 transition-opacity">
+                      className="flex items-center gap-1.5 px-3 h-8 rounded-lg bg-bg text-white text-12 hover:opacity-90 transition-opacity">
                       Verificar
                     </button>
                   )}
                   {r.status !== 'pendiente' && (
-                    <button onClick={() => setSelected(r)} className="text-13 font-semibold text-bg/55 hover:text-bg transition-colors">
+                    <button onClick={() => setSelected(r)} className="text-14 text-bg/65 hover:text-bg transition-colors">
                       Ver detalle
                     </button>
                   )}
