@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { useApi, useApiResource, useSitePhoto, groupAlbums } from '../../lib/feed';
 import { bankInfo } from '../../lib/bankInfo';
 import { CITA_PASTOR, WILD_YOUTH } from '../../lib/identidad';
+import { useVida, LOCALES } from '../../lib/vida';
 import HomeHero from '../../components/sections/HomeHero';
 import SocialSection from '../../components/sections/SocialSection';
 import Foto, { Humo } from '../../components/ui/Foto';
 import PhotoImage from '../../components/ui/PhotoImage';
 import SectionStatus from '../../components/ui/SectionStatus';
-import Brote, { BroteLista, BroteItem, Tocable, Flota, Pieza, Deriva, Corre } from '../../components/ui/Brote';
+import Brote, { BroteLista, BroteItem, Tocable, Flota, Pieza, Telon, Palabras, Lectura, Iman, Crece, Deriva, Corre } from '../../components/ui/Brote';
 
 // ════════════════════════════════════════════════════════════════════
 //  INICIO
@@ -27,46 +28,10 @@ import Brote, { BroteLista, BroteItem, Tocable, Flota, Pieza, Deriva, Corre } fr
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const LOCALES = ['comunidad-templo', 'vol-alabanza', 'congregacion', 'vol-servidores', 'vol-danza', 'vol-oracion', 'vol-ninos', 'vol-protocolo', 'vol-multimedia', 'vol-pancartas', 'vol-logistica', 'vol-audiovisuales']
-  .map(name => `/images/backgrounds/${name}.webp`);
-// Fotos que ya tienen su lugar en esta página (o que no son de la vida de
-// la iglesia): no entran a la baraja.
-const CON_LUGAR = new Set(['about_pastores', 'about_visitanos', 'home_ubicacion', 'hero_oracion', 'home_agenda', 'home_celulas', 'home_mensajes', 'email_fondo']);
-
 const externo = value => {
   try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : null; }
   catch { return null; }
 };
-
-// Baraja con semilla: el mismo día da la misma mezcla para todos.
-function barajar(list, seed) {
-  const out = [...list];
-  let state = seed >>> 0;
-  const azar = () => {
-    state = (state + 0x6D2B79F5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(azar() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
-
-// Las fotos sueltas del collage. Devuelve una función: vida(n) es la
-// enésima foto de la mezcla de hoy.
-function useVida() {
-  const fotos = useApi('/site-photos');
-  const [semilla] = useState(() => { const hoy = new Date(); return hoy.getFullYear() * 372 + hoy.getMonth() * 31 + hoy.getDate(); });
-  return useMemo(() => {
-    const propias = [...new Set(Object.entries(fotos || {}).filter(([key, url]) => url && !CON_LUGAR.has(key)).map(([, url]) => url))];
-    const mezcla = barajar(propias.length >= 11 ? propias : [...propias, ...LOCALES], semilla);
-    return n => mezcla[n % mezcla.length];
-  }, [fotos, semilla]);
-}
 
 function useAngosto() {
   const [angosto, setAngosto] = useState(() => window.matchMedia('(max-width: 720px)').matches);
@@ -86,6 +51,8 @@ function useAngosto() {
 // poco para que las columnas terminen cerca unas de otras: con tres
 // categorías o con ocho, el mosaico queda parejo sin quedar alineado.
 const FORMAS = [4 / 5, 3 / 4, 1, 4 / 3, 3 / 4, 5 / 4];
+// Cada foto del mosaico se descubre desde un lado distinto.
+const LADOS = ['abajo', 'izquierda', 'arriba', 'derecha'];
 const entre = (value, min, max) => Math.min(max, Math.max(min, value));
 function Mosaico({ titulo, piezas, children }) {
   const angosto = useAngosto();
@@ -108,7 +75,7 @@ function Mosaico({ titulo, piezas, children }) {
     {pilas.map(pila => <Flota key={pila.index} fuerza={fuerza[pila.index]} className="s-mosaico__col" style={{ paddingTop: `${(arriba[pila.index] * 100 / cuantas).toFixed(2)}%` }}>
       <div className="s-mosaico__pila">
         {pila.index === 0 && <Brote className="s-mosaico__titulo">{titulo}</Brote>}
-        {pila.items.map((item, orden) => <Brote key={item.pieza.key} delay={0.05 * (orden + pila.index)}>{children(item.pieza, item.forma)}</Brote>)}
+        {pila.items.map((item, orden) => <Telon key={item.pieza.key} desde={LADOS[(orden * 2 + pila.index) % LADOS.length]} delay={0.09 * (orden + pila.index)}>{children(item.pieza, item.forma)}</Telon>)}
       </div>
     </Flota>)}
   </div>;
@@ -127,7 +94,7 @@ function Entrada({ vida }) {
   return <section aria-label="Quiénes somos" className="s-sec">
     <div className="s-ancho s-malla">
       <div className="s-entra__texto">
-        {settings.about_intro && <Brote as="p" className="s-entrada">{settings.about_intro}</Brote>}
+        {settings.about_intro && <Lectura as="p" className="s-entrada" texto={settings.about_intro} />}
         {avisos.length > 0 && <BroteLista aria-label="Avisos" className="s-filas s-filas--sin-fecha">
           {avisos.map(aviso => <BroteItem key={aviso.ID}><div>
             <h2 className="s-filas__nombre">{aviso.title}</h2>
@@ -136,8 +103,8 @@ function Entrada({ vida }) {
         </BroteLista>}
       </div>
       <div className="s-entra__fotos">
-        <Pieza fuerza={12}><Foto src={vida(0)} sizes="(max-width: 720px) 70vw, 360px" /></Pieza>
-        <Pieza fuerza={38} delay={0.12} className="s-montada s-entra__chica"><Foto src={vida(1)} sizes="(max-width: 720px) 44vw, 220px" /></Pieza>
+        <Pieza fuerza={12} desde="abajo"><Foto src={vida(0)} sizes="(max-width: 720px) 70vw, 360px" /></Pieza>
+        <Pieza fuerza={38} delay={0.28} desde="izquierda" className="s-montada s-entra__chica"><Foto src={vida(1)} sizes="(max-width: 720px) 44vw, 220px" /></Pieza>
       </div>
     </div>
   </section>;
@@ -153,7 +120,7 @@ function Celulas() {
     .filter(category => category.is_active !== false)
     .map(category => ({ key: category.ID || category.id, title: category.name, age: category.age_group, image: category.image_url || photo }));
   const titulo = <>
-    <h2 className="s-h2">Células</h2>
+    <Palabras as="h2" className="s-h2" texto="Células" />
     <p className="s-nota mt-2.5 text-15">Grupos que se reúnen en casas durante la semana.</p>
     <Link to="/celulas" className="s-enlace focus-ring mt-1">Encuentra tu célula</Link>
   </>;
@@ -199,10 +166,10 @@ function Agenda({ vida }) {
   return <section id="agenda" aria-label="Agenda de la comunidad" className="s-sec">
     <div className="s-ancho s-malla">
       <Brote className="s-agenda__cab">
-        <h2 className="s-h2">Próximos eventos</h2>
-        <Flota fuerza={30}><Foto src={primero?.image && photo ? photo : vida(3)} sizes="(max-width: 720px) 42vw, 220px" /></Flota>
+        <Palabras as="h2" className="s-h2" texto="Próximos eventos" />
+        <Pieza fuerza={30} delay={0.2} desde="derecha"><Foto src={primero?.image && photo ? photo : vida(3)} sizes="(max-width: 720px) 42vw, 220px" /></Pieza>
       </Brote>
-      <Pieza fuerza={14} className="s-agenda__destacado">
+      <Pieza fuerza={14} desde="izquierda" className="s-agenda__destacado">
         {primero
           ? <Tocable alza={4}><Link to={`/events?id=${primero.key}`} className="s-tarjeta focus-ring">
             <Foto src={primero.image || photo || vida(2)} sizes="(max-width: 720px) 100vw, 440px" claseRotulo="s-humo--destacado" rotulo={<>
@@ -241,16 +208,16 @@ function Vision() {
   const foto = photos.hero_oracion || photos.hero_nosotros || LOCALES[2];
   return <section aria-label="Nuestra visión" className="s-sec">
     <div className="s-ancho">
-      <Brote as="figure" className="s-foto s-escena s-sangra-der">
+      <Crece as="figure" origen="right center" className="s-foto s-escena s-sangra-der">
         <Deriva><PhotoImage src={foto} fallbackSrc={LOCALES[2]} alt="" sizes="100vw" className="s-foto__img" /></Deriva>
         <Humo src={foto}>
-          <blockquote className="s-escena__frase">{settings.about_vision}</blockquote>
+          <Palabras as="blockquote" className="s-escena__frase" texto={settings.about_vision} paso={0.028} />
           <div className="s-escena__pie">
-            <Tocable as="span" alza={2} className="inline-flex"><Link to="/about" className="s-cap s-cap--blanca focus-ring">Conoce la iglesia</Link></Tocable>
+            <Iman><Link to="/about" className="s-cap s-cap--blanca focus-ring">Conoce la iglesia</Link></Iman>
             <span>Nuestra visión</span>
           </div>
         </Humo>
-      </Brote>
+      </Crece>
     </div>
   </section>;
 }
@@ -265,7 +232,7 @@ function Pastores() {
   return <section aria-label="Pastores" className={`s-sec ${settings.about_vision ? 's-pastor--cruza' : ''}`}>
     <div className="s-ancho s-malla">
       <Brote className="s-pastor__texto">
-        <h2 className="s-h2">Pastores</h2>
+        <Palabras as="h2" className="s-h2" texto="Pastores" />
         <h3 className="s-h3">{names}</h3>
         {settings.about_pastors_description && <p className="s-texto">{settings.about_pastors_description}</p>}
         {/* La cita es del pastor Leonel: si el equipo cambia los nombres, se va con él. */}
@@ -274,7 +241,7 @@ function Pastores() {
           <figcaption className="s-nota">{CITA_PASTOR.autor}</figcaption>
         </figure>}
       </Brote>
-      <Pieza fuerza={26} delay={0.08} className="s-montada s-pastor__foto"><Foto src={photos.about_pastores} alt={names} sizes="(max-width: 720px) 58vw, 360px" /></Pieza>
+      <Pieza fuerza={26} delay={0.1} desde="arriba" className="s-montada s-pastor__foto"><Foto src={photos.about_pastores} alt={names} sizes="(max-width: 720px) 58vw, 360px" /></Pieza>
     </div>
   </section>;
 }
@@ -284,10 +251,10 @@ function WildYouth({ vida }) {
   return <section aria-label={WILD_YOUTH.nombre} className="s-sec">
     <div className="s-ancho s-malla s-wy">
       <Brote className="s-wy__frase">
-        <h2 className="s-frase">{WILD_YOUTH.frase}</h2>
+        <Palabras as="h2" className="s-frase" texto={WILD_YOUTH.frase} paso={0.07} />
         <p className="s-nota">{WILD_YOUTH.nota}</p>
       </Brote>
-      <Pieza fuerza={34} delay={0.06} className="s-wy__alta"><Foto src={vida(4)} sizes="(max-width: 720px) 78vw, 360px" /></Pieza>
+      <Pieza fuerza={34} delay={0.1} desde="derecha" className="s-wy__alta"><Foto src={vida(4)} sizes="(max-width: 720px) 78vw, 360px" /></Pieza>
       <div className="s-wy__datos">
         <BroteLista className="s-filas s-filas--sin-fecha">
           {WILD_YOUTH.filas.map(fila => <BroteItem key={fila.nombre}><div>
@@ -298,8 +265,8 @@ function WildYouth({ vida }) {
         <a href={WILD_YOUTH.instagram} target="_blank" rel="noopener noreferrer" className="s-enlace s-mas focus-ring">Instagram {WILD_YOUTH.usuario}</a>
       </div>
       <div className="s-wy__media">
-        <Pieza fuerza={10}><Foto src={vida(5)} sizes="(max-width: 720px) 82vw, 360px" /></Pieza>
-        <Pieza fuerza={40} delay={0.12} className="s-montada s-wy__chica"><Foto src={vida(6)} sizes="(max-width: 720px) 36vw, 170px" /></Pieza>
+        <Pieza fuerza={10} desde="abajo"><Foto src={vida(5)} sizes="(max-width: 720px) 82vw, 360px" /></Pieza>
+        <Pieza fuerza={40} delay={0.3} desde="izquierda" className="s-montada s-wy__chica"><Foto src={vida(6)} sizes="(max-width: 720px) 36vw, 170px" /></Pieza>
       </div>
     </div>
   </section>;
@@ -328,16 +295,16 @@ function Mensajes({ vida }) {
     </>} />;
   return <section id="mensajes" aria-label="Mensajes de la comunidad" className="s-sec">
     <div className="s-ancho s-malla">
-      <Brote as="h2" className="s-h2 s-mensajes__titulo">Mensajes</Brote>
+      <Palabras as="h2" className="s-h2 s-mensajes__titulo" texto="Mensajes" />
       <div className="s-mensajes__destacado">
-        <Pieza fuerza={14}>
+        <Pieza fuerza={14} desde="derecha">
           {primero
             ? <Tocable alza={4}>{primero.href
               ? <a href={primero.href} target="_blank" rel="noopener noreferrer" className="s-tarjeta focus-ring">{tarjeta}</a>
               : <Link to={primero.to} className="s-tarjeta focus-ring">{tarjeta}</Link>}</Tocable>
             : <Foto src={photo || vida(7)} sizes="(max-width: 720px) 100vw, 540px" />}
         </Pieza>
-        <Pieza fuerza={36} delay={0.12} className="s-montada s-mensajes__chica"><Foto src={primero?.image && photo ? photo : vida(8)} sizes="180px" /></Pieza>
+        <Pieza fuerza={36} delay={0.3} desde="arriba" className="s-montada s-mensajes__chica"><Foto src={primero?.image && photo ? photo : vida(8)} sizes="180px" /></Pieza>
       </div>
       <div className="s-mensajes__lista">
         {!listo
@@ -367,20 +334,20 @@ function Galeria() {
   return <section id="galeria-preview" aria-label="Álbumes de la comunidad" className="s-sec">
     <div className="s-ancho">
       <Brote className="s-cab">
-        <h2 className="s-h2">Galería</h2>
+        <Palabras as="h2" className="s-h2" texto="Galería" />
         <Link to="/gallery" className="s-enlace focus-ring">Explorar galería</Link>
       </Brote>
       {resource.loading || resource.error
         ? <SectionStatus resource={resource} label="los álbumes" />
         : albums.length === 0
           ? <p className="s-estado">Sin álbumes publicados aún.</p>
-          : <Corre><BroteLista className="s-tira">
-            {albums.map(([title, list]) => <BroteItem key={title}><Tocable>
+          : <Corre><ol className="s-tira">
+            {albums.map(([title, list], index) => <li key={title}><Telon desde={index % 2 ? 'arriba' : 'abajo'} delay={0.12 * index}><Tocable>
               <Link to={`/gallery?album=${encodeURIComponent(title)}`} className="s-tarjeta focus-ring">
                 <Foto src={list[0].thumbnail_url || list[0].url} sizes="(max-width: 720px) 76vw, 400px" rotulo={<><h3>{title}</h3><span>{list.length === 1 ? '1 foto' : `${list.length} fotos`}</span></>} />
               </Link>
-            </Tocable></BroteItem>)}
-          </BroteLista></Corre>}
+            </Tocable></Telon></li>)}
+          </ol></Corre>}
     </div>
   </section>;
 }
@@ -399,7 +366,7 @@ function Visitanos() {
   return <section id="ubicacion" aria-label="Visítanos y escucha" className="s-sec s-sec--fin">
     <div className="s-ancho s-malla">
       <Brote className="s-visita__texto s-lado">
-        <h2 className="s-h2">Visítanos</h2>
+        <Palabras as="h2" className="s-h2" texto="Visítanos" />
         {settings.about_podcast_schedule && <p className="s-nota">{schedule}</p>}
         {podcast && <p><a href={podcast} target="_blank" rel="noopener noreferrer" className="s-enlace focus-ring">Escuchar podcast</a></p>}
         <p><Link to="/conectate" className="s-enlace focus-ring">¿Primera vez? Conéctate</Link></p>
@@ -407,16 +374,16 @@ function Visitanos() {
       <div className="s-visita__escena">
         {resource.loading || resource.error
           ? <SectionStatus resource={resource} label="la información de visita" />
-          : settings.about_address && <Brote as="figure" className="s-foto s-escena s-sangra-izq" delay={0.06}>
+          : settings.about_address && <Crece as="figure" origen="left center" className="s-foto s-escena s-sangra-izq">
             <Deriva><PhotoImage src={foto} fallbackSrc={LOCALES[0]} alt="" sizes="(max-width: 720px) 100vw, 800px" className="s-foto__img" /></Deriva>
             <Humo src={foto}><div className="s-fila">
               <p className="s-escena__dir">{settings.about_address}</p>
               <div className="s-botones shrink-0">
-                {map && <Tocable as="span" alza={2} className="inline-flex"><a href={map} target="_blank" rel="noopener noreferrer" className="s-cap s-cap--blanca focus-ring">Cómo llegar</a></Tocable>}
-                {whatsapp && <Tocable as="span" alza={2} className="inline-flex"><a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="s-cap s-cap--vidrio focus-ring">WhatsApp</a></Tocable>}
+                {map && <Iman><a href={map} target="_blank" rel="noopener noreferrer" className="s-cap s-cap--blanca focus-ring">Cómo llegar</a></Iman>}
+                {whatsapp && <Iman><a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="s-cap s-cap--vidrio focus-ring">WhatsApp</a></Iman>}
               </div>
             </div></Humo>
-          </Brote>}
+          </Crece>}
       </div>
     </div>
   </section>;

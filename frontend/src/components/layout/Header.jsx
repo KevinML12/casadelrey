@@ -120,6 +120,8 @@ export default function Header() {
   ];
   return (
     <motion.header
+      // La barra baja a su sitio al abrir el sitio.
+      initial={reducedMotion ? false : { y: '-110%' }}
       animate={{ y: hidden ? '-110%' : '0%' }}
       transition={reducedMotion ? { duration: 0 } : RESORTE_VIVO}
       onFocusCapture={() => setHidden(false)}

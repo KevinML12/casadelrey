@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useApi } from "../../lib/feed";
 import { LEMA, titular } from "../../lib/identidad";
-import { RESORTE } from "../../lib/motion";
+import { RESORTE, CURVA_TELON } from "../../lib/motion";
 import CrossfadePhoto from "../ui/CrossfadePhoto";
-import { Tocable } from "../ui/Brote";
+import { Iman, Palabras } from "../ui/Brote";
 
 const FALLBACK = "/images/bg-hero.jpg";
 const brand = {
@@ -40,6 +40,16 @@ export default function HomeHero() {
   const events = useApi("/events/");
   const settings = useApi("/settings") || {};
   const reduced = useReducedMotion();
+  // Profundidad con el scroll: mientras la portada sale, la foto baja más
+  // despacio que la página y el texto se adelanta y se desvanece.
+  const portada = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: portada,
+    offset: ["start start", "end start"],
+  });
+  const fotoY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
+  const textoY = useTransform(scrollYProgress, [0, 1], [0, -90]);
+  const textoOpacidad = useTransform(scrollYProgress, [0, 0.62], [1, 0]);
   const [selected, setSelected] = useState(null);
   const [shown, setShown] = useState(null);
   const [failedVideos, setFailedVideos] = useState({});
@@ -137,8 +147,33 @@ export default function HomeHero() {
       : "/conectate";
   const map = current.type === "hero" ? externo(settings.about_map_url) : null;
 
+  // Llegada: sube y se asienta. `turno` escalona las piezas de la portada.
+  const llega = (turno) =>
+    reduced
+      ? {}
+      : {
+          initial: { opacity: 0, y: 22 },
+          animate: { opacity: 1, y: 0 },
+          transition: { ...RESORTE, delay: 0.28 + turno * 0.1 },
+        };
+  // Los botones saltan a su sitio, uno tras otro.
+  const salta = (turno) =>
+    reduced
+      ? {}
+      : {
+          initial: { opacity: 0, scale: 0.72, y: 14 },
+          animate: { opacity: 1, scale: 1, y: 0 },
+          transition: {
+            type: "spring",
+            stiffness: 260,
+            damping: 17,
+            delay: 0.55 + turno * 0.11,
+          },
+        };
+
   return (
     <section
+      ref={portada}
       id="inicio"
       aria-label="Presentación de la iglesia"
       className="s-portada"
@@ -148,9 +183,13 @@ export default function HomeHero() {
       <div className="absolute inset-0 overflow-hidden">
       <motion.div
         className="absolute inset-0"
-        initial={reduced ? false : { scale: 1.06 }}
+        style={reduced ? undefined : { y: fotoY }}
+      >
+      <motion.div
+        className="absolute inset-0"
+        initial={reduced ? false : { scale: 1.2 }}
         animate={{ scale: 1 }}
-        transition={{ duration: reduced ? 0 : 1.8, ease: [0.2, 0.8, 0.2, 1] }}
+        transition={{ duration: reduced ? 0 : 2.6, ease: CURVA_TELON }}
       >
         <CrossfadePhoto
           src={photograph}
@@ -199,9 +238,13 @@ export default function HomeHero() {
           />
         )}
       </motion.div>
+      </motion.div>
       </div>
       <div className="s-portada__sombra" aria-hidden="true" />
-      <div className="s-humo s-portada__humo">
+      <motion.div
+        className="s-humo s-portada__humo"
+        style={reduced ? undefined : { y: textoY, opacity: textoOpacidad }}
+      >
         <div
           role="region"
           aria-roledescription="carrusel"
@@ -220,26 +263,32 @@ export default function HomeHero() {
             }
           }}
         >
-          <motion.div
-            key={current.key}
-            className="s-fila"
-            initial={reduced ? false : { opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={RESORTE}
-          >
+          <div key={current.key} className="s-fila">
             <div className="min-w-0">
-              <h1 className={`s-h1 ${title.length > 40 ? "s-h1--larga" : ""}`}>
-                {title}
-              </h1>
+              <Palabras
+                as="h1"
+                alVer={false}
+                delay={0.12}
+                paso={0.075}
+                className={`s-h1 ${title.length > 40 ? "s-h1--larga" : ""}`}
+                texto={title}
+              />
               {subtitle && (
-                <p className="s-portada__sub line-clamp-3">{subtitle}</p>
+                <motion.p {...llega(1)} className="s-portada__sub line-clamp-3">
+                  {subtitle}
+                </motion.p>
               )}
-              {detail && <p className="s-portada__dato">{detail}</p>}
+              {detail && (
+                <motion.p {...llega(2)} className="s-portada__dato">
+                  {detail}
+                </motion.p>
+              )}
             </div>
             {(current.ctaText || map) && (
               <div className="s-botones shrink-0">
                 {current.ctaText && (
-                  <Tocable as="span" alza={2} className="inline-flex">
+                  <motion.span {...salta(0)} className="inline-flex">
+                  <Iman>
                     {/^https?:\/\//i.test(ctaUrl) ? (
                       <a
                         href={ctaUrl}
@@ -254,10 +303,12 @@ export default function HomeHero() {
                         {current.ctaText}
                       </Link>
                     )}
-                  </Tocable>
+                  </Iman>
+                  </motion.span>
                 )}
                 {map && (
-                  <Tocable as="span" alza={2} className="inline-flex">
+                  <motion.span {...salta(1)} className="inline-flex">
+                  <Iman>
                     <a
                       href={map}
                       target="_blank"
@@ -266,13 +317,18 @@ export default function HomeHero() {
                     >
                       Cómo llegar
                     </a>
-                  </Tocable>
+                  </Iman>
+                  </motion.span>
                 )}
               </div>
             )}
-          </motion.div>
+          </div>
           {slides.length > 1 && (
-            <nav aria-label="Navegar portadas" className="s-portada__paso">
+            <motion.nav
+              {...(reduced ? {} : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.8, delay: 1 } })}
+              aria-label="Navegar portadas"
+              className="s-portada__paso"
+            >
               <button type="button" onClick={() => go(-1)} className="focus-ring">
                 <span>Anterior</span>
                 <span className="sr-only">: {neighbour(-1)}</span>
@@ -284,10 +340,10 @@ export default function HomeHero() {
                 <span>Siguiente</span>
                 <span className="sr-only">: {neighbour(1)}</span>
               </button>
-            </nav>
+            </motion.nav>
           )}
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import PhotoImage from './PhotoImage';
 
 const RESPALDO = '/images/backgrounds/congregacion.webp';
@@ -21,9 +22,21 @@ export function Humo({ src, as: Tag = 'figcaption', className = '', children }) 
 }
 
 // Foto del sitio público: una sola esquina (18 px). Si lleva rótulo, va
-// sobre humo. Si la foto falla, queda la de respaldo: nunca un hueco.
+// sobre humo. Si la foto falla, queda la de respaldo: nunca un hueco. La
+// imagen se funde al llegar, así una foto lenta no aparece de golpe.
 export default function Foto({ src, alt = '', sizes, className = '', style, rotulo, claseRotulo = 's-humo--rotulo' }) {
-  return <figure className={`s-foto ${className}`} style={style}>
+  const marco = useRef(null);
+  const [lista, setLista] = useState(false);
+  useEffect(() => {
+    const img = marco.current?.querySelector('img.s-foto__img');
+    if (!img) return undefined;
+    const listo = () => setLista(true);
+    if (img.complete && img.naturalWidth) Promise.resolve().then(listo);
+    img.addEventListener('load', listo);
+    img.addEventListener('error', listo);
+    return () => { img.removeEventListener('load', listo); img.removeEventListener('error', listo); };
+  }, []);
+  return <figure ref={marco} className={`s-foto ${className}`} style={style} data-foto-lista={lista || undefined}>
     <PhotoImage src={src || RESPALDO} fallbackSrc={RESPALDO} alt={alt} sizes={sizes} className="s-foto__img" />
     {rotulo && <Humo src={src} className={claseRotulo}>{rotulo}</Humo>}
   </figure>;
