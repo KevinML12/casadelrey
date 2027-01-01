@@ -420,8 +420,9 @@ test("member maintains goals and cannot register or promote an account publicly"
 }) => {
   await login(page, "member");
   await page.goto("/profile");
+  // Por su nombre accesible, no por el texto de ejemplo del campo.
   await page
-    .getByPlaceholder("Nueva meta...")
+    .getByLabel("Nueva meta", { exact: true })
     .fill("Meta de acompañamiento E2E");
   await page.getByRole("button", { name: "Agregar meta", exact: true }).click();
   const goal = page
