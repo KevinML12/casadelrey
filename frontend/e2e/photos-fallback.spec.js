@@ -1,8 +1,8 @@
 // ============================================================
 //  E2E — Photos Fallback
-//  Valida que el sistema de fondos fotográficos (SectionBg,
-//  PageHero, App.jsx background global antiguo si aplica)
-//  esté renderizando una foto de fondo en las rutas principales.
+//  Valida que las páginas principales pinten sus fotos (la
+//  apertura de cada página y las fotos del collage) aunque la
+//  API de fotos no responda: siempre queda la foto de respaldo.
 //  Esto blinda el comportamiento de la SPA frente a fallos
 //  de la API de settings en producción.
 // ============================================================
@@ -10,20 +10,18 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Sistema de Fondos (Fotos Fallback)', () => {
   test('las páginas principales siempre renderizan fotos de fondo', async ({ page }) => {
-    // Verificamos que las páginas que usan SectionBg o ParallaxImg
-    // efectivamente monten al menos una imagen de fondo.
+    // Cada página abre con una foto (ui/Apertura.jsx): debe montarse
+    // al menos una imagen.
     const rutas = [
-      '/', // Home (usa SectionBg por sección)
-      '/about', // Nosotros (usa PageHero y SectionBg)
-      '/celulas', // Células (usa SectionBg)
+      '/', // Inicio
+      '/about', // Nosotros
+      '/celulas', // Células
     ];
 
     for (const ruta of rutas) {
       await page.goto(ruta);
       
-      // Buscamos cualquier imagen que funcione como fondo (por clases comunes de nuestro sistema)
-      // SectionBg usa: img.absolute.inset-0.w-full.h-full.pointer-events-none
-      // ParallaxImg usa: img.absolute.inset-0.w-full.h-full.object-cover
+      // La primera foto de la página: la de su apertura.
       const bgImage = page.locator('img[src*="/images/"]').first();
       
       // Debe haber montado una imagen

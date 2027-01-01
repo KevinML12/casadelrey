@@ -10,7 +10,9 @@ import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
 import { compressImageIfNeeded } from '../../lib/compressImage';
 
-// La etiqueta viene como "Página — Foto": se usa para agrupar por página.
+// La etiqueta viene como "Página — dónde sale la foto": se usa para
+// agrupar por página. Los nombres los pone el backend (knownSlots); este
+// mapa y el reemplazo de abajo solo traducen los de una API anterior.
 const PAGE_NAMES = { Home: 'Inicio', 'Login/Recuperación': 'Ingreso', 'Crear cuenta': 'Ingreso', 'Mi Perfil': 'Ingreso', Correos: 'Correos que se envían' };
 const byPage = (photos) => {
   const pages = new Map();
@@ -18,7 +20,7 @@ const byPage = (photos) => {
     const [page, ...rest] = (photo.label || photo.key).split(' — ');
     const name = PAGE_NAMES[page] || page;
     if (!pages.has(name)) pages.set(name, []);
-    pages.get(name).push({ ...photo, name: (rest.join(' — ') || page).replace(' (foto extra para el carrusel, opcional)', ', segunda foto (opcional)') });
+    pages.get(name).push({ ...photo, name: (rest.join(' — ') || page).replace(/ \(foto extra[^)]*\)/, ', segunda foto (opcional)') });
   }
   return [...pages];
 };
@@ -111,7 +113,7 @@ export default function AdminSitePhotos() {
 
   return (
     <div className="space-y-10">
-      <AdminPageHeader title="Fotos del sitio" meta="Para los fondos, mejor fotos panorámicas o de grupo que retratos" />
+      <AdminPageHeader title="Fotos del sitio" meta="Cada nombre dice dónde sale la foto. Mejor horizontales o de grupo que retratos" />
 
       <div className="panel-list">
         {byPage(sitePhotos).map(([page, photos]) => (

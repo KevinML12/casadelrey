@@ -52,3 +52,17 @@ export const PRESS_MICRO = {
   whileTap: { scale: 0.97 },
   transition: { duration: DUR.fast, ease: EASE_OUT },
 };
+
+// ── Movimiento natural (dic-2026) ───────────────────────────────────
+// Las tarjetas y las escenas del sitio se mueven con resorte, no con
+// una duración fija: algo con peso que llega, frena y se asienta. Dos
+// resortes y ninguno más.
+// Llegada: entra al aparecer en pantalla. Amortiguado para que se
+// asiente sin rebotar; un rebote visible en una foto se lee como juguete.
+export const RESORTE = { type: 'spring', stiffness: 150, damping: 24, mass: 1 };
+// Respuesta: lo que sigue al cursor o al dedo. Más tenso y más liviano,
+// para que conteste de inmediato.
+export const RESORTE_VIVO = { type: 'spring', stiffness: 380, damping: 28, mass: 0.7 };
+// Telón: lo que usa una foto al descubrirse. Arranca rápido y frena muy
+// largo, como una cortina pesada que termina de abrirse sola.
+export const CURVA_TELON = [0.16, 1, 0.3, 1];

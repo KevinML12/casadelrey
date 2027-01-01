@@ -21,7 +21,7 @@ test('empty Home uses actual collection state without publishing local categorie
   }
 });
 for (const width of [320, 768, 1440]) {
-  test(`admin content uses photographic scenes and a single glass panel at ${width}px`, async ({ page }) => {
+  test(`admin content fills the Home collage at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await isolate(page, {
       '/cell-categories': [1, 2].map(ID => ({ ID, name: `Grupo administrado ${ID}`, description: 'Comunidad publicada por el administrador.', image_url: photo, is_active: true })),
@@ -30,17 +30,17 @@ for (const width of [320, 768, 1440]) {
     });
     await page.goto('/');
     const cells = page.getByRole('region', { name: 'Células de la comunidad', exact: true });
+    // Mosaico: todas las categorías a la vista, cada una es su propio enlace. Sin carrusel.
     await expect(cells.getByRole('heading', { name: 'Grupo administrado 1' })).toBeVisible();
-    await expect(cells.locator('.liquid-glass img')).toHaveCount(0);
-    await cells.getByRole('button', { name: /^Siguiente/ }).click();
     await expect(cells.getByRole('heading', { name: 'Grupo administrado 2' })).toBeVisible();
-    await expect(cells.getByRole('link', { name: 'Conocer las células' })).toHaveAttribute('href', '/celulas?tipo=Grupo%20administrado%202');
+    await expect(cells.getByRole('button', { name: /^Siguiente/ })).toHaveCount(0);
+    await expect(cells.getByRole('link', { name: /Grupo administrado 2/ })).toHaveAttribute('href', '/celulas?tipo=Grupo%20administrado%202');
+    await expect(cells.getByRole('link', { name: 'Encuentra tu célula', exact: true })).toHaveAttribute('href', '/celulas');
     const messages = page.getByRole('region', { name: 'Mensajes de la comunidad', exact: true });
     await expect(messages.getByRole('link', { name: 'Leer mensaje' })).toHaveAttribute('href', '/blog/mensaje-administrado');
     const social = page.getByRole('region', { name: 'Redes de la comunidad', exact: true });
     await expect(social.getByText('Descripción administrada')).toBeVisible();
     await expect(social.getByRole('link', { name: /Instagram.*Visitar perfil/ })).toHaveAttribute('href', 'https://www.instagram.com/ig.casadelrey/');
-    await expect(social.locator('.liquid-glass img')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

@@ -26,7 +26,7 @@ test('empty cell finder offers contact and an accessible close control', async (
 });
 test('broken administrator hero uses its local photograph', async ({ page }) => {
   await isolate(page, path => path === '/site-photos' ? { body: { hero_galeria: '/missing-admin-photo.webp' } } : undefined);
-  await page.goto('/gallery'); const hero = page.locator('.page-hero img');
+  await page.goto('/gallery'); const hero = page.locator('.s-apertura__foto > div > img');
   await expect.poll(() => hero.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
   await expect(hero).not.toHaveAttribute('src', '/missing-admin-photo.webp');
 });
@@ -65,14 +65,23 @@ test('long titles fit mobile and past-event links select the requested event', a
   expect(await dialog.evaluate(el => el.scrollWidth <= innerWidth)).toBe(true);
   await page.keyboard.press('Escape'); await page.goto('/events?id=1');
   await expect(page.getByRole('region', { name: 'Eventos pasados', exact: true }).getByRole('heading', { name: 'Evento elegido pasado' })).toBeVisible();
+  // El renglón del evento pedido queda señalado entre los pasados.
+  await expect(page.locator('#event-1')).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('#event-2')).not.toHaveAttribute('aria-current', 'true');
 });
 test('event preview exposes the background and opens full details without losing registration', async ({ page }) => {
   await isolate(page, path => path === '/events/' ? { body: [{ ID: 4, title: 'Encuentro administrado', description: 'Detalle completo administrado', cover_image: image, date: '2099-12-01', requires_payment: false }] } : undefined);
   await page.setViewportSize({ width: 390, height: 900 }); await page.goto('/events');
   const scene = page.getByRole('region', { name: 'Próximos eventos', exact: true });
-  const section = page.locator('section[aria-label="Próximos eventos"]');
-  await expect(section.locator('[data-scene-photo]')).toHaveClass(/opacity-100/);
-  expect((await section.boundingBox()).height - (await scene.locator('.liquid-glass').boundingBox()).height).toBeGreaterThan(200);
+  // La escena es la portada del evento: el nombre y la inscripción van sobre
+  // su humo, y la foto queda a la vista por encima (no la tapa una ficha).
+  const cover = scene.locator('figure.s-escena');
+  await expect(cover.locator('img.s-foto__img').first()).toHaveAttribute('src', /congregacion/);
+  const caption = cover.locator('.s-humo');
+  await expect(caption.getByRole('heading', { name: 'Encuentro administrado' })).toBeVisible();
+  await expect(caption.getByRole('button', { name: 'Confirmar', exact: true })).toBeVisible();
+  const heading = await caption.getByRole('heading').boundingBox(), frame = await cover.boundingBox();
+  expect(heading.y - frame.y).toBeGreaterThan(200);
   await expect(scene.getByText('Detalle completo administrado')).toHaveCount(0);
   await scene.getByRole('button', { name: 'Ver detalles' }).click();
   const dialog = page.getByRole('dialog'); await expect(dialog.getByText('Detalle completo administrado')).toBeVisible();
@@ -88,18 +97,25 @@ test('all public entry points keep a visible main landmark and a single page tit
   }
   expect(failures).toEqual([]);
 });
-test('collection controls identify a browsable scene and give fast press feedback', async ({ page }) => {
+test('los álbumes se recorren dentro de su ventana, y con uno solo no hay anterior ni siguiente', async ({ page }) => {
   let many = true;
   await isolate(page, path => path.startsWith('/gallery/') ? { body: [{ ID: 1, title: 'Primer álbum - Foto', url: image }, ...(many ? [{ ID: 2, title: 'Segundo álbum - Foto', url: image }] : [])] } : undefined);
   await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.goto('/gallery');
-  await expect(page.getByText('Colección · Anterior / Siguiente', { exact: true })).toBeVisible();
-  const next = page.getByRole('button', { name: /^Siguiente/ });
-  await next.hover(); const box = await next.boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down();
-  await expect.poll(() => next.evaluate(el => Number(getComputedStyle(el, '::after').opacity))).toBeGreaterThan(0);
-  await page.mouse.up(); await expect(page.getByRole('heading', { name: 'Segundo álbum' })).toBeVisible();
-  many = false; await page.reload(); await expect(page.getByRole('heading', { name: 'Primer álbum' })).toBeVisible();
+  // La página ya no es un carrusel: cada álbum es una foto del mosaico.
+  const albums = page.getByRole('region', { name: 'Álbumes', exact: true });
+  await expect(albums.getByRole('button')).toHaveCount(2);
   await expect(page.locator('.collection-navigation')).toHaveCount(0);
+  await albums.getByRole('button', { name: /^Primer álbum/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toHaveAttribute('aria-label', 'Primer álbum');
+  await dialog.getByRole('button', { name: /^Siguiente/ }).click();
+  await expect(dialog).toHaveAttribute('aria-label', 'Segundo álbum');
+  await expect(dialog.getByRole('heading', { name: 'Segundo álbum', exact: true })).toBeVisible();
+  many = false; await page.reload();
+  await expect(albums.getByRole('button')).toHaveCount(1);
+  await albums.getByRole('button', { name: /^Primer álbum/ }).click();
+  await expect(dialog.getByRole('heading', { name: 'Primer álbum', exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^Siguiente|^Anterior/ })).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await page.locator('main').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
 });

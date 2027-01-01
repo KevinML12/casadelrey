@@ -6,18 +6,26 @@
     <link rel="apple-touch-icon" href="/logo-navy.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Casa del Rey — Huehuetenango</title>
-    <meta name="description" content="Iglesia Cristiana Casa del Rey en Huehuetenango, Guatemala. Células en casas durante la semana, eventos, enseñanzas y una comunidad que te espera. Luz para las naciones." />
+    <meta name="description" content="Iglesia Cristiana Casa del Rey en Huehuetenango, Guatemala. Células en casas durante la semana, eventos, enseñanzas y una comunidad que te espera." />
 
     <!-- Open Graph — el preview al compartir en WhatsApp/Facebook/etc.
          og:image debe ser URL absoluta o los crawlers la ignoran. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Casa del Rey" />
     <meta property="og:title" content="Casa del Rey — Iglesia Cristiana en Huehuetenango" />
-    <meta property="og:description" content="Células en casas, eventos, enseñanzas y una comunidad que te espera. Luz para las naciones." />
+    <meta property="og:description" content="Células en casas, eventos, enseñanzas y una comunidad que te espera." />
     <meta property="og:url" content="https://casadelreyhue.vercel.app/" />
     <meta property="og:image" content="https://casadelreyhue.vercel.app/images/bg-hero.jpg" />
     <meta property="og:locale" content="es_GT" />
     <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- El primer pintado ya es del color de la página (clara u oscura,
+         según el dispositivo): sin esto se veía un destello azul marino
+         mientras llegaba el resto. Va sin capa, así que gana al color base;
+         el panel y el sitio fijan después el suyo. -->
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0D0F14" media="(prefers-color-scheme: dark)" />
+    <style>html,body{background:#fff}@media (prefers-color-scheme:dark){html,body{background:#0D0F14}}</style>
   </head>
   <body>
     <div id="root"></div>

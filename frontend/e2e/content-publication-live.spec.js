@@ -38,11 +38,13 @@ test('a real published cell routes a new request to its assigned leader', async 
   let createdId;
   try {
     await page.goto('/celulas');
-    const scene = page.getByRole('region', { name: 'Tipos de células', exact: true });
-    await scene.getByRole('button', { name: /^Adolescentes/ }).click();
+    // Los tipos son pestañas con foto; las células del elegido van en renglones, en la página.
+    const types = page.getByRole('tablist', { name: 'Tipos de células', exact: true });
+    await types.getByRole('tab', { name: /^Adolescentes/ }).click();
+    await expect(types.getByRole('tab', { name: /^Adolescentes/ })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tabpanel').getByRole('button', { name: /^Ver la célula / }).first().click();
+    // La ficha y la solicitud comparten una sola ventana.
     const dialog = page.getByRole('dialog');
-    await dialog.getByRole('tab', { name: 'Información', exact: true }).click();
-    await dialog.getByRole('button', { name: /^Ver la célula / }).first().click();
     await dialog.getByRole('button', { name: /^Quiero unirme a / }).click();
     await dialog.getByLabel('Tu nombre *', { exact: true }).fill(`QA verificación de célula ${Date.now()}`);
     await dialog.getByLabel('Teléfono o WhatsApp *', { exact: true }).fill('00000000');

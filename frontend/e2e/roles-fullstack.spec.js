@@ -420,8 +420,9 @@ test("member maintains goals and cannot register or promote an account publicly"
 }) => {
   await login(page, "member");
   await page.goto("/profile");
+  // Por su nombre accesible, no por el texto de ejemplo del campo.
   await page
-    .getByPlaceholder("Nueva meta...")
+    .getByLabel("Nueva meta", { exact: true })
     .fill("Meta de acompañamiento E2E");
   await page.getByRole("button", { name: "Agregar meta", exact: true }).click();
   const goal = page
@@ -1022,13 +1023,20 @@ test("cell application reaches only its assigned leader and progresses to integr
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/celulas?tipo=J%C3%B3venes");
-  const detail = page.getByRole("dialog").first();
-  await detail.getByRole("tab", { name: "Información", exact: true }).click();
-  await detail
+  // El enlace elige el tipo (una pestaña con foto); sus células van en
+  // renglones en la página, y la ficha y la solicitud en una sola ventana.
+  await expect(
+    page
+      .getByRole("tablist", { name: "Tipos de células", exact: true })
+      .getByRole("tab", { name: /^Jóvenes/, selected: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("tabpanel")
     .getByRole("button", { name: /^Ver la célula Comunidad E2E/ })
     .click();
+  const detail = page.getByRole("dialog");
   await detail.getByRole("button", { name: /^Quiero unirme a / }).click();
-  const form = page.getByRole("dialog").last();
+  const form = detail;
   await form
     .getByLabel("Tu nombre *", { exact: true })
     .fill("Solicitud comunitaria E2E");
@@ -1095,15 +1103,17 @@ test("volunteer application becomes an assigned verified account and a reviewed 
   const email = `volunteer-flow-${randomBytes(4).toString("hex")}@example.invalid`;
   const password = randomBytes(24).toString("base64url");
   await page.goto("/volunteering");
+  // Voluntariado ya no abre ventanas: «Aplicar a …» deja elegido el
+  // departamento y la solicitud se llena en la página.
   await page
-    .getByRole("region", { name: "Departamentos de voluntariado", exact: true })
-    .locator("button.liquid-glass")
+    .getByRole("list", { name: "Departamentos de voluntariado", exact: true })
+    .getByRole("button", { name: /^Aplicar a / })
     .first()
     .click();
-  let modal = page.getByRole("dialog").last();
-  await modal.getByRole("tab", { name: "Información", exact: true }).click();
-  await modal.getByRole("button", { name: /^Aplicar a / }).click();
-  modal = page.getByRole("dialog").last();
+  let modal = page.getByRole("region", {
+    name: "Solicitud para servir",
+    exact: true,
+  });
   await modal
     .getByLabel("Nombre completo *", { exact: true })
     .fill("Servidor incorporado E2E");

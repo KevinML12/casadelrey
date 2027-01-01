@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/useAuth';
 import apiClient from '../../lib/apiClient';
-import AuthCard, { AuthHeading, AuthField, AuthButton, AuthLink, AuthFooter } from '../../components/ui/AuthCard';
+import AuthCard, { AuthField, AuthButton, AuthLink, AuthFooter } from '../../components/ui/AuthCard';
 
 export default function Login() {
   const [email, setEmail]       = useState('');
@@ -32,13 +32,12 @@ export default function Login() {
   };
 
   return (
-    <AuthCard>
-      <AuthHeading title="Bienvenido de vuelta." description="Ingresa con tus credenciales para continuar." />
-
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <AuthCard title="Bienvenido de vuelta." description="Ingresa con tus credenciales para continuar.">
+      <form onSubmit={handleSubmit} className="s-form">
         <AuthField
           label="Correo electrónico"
           type="email"
+          autoComplete="email"
           value={email}
           onChange={e => setEmail(e.target.value)}
           placeholder="tu@correo.com"
@@ -47,22 +46,23 @@ export default function Login() {
         <AuthField
           label="Contraseña"
           type="password"
+          autoComplete="current-password"
           value={password}
           onChange={e => setPassword(e.target.value)}
           placeholder="••••••••"
           required
         />
-        <div className="text-right">
-          <AuthLink to="/forgot-password">¿Olvidaste tu contraseña?</AuthLink>
-        </div>
-        <AuthButton type="submit" disabled={loading} className="w-full">
+        <AuthButton type="submit" disabled={loading} className="s-cap--ancha s-cap--grande">
           {loading ? 'Ingresando…' : 'Ingresar'}
         </AuthButton>
+        <div className="-mt-2">
+          <AuthLink to="/forgot-password">¿Olvidaste tu contraseña?</AuthLink>
+        </div>
       </form>
 
       <AuthFooter>
         ¿No tienes cuenta?{' '}
-        <AuthLink to="/register" strong>Regístrate</AuthLink>
+        <AuthLink to="/register">Regístrate</AuthLink>
       </AuthFooter>
     </AuthCard>
   );

@@ -28,19 +28,22 @@ for (const width of [390, 1440]) {
   });
 }
 
-test('dark glass stays almost transparent without pointer-follow reflections', async ({ page }) => {
+test('el cristal vive solo sobre la foto y no sigue al cursor', async ({ page }) => {
   await isolate(page);
-  // La ficha de cuenta sigue al dispositivo: el cristal oscuro es el de modo oscuro.
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/login');
-  const card = page.locator('.liquid-glass').first();
-  await expect(card).toBeVisible();
-  const material = await card.evaluate(el => ({ background: getComputedStyle(el).backgroundImage, after: getComputedStyle(el, '::after').content }));
-  expect(material.background).toContain('0.05');
-  expect(material.after).toBe('none');
-  await card.hover();
-  expect(await card.evaluate(el => getComputedStyle(el).backgroundImage)).toBe(material.background);
-  expect(await card.getAttribute('style') || '').not.toContain('--spec-');
+  // En la página no hay cristal: el formulario va sobre el fondo, sin tarjeta.
+  await expect(page.locator('main .liquid-glass, main .glass-light')).toHaveCount(0);
+  // El único cristal es la barra, que va sobre la foto que abre la página.
+  const barra = page.locator('.s-barra');
+  await expect(barra).toBeVisible();
+  const leer = () => barra.evaluate(el => { const estilo = getComputedStyle(el); return { fondo: estilo.backgroundColor, imagen: estilo.backgroundImage, filtro: estilo.backdropFilter || estilo.webkitBackdropFilter, reflejo: getComputedStyle(el, '::after').content }; });
+  const material = await leer();
+  expect(material.filtro).toContain('blur');
+  expect(material.reflejo).toBe('none');
+  await barra.hover({ position: { x: 300, y: 10 } });
+  expect(await leer()).toEqual(material);
+  expect(await barra.getAttribute('style') || '').not.toContain('--spec-');
 });
 
 test('an HTML response from an API rewrite is rejected before rendering a feed', async ({ page }) => {

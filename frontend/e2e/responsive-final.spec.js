@@ -45,7 +45,17 @@ for (const width of [320, 360, 390, 768, 1024, 1920]) {
       await expect(page.locator('main')).toBeVisible();
       await expect(page.locator('h1')).toBeVisible();
       // Wait for a populated collection, rather than only measuring its loading state.
-      if (['/events', '/gallery', '/blog', '/volunteering'].includes(path)) await expect(page.locator('.collection-navigation')).toBeVisible();
+      // Galería y Blog ya no son carruseles: los álbumes van en mosaico y los mensajes en collage.
+      if (path === '/gallery') await expect(page.getByRole('region', { name: 'Álbumes', exact: true }).getByRole('button')).toHaveCount(2);
+      if (path === '/blog') await expect(page.getByRole('region', { name: 'Mensajes', exact: true }).getByRole('link', { name: /Leer mensaje/ })).toHaveCount(2);
+      // Eventos ya no es un carrusel: el más cercano va en la escena y el otro en su renglón.
+      if (path === '/events') {
+        const agenda = page.getByRole('region', { name: 'Próximos eventos', exact: true });
+        await expect(agenda.locator('figure.s-escena').getByRole('heading', { name: 'Encuentro de la comunidad 1' })).toBeVisible();
+        await expect(agenda.getByRole('listitem')).toHaveCount(1);
+      }
+      // Voluntariado ya no es un carrusel: sus departamentos van todos en la página.
+      if (path === '/volunteering') await expect(page.getByRole('list', { name: 'Departamentos de voluntariado', exact: true }).getByRole('listitem')).toHaveCount(10);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
     }
     expect(errors).toEqual([]);

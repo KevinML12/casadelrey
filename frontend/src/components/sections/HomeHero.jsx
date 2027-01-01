@@ -1,21 +1,17 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
-import { useAuth } from "../../context/useAuth";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useApi } from "../../lib/feed";
-import { saludo } from "../../lib/greeting";
-import { DUR, EASE_OUT } from "../../lib/motion";
+import { LEMA, titular } from "../../lib/identidad";
+import { RESORTE, CURVA_TELON } from "../../lib/motion";
 import CrossfadePhoto from "../ui/CrossfadePhoto";
-import CollectionNavigation from "../ui/CollectionNavigation";
-import { GlassButton } from "../ui/Glass";
+import { Iman, Palabras } from "../ui/Brote";
 
 const FALLBACK = "/images/bg-hero.jpg";
 const brand = {
   key: "brand",
   type: "hero",
-  title: "CASA",
-  secondLine: "DEL REY",
-  label: "Iglesia cristiana · Huehuetenango",
+  title: "Casa del Rey",
   media: FALLBACK,
   ctaText: "Conéctate",
   ctaUrl: "/conectate",
@@ -26,19 +22,39 @@ const eventDate = (date) =>
     day: "numeric",
     month: "long",
   });
+const externo = (value) => {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+};
 
-// One fixed photographic scene. Administrators own every published slide;
-// changing it never moves the camera or advances while someone is reading.
+// Portada: la foto a sangre y, naciendo de su borde inferior, el humo de
+// cristal con el titular, la frase y las cápsulas. Sin caja y sin velo
+// sobre la foto. El equipo administra cada portada; cambiarla no mueve la
+// cámara ni avanza sola mientras alguien lee.
 export default function HomeHero() {
   const heroes = useApi("/hero/active");
   const events = useApi("/events/");
-  const { user } = useAuth();
+  const settings = useApi("/settings") || {};
   const reduced = useReducedMotion();
+  // Profundidad con el scroll: mientras la portada sale, la foto baja más
+  // despacio que la página y el texto se adelanta y se desvanece.
+  const portada = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: portada,
+    offset: ["start start", "end start"],
+  });
+  const fotoY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
+  const textoY = useTransform(scrollYProgress, [0, 1], [0, -90]);
+  const textoOpacidad = useTransform(scrollYProgress, [0, 0.62], [1, 0]);
   const [selected, setSelected] = useState(null);
   const [shown, setShown] = useState(null);
   const [failedVideos, setFailedVideos] = useState({});
   const [readyVideo, setReadyVideo] = useState(null);
-  const { slides, upcoming } = useMemo(() => {
+  const slides = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const sorted = (Array.isArray(events) ? events : [])
@@ -85,7 +101,7 @@ export default function HomeHero() {
         ctaText: upcoming.length ? "Reservar mi lugar" : "Ver evento",
         ctaUrl: `/events?id=${event.ID || event.id}`,
       });
-    return { slides: published.length ? published : [brand], upcoming };
+    return published.length ? published : [brand];
   }, [heroes, events]);
   const requestedIndex = Math.max(
     0,
@@ -108,196 +124,226 @@ export default function HomeHero() {
     setSelected(
       slides[(requestedIndex + direction + slides.length) % slides.length].key,
     );
-  const subtitle =
-    current.subtitle ||
-    (current.type === "hero"
-      ? `${saludo()}${user?.name ? `, ${user.name.split(" ")[0]}` : ""}`
-      : "");
-  const longestLine = Math.max(
-    current.title?.length || 0,
-    current.secondLine?.length || 0,
-  );
-  const titleSize =
-    longestLine > 45 ? "text-d3" : longestLine > 20 ? "text-d2" : "text-d1";
-  const nextEvent = current.type === "hero" ? upcoming[0] : null;
+  const neighbour = (direction) =>
+    titular(
+      slides[(currentIndex + direction + slides.length) % slides.length].title,
+    );
+  const title = [current.title, current.secondLine]
+    .filter(Boolean)
+    .map(titular)
+    .join(" ");
+  // La frase de la portada es la que el equipo escribió; si la dejó vacía,
+  // la que la iglesia usa para presentarse en sus redes.
+  const subtitle = current.subtitle || (current.type === "hero" ? LEMA : "");
+  // Lo que antes iba encima del titular («Próximo evento») ahora acompaña a
+  // la fecha: nada se antepone al titular.
+  const detail = [current.type === "event" ? current.label : "", current.schedule]
+    .filter(Boolean)
+    .join(" · ");
   const ctaUrl = /^https?:\/\//i.test(current.ctaUrl || "")
     ? current.ctaUrl
     : current.ctaUrl?.startsWith("/")
       ? current.ctaUrl
       : "/conectate";
+  const map = current.type === "hero" ? externo(settings.about_map_url) : null;
+
+  // Llegada: sube y se asienta. `turno` escalona las piezas de la portada.
+  const llega = (turno) =>
+    reduced
+      ? {}
+      : {
+          initial: { opacity: 0, y: 22 },
+          animate: { opacity: 1, y: 0 },
+          transition: { ...RESORTE, delay: 0.28 + turno * 0.1 },
+        };
+  // Los botones saltan a su sitio, uno tras otro.
+  const salta = (turno) =>
+    reduced
+      ? {}
+      : {
+          initial: { opacity: 0, scale: 0.72, y: 14 },
+          animate: { opacity: 1, scale: 1, y: 0 },
+          transition: {
+            type: "spring",
+            stiffness: 260,
+            damping: 17,
+            delay: 0.55 + turno * 0.11,
+          },
+        };
 
   return (
     <section
+      ref={portada}
       id="inicio"
       aria-label="Presentación de la iglesia"
-      className="home-hero relative isolate min-h-[100svh] flex items-center overflow-hidden pt-32 pb-12 sm:pt-40 sm:pb-16"
+      className="s-portada"
     >
-      <CrossfadePhoto
-        src={photograph}
-        fallbackSrc={FALLBACK}
-        sceneKey={requested.key}
-        priority
-        onReady={() => {
-          if (!video) setShown(requested.key);
-        }}
-      />
-      {video && (
-        <video
-          key={requested.media}
-          src={requested.media}
-          poster={requested.poster || FALLBACK}
-          autoPlay
-          loop
-          muted
-          playsInline
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover transition-opacity duration-200 motion-reduce:transition-none"
-          style={{ opacity: readyVideo === requested.key ? 1 : 0 }}
-          onLoadedData={() => {
-            setReadyVideo(requested.key);
-            setShown(requested.key);
-          }}
-          onError={() => {
-            setFailedVideos((values) => ({
-              ...values,
-              [requested.media]: true,
-            }));
-            setShown(requested.key);
+      {/* El recorte va en un marco quieto: ni la foto mientras se asienta
+          ni el margen del desenfoque cuentan como ancho de la portada. */}
+      <div className="absolute inset-0 overflow-hidden">
+      <motion.div
+        className="absolute inset-0"
+        style={reduced ? undefined : { y: fotoY }}
+      >
+      <motion.div
+        className="absolute inset-0"
+        initial={reduced ? false : { scale: 1.2 }}
+        animate={{ scale: 1 }}
+        transition={{ duration: reduced ? 0 : 2.6, ease: CURVA_TELON }}
+      >
+        <CrossfadePhoto
+          src={photograph}
+          fallbackSrc={FALLBACK}
+          sceneKey={requested.key}
+          priority
+          onReady={() => {
+            if (!video) setShown(requested.key);
           }}
         />
-      )}
-      <div className="scrim-band" />
-      <div className="relative z-10 w-full max-w-6xl mx-auto px-6 md:px-8">
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_320px] items-end gap-12 lg:gap-20">
-          <div
-            role="region"
-            aria-roledescription="carrusel"
-            aria-label="Portadas de inicio"
-            className="min-w-0"
-            onKeyDown={(event) => {
-              if (
-                event.target.closest("a,input,select,textarea") ||
-                event.defaultPrevented ||
-                slides.length < 2
-              )
-                return;
-              if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
-                event.preventDefault();
-                go(event.key === "ArrowRight" ? 1 : -1);
-              }
+        {/* El humo de la portada: la misma escena otra vez, desenfocada y
+            fundida hacia arriba (ver «Humo» en ui/Foto.jsx). Con video no
+            hay copia: queda solo la sombra. */}
+        {!video && (
+          <CrossfadePhoto
+            src={photograph}
+            fallbackSrc={FALLBACK}
+            sceneKey={requested.key}
+            className="s-portada__eco"
+            sizes="640px"
+          />
+        )}
+        {video && (
+          <video
+            key={requested.media}
+            src={requested.media}
+            poster={requested.poster || FALLBACK}
+            autoPlay
+            loop
+            muted
+            playsInline
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover transition-opacity duration-200 motion-reduce:transition-none"
+            style={{ opacity: readyVideo === requested.key ? 1 : 0 }}
+            onLoadedData={() => {
+              setReadyVideo(requested.key);
+              setShown(requested.key);
             }}
-          >
-            <motion.div
-              key={current.key}
-              className="min-h-[320px] sm:min-h-[360px] flex flex-col justify-center"
-              initial={{ opacity: reduced ? 1 : 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: reduced ? 0 : DUR.base, ease: EASE_OUT }}
-            >
-              {current.label && (
-                <p className="mb-5 text-14 font-semibold text-white/85">
-                  {current.label}
-                </p>
-              )}
-              <h1
-                className={`${titleSize} max-w-[15ch] text-balance text-white [overflow-wrap:anywhere]`}
-              >
-                {current.title}
-                {current.secondLine && (
-                  <span className="block">{current.secondLine}</span>
-                )}
-              </h1>
+            onError={() => {
+              setFailedVideos((values) => ({
+                ...values,
+                [requested.media]: true,
+              }));
+              setShown(requested.key);
+            }}
+          />
+        )}
+      </motion.div>
+      </motion.div>
+      </div>
+      <div className="s-portada__sombra" aria-hidden="true" />
+      <motion.div
+        className="s-humo s-portada__humo"
+        style={reduced ? undefined : { y: textoY, opacity: textoOpacidad }}
+      >
+        <div
+          role="region"
+          aria-roledescription="carrusel"
+          aria-label="Portadas de inicio"
+          className="s-ancho"
+          onKeyDown={(event) => {
+            if (
+              event.target.closest("a,input,select,textarea") ||
+              event.defaultPrevented ||
+              slides.length < 2
+            )
+              return;
+            if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+              event.preventDefault();
+              go(event.key === "ArrowRight" ? 1 : -1);
+            }
+          }}
+        >
+          <div key={current.key} className="s-fila">
+            <div className="min-w-0">
+              <Palabras
+                as="h1"
+                alVer={false}
+                delay={0.12}
+                paso={0.075}
+                className={`s-h1 ${title.length > 40 ? "s-h1--larga" : ""}`}
+                texto={title}
+              />
               {subtitle && (
-                <p className="mt-6 max-w-xl text-17 md:text-19 leading-relaxed text-white/90 line-clamp-3">
+                <motion.p {...llega(1)} className="s-portada__sub line-clamp-3">
                   {subtitle}
-                </p>
+                </motion.p>
               )}
-              {current.schedule && (
-                <p className="mt-4 max-w-xl text-14 leading-relaxed text-white/80">
-                  {current.schedule}
-                </p>
+              {detail && (
+                <motion.p {...llega(2)} className="s-portada__dato">
+                  {detail}
+                </motion.p>
               )}
-              {current.ctaText && (
-                <div className="mt-8">
-                  {/^https?:\/\//i.test(ctaUrl) ? (
-                    <GlassButton
-                      as="a"
-                      href={ctaUrl}
+            </div>
+            {(current.ctaText || map) && (
+              <div className="s-botones shrink-0">
+                {current.ctaText && (
+                  <motion.span {...salta(0)} className="inline-flex">
+                  <Iman>
+                    {/^https?:\/\//i.test(ctaUrl) ? (
+                      <a
+                        href={ctaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="s-cap s-cap--blanca focus-ring"
+                      >
+                        {current.ctaText}
+                      </a>
+                    ) : (
+                      <Link to={ctaUrl} className="s-cap s-cap--blanca focus-ring">
+                        {current.ctaText}
+                      </Link>
+                    )}
+                  </Iman>
+                  </motion.span>
+                )}
+                {map && (
+                  <motion.span {...salta(1)} className="inline-flex">
+                  <Iman>
+                    <a
+                      href={map}
                       target="_blank"
                       rel="noopener noreferrer"
+                      className="s-cap s-cap--vidrio focus-ring"
                     >
-                      {current.ctaText}
-                    </GlassButton>
-                  ) : (
-                    <GlassButton as={Link} to={ctaUrl}>
-                      {current.ctaText}
-                    </GlassButton>
-                  )}
-                </div>
-              )}
-            </motion.div>
-            {slides.length > 1 && (
-              <CollectionNavigation
-                aria-label="Navegar portadas"
-                className="mt-10 flex items-center gap-3 max-w-xl text-white"
-              >
-                <button
-                  type="button"
-                  onClick={() => go(-1)}
-                  className="min-h-11 min-w-0 flex-1 px-3 text-left text-14 font-semibold focus-ring"
-                >
-                  <span>Anterior</span>
-                  <span className="block truncate text-12 font-normal text-white/75">
-                    {
-                      slides[(currentIndex - 1 + slides.length) % slides.length]
-                        .title
-                    }
-                  </span>
-                </button>
-                <span role="status" className="shrink-0 text-12 text-white/80">
-                  {currentIndex + 1} de {slides.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => go(1)}
-                  className="min-h-11 min-w-0 flex-1 px-3 text-right text-14 font-semibold focus-ring"
-                >
-                  <span>Siguiente</span>
-                  <span className="block truncate text-12 font-normal text-white/75">
-                    {slides[(currentIndex + 1) % slides.length].title}
-                  </span>
-                </button>
-              </CollectionNavigation>
+                      Cómo llegar
+                    </a>
+                  </Iman>
+                  </motion.span>
+                )}
+              </div>
             )}
           </div>
-          {nextEvent && (
-            <aside
-              aria-label="Próximo encuentro"
-              className="hidden lg:block glass-light rounded-[16px] p-7 text-bg"
+          {slides.length > 1 && (
+            <motion.nav
+              {...(reduced ? {} : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.8, delay: 1 } })}
+              aria-label="Navegar portadas"
+              className="s-portada__paso"
             >
-              <p className="text-13 font-semibold text-bg/65 mb-4">
-                Próximo evento
-              </p>
-              <h2 className="text-24 font-bold leading-tight [overflow-wrap:anywhere]">
-                {nextEvent.title}
-              </h2>
-              <p className="mt-4 text-14 leading-relaxed text-bg/75">
-                {eventDate(nextEvent.date)}
-                {nextEvent.time ? ` · ${nextEvent.time}` : ""}
-              </p>
-              {nextEvent.location && (
-                <p className="mt-2 text-14 text-bg/75">{nextEvent.location}</p>
-              )}
-              <Link
-                to={`/events?id=${nextEvent.ID || nextEvent.id}`}
-                className="ui-action mt-6 inline-flex min-h-11 items-center justify-center rounded-[12px] bg-bg px-5 py-3 text-14 font-bold text-white focus-ring"
-              >
-                Ver evento
-              </Link>
-            </aside>
+              <button type="button" onClick={() => go(-1)} className="focus-ring">
+                <span>Anterior</span>
+                <span className="sr-only">: {neighbour(-1)}</span>
+              </button>
+              <span role="status">
+                {currentIndex + 1} de {slides.length}
+              </span>
+              <button type="button" onClick={() => go(1)} className="focus-ring">
+                <span>Siguiente</span>
+                <span className="sr-only">: {neighbour(1)}</span>
+              </button>
+            </motion.nav>
           )}
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 }

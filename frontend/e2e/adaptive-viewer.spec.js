@@ -48,43 +48,67 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
   });
 }
-test('departments support direct selection, high quality detail and the existing application flow', async ({ page }) => {
+// Voluntariado ya no abre ventanas: el índice lleva al departamento, sus dos
+// fotos están en la página y «Aplicar» deja elegido el departamento en la
+// solicitud, que también vive en la página.
+test('departments support direct selection, both photographs in the page and the existing application flow', async ({ page }) => {
   await isolate(page); await page.goto('/volunteering');
-  await page.getByLabel('Elegir departamento', { exact: true }).selectOption('logistica');
-  const region = page.getByRole('region', { name: 'Departamentos de voluntariado', exact: true });
-  await expect(region.getByRole('heading', { name: 'Logística', exact: true })).toBeVisible();
-  await region.getByRole('button', { name: /Explorar departamento$/ }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('figure').getByRole('img', { name: 'Logística' })).toBeVisible();
-  await dialog.getByRole('tab', { name: 'Información', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Aplicar a Logística', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Formulario', exact: true }).getByRole('heading', { name: 'Logística', exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Elegir departamento', exact: true }).getByRole('link', { name: 'Logística', exact: true }).click();
+  const list = page.getByRole('list', { name: 'Departamentos de voluntariado', exact: true });
+  const department = list.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Logística', exact: true }) });
+  await expect(department.getByRole('heading', { name: 'Logística', exact: true })).toBeFocused();
+  await expect(department.getByRole('heading', { name: 'Logística', exact: true })).toBeInViewport();
+  const photos = department.locator('img.s-foto__img');
+  await expect(photos).toHaveCount(2);
+  await expect(department.getByRole('img', { name: 'Logística', exact: true })).toHaveAttribute('src', /congregacion/);
+  await expect(photos.nth(1)).toHaveAttribute('src', /comunidad-templo/);
+  await expect.poll(() => photos.evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await department.getByRole('button', { name: 'Aplicar a Logística', exact: true }).click();
+  const form = page.getByRole('region', { name: 'Solicitud para servir', exact: true });
+  await expect(form.getByRole('heading', { name: 'Solicitud para servir', exact: true })).toBeFocused();
+  await expect(form.getByRole('radio', { name: 'Logística', exact: true })).toBeChecked();
+  await expect(form.getByRole('heading', { name: 'Logística', exact: true })).toBeVisible();
 });
-test('pastors retain their original portraits and administrator replacements, visit and podcast stay interactive', async ({ page, context }) => {
+test('los pastores conservan su retrato de respaldo o el que sube el equipo; visítanos y el podcast llevan a donde dicen', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await isolate(page); await page.goto('/about');
-  const history = page.getByRole('region', { name: 'Nuestra iglesia', exact: true });
-  await expect(history.getByRole('img', { name: 'Fundadores administrados', exact: true })).toHaveAttribute('src', /fundadores/);
-  await history.getByRole('button', { name: /^Siguiente/ }).click();
-  await expect(history.getByRole('img', { name: 'Pastores administrados', exact: true })).toHaveAttribute('src', /comunidad-templo/);
+  // Los dos retratos están a la vista, sin carrusel: el de los fundadores
+  // (sin foto en el panel) usa el de respaldo; el de los pastores, el subido.
+  const gente = page.getByRole('region', { name: 'Pastores', exact: true });
+  await expect(gente.getByRole('heading', { name: 'Fundadores administrados', exact: true })).toBeVisible();
+  await expect(gente.getByRole('img', { name: 'Fundadores administrados', exact: true })).toHaveAttribute('src', /fundadores/);
+  await expect(gente.getByRole('img', { name: 'Pastores administrados', exact: true })).toHaveAttribute('src', /comunidad-templo/);
   const visit = page.getByRole('region', { name: 'Visítanos y escucha', exact: true });
   await expect(visit.getByRole('link', { name: 'Cómo llegar', exact: true })).toHaveAttribute('href', settings.about_map_url);
   await visit.getByRole('button', { name: 'Copiar dirección', exact: true }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(settings.about_address);
-  await visit.getByRole('tab', { name: 'Podcast', exact: true }).click();
+  await expect(visit.getByRole('button', { name: 'Dirección copiada', exact: true })).toBeVisible();
+  // El podcast va al lado, a la vista: ya no hay pestañas.
+  await expect(visit.getByRole('tab')).toHaveCount(0);
   await expect(visit.getByRole('heading', { name: 'Podcast administrado', exact: true })).toBeVisible();
+  await expect(visit.getByText('Horario administrado', { exact: true })).toBeVisible();
   await expect(visit.getByRole('link', { name: 'Escuchar podcast', exact: true })).toHaveAttribute('href', settings.about_podcast_url);
-  await expect(visit.locator('[data-layered-panel]')).toHaveCSS('transform', 'none');
 });
-test('foreground overlap follows a fine pointer and scroll without tilting or scaling', async ({ page }) => {
+test('las fotos del collage flotan con el scroll sin inclinarse ni girar', async ({ page }) => {
   await isolate(page); await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.goto('/about');
-  const panel = page.getByRole('region', { name: 'Nuestra iglesia', exact: true }).locator('[data-layered-panel]');
-  await panel.scrollIntoViewIfNeeded();
-  const before = await panel.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m42);
-  const bounds = await panel.boundingBox(); await page.mouse.move(bounds.x + bounds.width * 0.9, bounds.y + bounds.height * 0.7);
-  await expect.poll(() => panel.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m41)).toBeGreaterThan(1);
-  await page.mouse.move(0, 0); await page.mouse.wheel(0, 180);
-  await expect.poll(() => panel.evaluate((el, previous) => Math.abs(new DOMMatrix(getComputedStyle(el).transform).m42 - previous), before)).toBeGreaterThan(0.1);
-  const matrix = await panel.evaluate(el => { const m = new DOMMatrix(getComputedStyle(el).transform); return { a:m.a, b:m.b, c:m.c, d:m.d, is2D:m.is2D }; });
-  expect(matrix).toEqual({ a:1, b:0, c:0, d:1, is2D:true });
+  // El segundo retrato: una pieza del collage que se mueve con el scroll.
+  const pieza = page.locator('.s-nos-persona--espejo .s-nos-persona__foto');
+  await pieza.scrollIntoViewIfNeeded();
+  const leer = () => pieza.evaluate(el => { const m = new DOMMatrix(getComputedStyle(el).transform); return { a: m.a, b: m.b, c: m.c, d: m.d, y: m.m42, is2D: m.is2D }; });
+  await expect.poll(async () => (await leer()).a).toBe(1);
+  const antes = (await leer()).y;
+  await page.mouse.wheel(0, 260);
+  await expect.poll(async () => Math.abs((await leer()).y - antes)).toBeGreaterThan(0.5);
+  // Solo se desplaza: sin escala, sin giro, sin perspectiva.
+  const { a, b, c, d, is2D } = await leer();
+  expect({ a, b, c, d, is2D }).toEqual({ a: 1, b: 0, c: 0, d: 1, is2D: true });
+  // Y el cursor no la mueve: nada sigue al puntero.
+  // (se espera a que el scroll suave y el resorte terminen de asentarse)
+  let previa = NaN;
+  await expect.poll(async () => { const actual = (await leer()).y; const igual = Math.abs(actual - previa) < 0.05; previa = actual; return igual; }, { intervals: [250] }).toBe(true);
+  const caja = await pieza.boundingBox(); const quieta = (await leer()).y;
+  await page.mouse.move(caja.x + caja.width * 0.9, caja.y + caja.height * 0.7);
+  await page.waitForTimeout(400);
+  expect(Math.abs((await leer()).y - quieta)).toBeLessThan(0.5);
 });

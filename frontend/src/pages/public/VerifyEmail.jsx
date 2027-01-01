@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import apiClient from '../../lib/apiClient';
-import AuthCard, { AuthHeading, AuthButton } from '../../components/ui/AuthCard';
+import AuthCard, { AuthButton } from '../../components/ui/AuthCard';
 
 export default function VerifyEmail() {
   const [searchParams] = useSearchParams();
@@ -39,11 +39,11 @@ export default function VerifyEmail() {
 
   const done = status === 'success' || status === 'error';
   return (
-    <AuthCard>
-      <AuthHeading
-        title={status === 'loading' ? 'Verificando…' : status === 'success' ? '¡Correo verificado!' : 'Error de verificación'}
-        description={done ? message : 'Un momento, por favor.'}
-      />
+    <AuthCard
+      aviso
+      title={status === 'loading' ? 'Verificando…' : status === 'success' ? '¡Correo verificado!' : 'Error de verificación'}
+      description={done ? message : 'Un momento, por favor.'}
+    >
       {done && <AuthButton to="/login">Ir a iniciar sesión</AuthButton>}
     </AuthCard>
   );

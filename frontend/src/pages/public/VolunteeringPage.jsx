@@ -1,42 +1,47 @@
-import CollectionNavigation from '../../components/ui/CollectionNavigation';
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+// ============================================================
+//  Voluntariado — cada departamento en la página, con sus dos fotos.
+//
+//  La foto abre la página. Debajo, dos preguntas para quien no sabe cuál
+//  elegir; luego la escena general («¿Dónde quieres servir?») junto al
+//  índice de departamentos, y cada departamento con su texto y sus DOS
+//  fotos a la vista: nada se esconde detrás de una ventana. Al final, la
+//  solicitud, en la página misma.
+//
+//  Todas las fotos salen de «Fotos del sitio»: hero_voluntariado,
+//  voluntariado_seccion y, por departamento, voluntariado_<valor> y
+//  voluntariado_<valor>_2. Los archivos locales solo respaldan al espacio
+//  que el equipo aún no llenó.
+// ============================================================
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import PageHero from '../../components/layout/PageHero';
-import GlassCard from '../../components/ui/GlassCard';
-import LayeredPanel from '../../components/ui/LayeredPanel';
-import WindowStack from '../../components/ui/WindowStack';
-import ModalWrapper from '../../components/ui/ModalWrapper';
+import Apertura from '../../components/ui/Apertura';
+import PhotoImage from '../../components/ui/PhotoImage';
+import { Humo } from '../../components/ui/Foto';
+import { useMarco } from '../../lib/formas';
+import Brote, { BroteLista, BroteItem, Pieza, Palabras, Iman, Crece, Deriva } from '../../components/ui/Brote';
+import { Campo, Opciones, Plegable, Aviso } from '../../components/ui/Campo';
+import CollectionStatus from '../../components/ui/CollectionStatus';
 import apiClient from '../../lib/apiClient';
 import { useApi } from '../../lib/feed';
 import { useVolunteerAreasResource } from '../../lib/volunteerAreas';
-import { PRESS_PRIMARY, DUR, EASE_OUT } from '../../lib/motion';
 import { VOLUNTEER_BACKGROUNDS } from '../../lib/volunteerBackgrounds';
-import toast from 'react-hot-toast';
-import SectionBg from '../../components/ui/SectionBg';
-import PhotoTabs from '../../components/ui/PhotoTabs';
-import CollectionStatus from '../../components/ui/CollectionStatus';
+import { useVida, repartir } from '../../lib/vida';
+import '../../styles/sitio-voluntariado.css';
 
-// Botón/CTA claro (bg-bg text-white) -- ya no hay GlassButton oscuro
-// en este flujo, todo el modal es glass-light.
-const btnPrimary = 'w-full inline-flex items-center justify-center gap-2.5 rounded-pill bg-bg text-white px-6 py-4 text-15 font-bold focus-ring disabled:opacity-60 shadow-card hover:opacity-90';
-const btnGhost = 'w-full inline-flex items-center justify-center gap-2 rounded-pill text-bg/55 hover:text-bg hover:bg-bg/5 px-6 py-3.5 text-14 font-semibold transition-colors';
-const btnSmallPrimary = 'px-4 py-2 rounded-full bg-bg text-white text-13 font-bold disabled:opacity-40 hover:opacity-90 transition-opacity';
-const btnSmallGhost = 'px-4 py-2 rounded-full text-bg/55 hover:text-bg hover:bg-bg/5 text-13 font-semibold transition-colors';
+// Tomas amplias reales; el administrador las reemplaza en Fotos del sitio.
+const RESPALDO_APERTURA = '/images/backgrounds/comunidad-templo.webp';
+const RESPALDO_GENERAL = '/images/backgrounds/congregacion.webp';
 
 // "Elige por mí" pero con un nombre que se lee bien en un formulario --
 // no es que no importe el departamento, es que el POSTULANTE no tiene
 // preferencia y delega la decision en el equipo. Valor real que llega
 // al backend en vez de un department vacio/ambiguo.
-// Toma amplia real; el administrador puede reemplazarla en Fotos del sitio.
-const VOLUNTEER_BACKGROUND_FALLBACK = '/images/backgrounds/congregacion.webp';
-
 const NO_PREFERENCE = 'sin_preferencia';
 const NO_PREFERENCE_LABEL = 'Sin preferencia — que me recomienden';
 const NO_PREFERENCE_WHY = 'Nuestro equipo va a revisar tus talentos e intereses para recomendarte el área donde más puedas servir y crecer.';
 
-// Todos los departamentos de la API participan en el recorrido, en su
-// orden de publicación; los nuevos no requieren una clasificación local.
+// Todos los departamentos de la API participan, en su orden de
+// publicación; los nuevos no requieren una clasificación local.
 
 // Cada entrada tenía además un campo `icon` ('mic', 'heart', 'book'…)
 // que NADIE leía: el sitio público no dibuja pictogramas por decisión
@@ -105,240 +110,56 @@ function bestMatches(areas, selectedTags) {
   return best;
 }
 
-// Halo ambiental que se enciende bajo la categoría con el cursor.
-// SIEMPRE el mismo tono (el acento único del sitio): lo que cambia al
-// pasar de una card a otra es la posición del halo, no su color. Ver la
-// nota gemela en CelulasPage.jsx -- antes ambos archivos duplicaban el
-// mismo arcoíris, que resultó ser la rampa 500 de Tailwind de fábrica.
-
-// Departamento ya elegido (por WindowStack, o "sin preferencia" por
-// defecto) se muestra COMO DATO, no como un <select> abierto -- cambiar
-// de opinion es una accion explicita ("Cambiar") en vez de un desliz
-// accidental del mouse sobre un dropdown.
-function DepartmentLocked({ department, areas, onRequestChange }) {
-  const area = areas.find(a => a.value === department);
-  return (
-    <div className="rounded-[14px] border border-bg/15 bg-white px-4 py-3.5 flex items-center justify-between gap-3 shadow-sm mt-5">
-      <div className="min-w-0">
-        <p className="text-12 font-bold uppercase tracking-widest text-bg/50 mb-1">Departamento</p>
-        <p className="text-15 font-bold text-bg truncate">{area ? area.title : NO_PREFERENCE_LABEL}</p>
-      </div>
-      <button type="button" onClick={onRequestChange} className="shrink-0 text-13 font-semibold text-bg/55 hover:text-bg underline underline-offset-4 decoration-bg/20">
-        Cambiar
-      </button>
-    </div>
-  );
+// Lleva a un punto de la página y deja ahí el foco, para que el teclado y
+// el lector de pantalla sigan desde donde se llegó. `foco` es el elemento
+// que recibe el foco (un título con tabIndex -1); si no se da, el destino.
+function irA(destinoId, focoId = destinoId) {
+  const destino = document.getElementById(destinoId);
+  if (!destino) return;
+  const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  destino.scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+  document.getElementById(focoId)?.focus({ preventScroll: true });
 }
 
-function VolunteerForm({ department: initialDepartment, areas, onClose }) {
-  const [form, setForm] = useState({ name: '', email: '', phone: '', department: initialDepartment || NO_PREFERENCE, message: '' });
-  const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
-  const area = areas.find(a => a.value === form.department);
-  // Cambiar de departamento requiere: abrir el selector (changing) ->
-  // elegir uno (pendingChange, todavia NO aplicado) -> confirmar. Cerrar
-  // sin confirmar deja form.department intacto -- la "doble verificacion"
-  // que se pidio.
-  const [changing, setChanging] = useState(false);
-  const [pendingChange, setPendingChange] = useState('');
-  // Enviar no dispara el POST directo -- primero confirma con el "por
-  // que" de ese departamento a la vista.
-  const [confirming, setConfirming] = useState(false);
-
-  const set = (k) => (e) => setForm(p => ({ ...p, [k]: e.target.value }));
-
-  const requestChange = () => { setPendingChange(form.department); setChanging(true); };
-  const cancelChange = () => { setChanging(false); setPendingChange(''); };
-  const confirmChange = () => {
-    setForm(p => ({ ...p, department: pendingChange }));
-    setChanging(false);
-    setPendingChange('');
-  };
-
-  const reviewSubmit = (e) => {
-    e.preventDefault();
-    if (!form.name.trim() || !form.email.trim()) {
-      toast.error('Nombre y correo son requeridos');
-      return;
-    }
-    setConfirming(true);
-  };
-
-  const confirmSubmit = async () => {
-    setSubmitting(true);
-    try {
-      await apiClient.post('/volunteer/register', form);
-      setSent(true);
-      toast.success('Gracias — nos comunicaremos contigo pronto.');
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Error al enviar. Intenta de nuevo.');
-      setConfirming(false);
-    } finally { setSubmitting(false); }
-  };
-
-  const campo = `w-full rounded-[14px] px-4 py-3.5 text-15 outline-none transition-all bg-white border border-bg/15 text-bg placeholder:text-bg/40 focus:border-bg/40 focus:ring-4 focus:ring-bg/5 shadow-sm`;
-
-  if (sent) {
-    return (
-      <div className="text-center py-8">
-        <h3 className="text-24 text-bg font-bold mb-3">¡Inscripción recibida!</h3>
-        <p className="text-16 text-bg/75 leading-relaxed">Nuestro equipo se pondrá en contacto contigo.</p>
-        <button onClick={onClose} className="mt-8 w-full inline-flex items-center justify-center rounded-pill px-6 py-3.5 text-14 font-semibold transition-colors text-bg/60 hover:text-bg hover:bg-bg/8">
-          Terminar
-        </button>
-      </div>
-    );
-  }
-
-  // ── Pantalla: confirmar antes de enviar, con el "por qué" a la vista
-  if (confirming) {
-    return (
-      <div className="text-left flex flex-col min-h-full">
-        <button
-          type="button"
-          onClick={() => setConfirming(false)}
-          className="self-start inline-flex items-center gap-1.5 text-13 font-bold mb-5 transition-colors focus-ring rounded-full px-2 py-1 -ml-2 text-bg/60 hover:text-bg"
-        >
-          Atrás
-        </button>
-        <p className="text-13 font-bold uppercase tracking-widest mb-2 text-bg/60">Confirmar aplicación</p>
-        <h3 className="text-28 font-bold text-bg tracking-tight mb-6">{area ? area.title : NO_PREFERENCE_LABEL}</h3>
-
-        <div className="glass-light-nested rounded-[20px] p-6 mb-8 border border-bg/10 shadow-sm bg-white">
-          <p className="text-12 font-bold uppercase tracking-widest mb-3 text-bg/60">¿Por qué aquí?</p>
-          <p className="text-16 text-bg/75 leading-relaxed font-medium">{area ? area.why : NO_PREFERENCE_WHY}</p>
-        </div>
-
-        <div className="flex flex-col gap-3">
-          <motion.button {...PRESS_PRIMARY} onClick={confirmSubmit} disabled={submitting} className={btnPrimary}>
-            {submitting ? 'Enviando…' : 'Confirmar y Enviar'}
-          </motion.button>
-          <button type="button" onClick={() => setConfirming(false)} disabled={submitting} className="w-full inline-flex items-center justify-center rounded-pill px-6 py-3.5 text-14 font-semibold transition-colors text-bg/60 hover:text-bg hover:bg-bg/8">
-            Volver a editar
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="text-left flex flex-col min-h-full">
-      <div className="mb-8">
-        <p className="text-13 font-bold uppercase tracking-widest mb-1.5 text-bg/60">Aplicación</p>
-        <h3 className="text-28 font-bold leading-tight text-bg">{area ? area.title : NO_PREFERENCE_LABEL}</h3>
-      </div>
-
-      <form onSubmit={reviewSubmit} className="space-y-5">
-        <div className="grid sm:grid-cols-2 gap-5">
-          <label className="block">
-            <span className="block text-13 font-bold text-bg mb-2">Nombre completo <span className="text-rose-500">*</span></span>
-            <input className={campo} value={form.name} onChange={set('name')} placeholder="Ej. Ana Pérez" required />
-          </label>
-          <label className="block">
-            <span className="block text-13 font-bold text-bg mb-2">Correo electrónico <span className="text-rose-500">*</span></span>
-            <input type="email" className={campo} value={form.email} onChange={set('email')} placeholder="ana@ejemplo.com" required />
-          </label>
-        </div>
-        <div className="grid sm:grid-cols-2 gap-5">
-          <label className="block">
-            <span className="block text-13 font-bold text-bg mb-2">Teléfono / WhatsApp</span>
-            <input type="tel" className={campo} value={form.phone} onChange={set('phone')} placeholder="Ej. 5555 1234" />
-          </label>
-        </div>
-
-        {!changing ? (
-          <DepartmentLocked department={form.department} areas={areas} onRequestChange={requestChange} />
-        ) : (
-          <div className="rounded-[14px] border border-bg/15 bg-white p-5 shadow-sm space-y-3">
-            <p className="text-13 font-bold text-bg/60">
-              ¿Seguro que quieres cambiar tu elección actual ({area ? area.title : NO_PREFERENCE_LABEL})?
-            </p>
-            <select
-              className={`${campo} appearance-none cursor-pointer pr-10`}
-              value={pendingChange}
-              onChange={e => setPendingChange(e.target.value)}
-            >
-              <option value="">Selecciona una opción</option>
-              <option value={NO_PREFERENCE}>{NO_PREFERENCE_LABEL}</option>
-              {areas.map(a => <option key={a.value} value={a.value}>{a.title}</option>)}
-            </select>
-            <div className="flex gap-2">
-              <button type="button" disabled={!pendingChange} onClick={confirmChange} className={btnSmallPrimary}>
-                Confirmar cambio
-              </button>
-              <button type="button" onClick={cancelChange} className={btnSmallGhost}>
-                Cancelar
-              </button>
-            </div>
-          </div>
-        )}
-
-        <label className="block mt-4">
-          <span className="block text-13 font-bold text-bg mb-2">Mensaje <span className="font-normal text-bg/60">(opcional)</span></span>
-          <textarea
-            rows={3}
-            className={`${campo} resize-none`}
-            value={form.message}
-            onChange={set('message')}
-            placeholder="Cuéntanos por qué quieres servir..."
-          />
-        </label>
-
-        <motion.button
-          type="submit"
-          {...PRESS_PRIMARY}
-          className={btnPrimary}
-        >
-          Continuar
-        </motion.button>
-      </form>
-    </div>
-  );
+// Una foto de departamento. Es el marco de ui/Foto.jsx, pero con el
+// respaldo propio del departamento: si la foto del panel falla, queda la
+// escena local de ESE departamento y no una genérica. La imagen se funde
+// al llegar (misma marca `data-foto-lista` que el resto del sitio).
+function FotoArea({ src, respaldo = RESPALDO_GENERAL, alt = '', sizes, rotulo }) {
+  const { marco, lista, forma } = useMarco(src || respaldo);
+  return <figure ref={marco} className="s-foto" data-foto-lista={lista || undefined} data-forma={forma}>
+    <PhotoImage src={src || respaldo} fallbackSrc={respaldo} alt={alt} sizes={sizes} className="s-foto__img" />
+    {rotulo && <Humo src={src || respaldo} className="s-humo--destacado">{rotulo}</Humo>}
+  </figure>;
 }
 
-// The glass stays fixed; only its copy dissolves when the scene changes.
-function DepartmentSlide({ area, onClick }) {
-  const reducedMotion = useReducedMotion();
-  return (
-    <GlassCard as="button" type="button" onClick={onClick} aria-haspopup="dialog" glass
-      className="liquid-glass liquid-glass--photo relative flex flex-col w-full min-h-[220px] rounded-[16px] p-6 md:p-8 text-left focus-ring"
-    >
-      <motion.div key={area.value} className="flex flex-col h-full w-full" initial={{ opacity: reducedMotion ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : DUR.base, ease: EASE_OUT }}>
-        <h3 className="text-26 font-bold text-white tracking-tight leading-tight">{area.title}</h3>
-        <p className="text-15 text-white/85 mt-4 leading-relaxed line-clamp-3">{area.desc}</p>
-        <span className="mt-auto pt-5 text-13 font-semibold text-white/85">Explorar departamento</span>
-      </motion.div>
-    </GlassCard>
-  );
-}
-
-// Quiz de 2 preguntas -- matchmaker rápido para quien no sabe cuál
-// departamento elegir (alternativa a hojear las 10 tarjetas). Vive en
-// su propio ModalWrapper-like porque necesita pasos internos (pregunta
-// 1 -> 2 -> resultado) que VolunteerForm no maneja.
-function QuizModal({ areas, onViewDetail, onApply }) {
+// ── Dos preguntas ───────────────────────────────────────────────────
+// Para quien no sabe cuál departamento elegir: dos preguntas y la página
+// dice cuál (o cuáles) le quedan. Vive en la página, no en una ventana.
+function DosPreguntas({ areas, onVer, onAplicar }) {
   const [step, setStep] = useState(0); // 0,1 = preguntas; 'result' = resultado
   // Una entrada POR PREGUNTA, no un array plano acumulado. Con el
-  // acumulado, "← Pregunta anterior" dejaba pegados los tags de la
+  // acumulado, «Pregunta anterior» dejaba pegados los tags de la
   // respuesta vieja: volver y contestar distinto puntuaba por las dos
   // cosas a la vez, incluida la que el visitante acababa de descartar.
   const [answers, setAnswers] = useState([]);
-  const [results, setResults] = useState([]);
+  const cuerpo = useRef(null);
+  // El resultado se calcula al pintar, no se guarda: si los departamentos
+  // llegan después de contestar, la recomendación los toma en cuenta.
+  const results = step === 'result' ? bestMatches(areas, answers.flat()) : [];
 
   const answer = (optionTags) => {
     const next = answers.slice(0, step);
     next[step] = optionTags;
     setAnswers(next);
-    if (step < QUIZ_QUESTIONS.length - 1) {
-      setStep(step + 1);
-    } else {
-      setResults(bestMatches(areas, next.flat()));
-      setStep('result');
-    }
+    setStep(step < QUIZ_QUESTIONS.length - 1 ? step + 1 : 'result');
+    // El botón tocado desaparece con su pregunta: el foco pasa al bloque.
+    cuerpo.current?.focus({ preventScroll: true });
   };
 
-  const restart = () => { setStep(0); setAnswers([]); setResults([]); };
+  const restart = () => { setStep(0); setAnswers([]); cuerpo.current?.focus({ preventScroll: true }); };
 
+  let contenido;
   if (step === 'result') {
     // Empate real: dos preguntas no distinguen Alabanza de Danza, ni
     // Técnicos de Multimedia. Se muestran los dos (o tres) en vez de
@@ -346,300 +167,329 @@ function QuizModal({ areas, onViewDetail, onApply }) {
     if (results.length > 1) {
       const titulos = results.map(r => r.title);
       const juntos = `${titulos.slice(0, -1).join(', ')} o ${titulos[titulos.length - 1]}`;
-      return (
-        <div>
-          <p className="text-13 font-semibold text-bg/50 mb-2 text-center">Según tus respuestas</p>
-          <h3 className="text-24 font-bold text-bg tracking-tight mb-3 text-center">{juntos}</h3>
-          <p className="text-14 text-bg/60 leading-relaxed mb-5 text-center">
-            Con dos preguntas no hay cómo separarlos: encajas igual de bien en cualquiera. Mira lo que hace cada uno y elige.
-          </p>
-          {/* Lista, no tarjetas: son opciones equivalentes en fila, y el
-              sistema de diseño compone las listas con divide-y. */}
-          <ul className="divide-y divide-bg/10 border-y border-bg/10 mb-5">
-            {results.map(r => (
-              <li key={r.value} className="py-4 flex items-start gap-4">
-                <div className="min-w-0 flex-1">
-                  <p className="text-15 font-bold text-bg">{r.title}</p>
-                  <p className="text-13 text-bg/60 leading-snug mt-1">{r.why}</p>
-                  <div className="flex flex-wrap gap-2 mt-3">
-                    <button type="button" onClick={() => onApply(r.value)} className={btnSmallPrimary}>
-                      Aplicar
-                    </button>
-                    <button type="button" onClick={() => onViewDetail(r.value)} className={btnSmallGhost}>
-                      Ver detalle
-                    </button>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <button type="button" onClick={restart} className="block mx-auto text-13 font-semibold text-bg/45 hover:text-bg/70 transition-colors">
-            Volver a intentar
-          </button>
+      contenido = <>
+        <p className="s-nota">Según tus respuestas</p>
+        <h3 className="s-vol-quiz__pregunta">{juntos}</h3>
+        <p className="s-texto">Con dos preguntas no hay cómo separarlos: encajas igual de bien en cualquiera. Mira lo que hace cada uno y elige.</p>
+        <ul className="s-filas s-filas--sin-fecha s-vol-quiz__empate">
+          {results.map(r => (
+            <li key={r.value}>
+              <div>
+                <p className="s-filas__nombre">{r.title}</p>
+                {r.why && <p className="s-filas__dato">{r.why}</p>}
+              </div>
+              <div className="s-botones">
+                <button type="button" onClick={() => onAplicar(r.value)} aria-label={`Aplicar a ${r.title}`} className="s-cap s-cap--chica focus-ring">Aplicar</button>
+                <button type="button" onClick={() => onVer(r.value)} aria-label={`Ver detalle de ${r.title}`} className="s-texto-boton focus-ring">Ver detalle</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={restart} className="s-texto-boton s-texto-boton--tinta focus-ring">Volver a intentar</button>
+      </>;
+    } else {
+      // results vacío = ninguna coincidencia (p.ej. departamentos nuevos
+      // que todavía no tienen tags). Cae en la misma salida "sin
+      // preferencia" que ya usa la apertura, en vez de recomendar el
+      // primero de la lista como si fuera un resultado.
+      const result = results[0] || null;
+      contenido = <>
+        {/* "Según tus respuestas" en vez de "Tu lugar ideal es": nombra de
+            dónde sale el resultado. */}
+        <p className="s-nota">Según tus respuestas</p>
+        <h3 className="s-vol-quiz__pregunta">{result ? result.title : 'Cualquier departamento'}</h3>
+        <p className="s-texto">{result ? result.why : NO_PREFERENCE_WHY}</p>
+        <div className="s-botones s-vol-quiz__acciones">
+          <button type="button" onClick={() => onAplicar(result?.value || '')} className="s-cap focus-ring">Aplicar a {result ? result.title : 'este departamento'}</button>
+          {result && <button type="button" onClick={() => onVer(result.value)} className="s-texto-boton focus-ring">Ver detalle primero</button>}
+          <button type="button" onClick={restart} className="s-texto-boton s-texto-boton--tinta focus-ring">Volver a intentar</button>
         </div>
-      );
+      </>;
     }
-
-    // results vacío = ninguna coincidencia (p.ej. departamentos nuevos
-    // que todavía no tienen tags). Cae en la misma salida "sin
-    // preferencia" que ya usa el enlace del hero, en vez de recomendar
-    // el primero de la lista como si fuera un resultado.
-    const result = results[0] || null;
-    return (
-      <div className="text-center">
-        {/* "Según tus respuestas" en vez de "Tu lugar ideal es": el quiz
-            de Células remataba con la misma fórmula ("Tu ___ ideal es") y
-            los dos modales se leían como el mismo widget con la palabra
-            cambiada. Además nombra de dónde sale el resultado. */}
-        <p className="text-13 font-semibold text-bg/50 mb-2">Según tus respuestas</p>
-        <h3 className="text-24 font-bold text-bg tracking-tight mb-4">{result ? result.title : 'Cualquier departamento'}</h3>
-        <p className="text-14 text-bg/65 leading-relaxed mb-6">{result ? result.why : NO_PREFERENCE_WHY}</p>
-        <div className="flex flex-col gap-2.5">
-          <motion.button {...PRESS_PRIMARY} onClick={() => onApply(result?.value || '')} className={btnPrimary}>
-            Aplicar a {result ? result.title : 'este departamento'}
-          </motion.button>
-          {result && (
-            <button type="button" onClick={() => onViewDetail(result.value)} className={btnGhost}>
-              Ver detalle primero
-            </button>
-          )}
-          <button type="button" onClick={restart} className="text-13 font-semibold text-bg/45 hover:text-bg/70 transition-colors mt-1">
-            Volver a intentar
-          </button>
-        </div>
+  } else {
+    const question = QUIZ_QUESTIONS[step];
+    contenido = <>
+      <p className="s-nota">Pregunta {step + 1} de {QUIZ_QUESTIONS.length}</p>
+      <h3 className="s-vol-quiz__pregunta">{question.q}</h3>
+      <div className="s-opciones__lista">
+        {question.options.map(opt => (
+          <button key={opt.label} type="button" onClick={() => answer(opt.tags)} className="s-elige focus-ring">{opt.label}</button>
+        ))}
       </div>
-    );
+      {step > 0 && <button type="button" onClick={() => { setStep(step - 1); cuerpo.current?.focus({ preventScroll: true }); }} className="s-texto-boton s-texto-boton--tinta focus-ring s-vol-quiz__atras">Pregunta anterior</button>}
+    </>;
   }
 
-  const question = QUIZ_QUESTIONS[step];
-  return (
-    <>
-      <div className="flex items-center gap-2 mb-5">
-        {QUIZ_QUESTIONS.map((_, i) => (
-          <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-bg' : 'bg-bg/12'}`} />
-        ))}
+  return <section id="dos-preguntas" aria-labelledby="dos-preguntas-titulo" className="s-ancho">
+    <div className="s-malla s-vol-quiz">
+      <Brote className="s-vol-quiz__titulo">
+        <h2 id="dos-preguntas-titulo" tabIndex={-1} className="s-h3">Dos preguntas y te decimos dónde</h2>
+        <p className="s-nota">Para quien todavía no sabe cuál elegir.</p>
+      </Brote>
+      <Brote delay={0.08} className="s-vol-quiz__cuerpo">
+        <div ref={cuerpo} tabIndex={-1} role="group" aria-labelledby="dos-preguntas-titulo" aria-live="polite" className="s-vol-quiz__paso">{contenido}</div>
+      </Brote>
+    </div>
+  </section>;
+}
+
+// ── Un departamento ─────────────────────────────────────────────────
+// Sus dos fotos (la segunda montada sobre la primera) y su texto al lado.
+// Cuatro composiciones que se alternan: ningún departamento repite la del
+// anterior. Si falta la segunda foto, el departamento se compone con una.
+const FORMAS = ['a', 'b', 'c', 'd'];
+const LLEGA = { a: ['izquierda', 'abajo'], b: ['derecha', 'izquierda'], c: ['abajo', 'arriba'], d: ['derecha', 'abajo'] };
+
+function Departamento({ area, index, onAplicar }) {
+  const forma = FORMAS[index % FORMAS.length];
+  const [principal, segunda] = LLEGA[forma];
+  return <li id={`departamento-${area.value}`} className={`s-malla s-vol-depto s-vol-depto--${forma}`}>
+    <div className={`s-vol-depto__fotos ${area.second ? 's-vol-depto__fotos--dos' : ''}`}>
+      <Pieza fuerza={12} desde={principal}>
+        <FotoArea src={area.photo} respaldo={area.respaldo} alt={area.title} sizes="(max-width: 720px) 90vw, 640px" />
+      </Pieza>
+      {area.second && <Pieza fuerza={34} delay={0.25} desde={segunda} className="s-montada s-vol-depto__segunda">
+        <FotoArea src={area.second} respaldo={area.respaldo} alt="" sizes="(max-width: 720px) 42vw, 260px" />
+      </Pieza>}
+    </div>
+    <Brote className="s-vol-depto__texto">
+      <Palabras as="h3" id={`departamento-${area.value}-titulo`} tabIndex={-1} className="s-h2" texto={area.title} />
+      {area.desc && <p className="s-vol-depto__desc">{area.desc}</p>}
+      {area.why && <p className="s-texto">{area.why}</p>}
+      {area.testimonial && <blockquote className="s-cita">
+        <p>«{area.testimonial}»</p>
+        {area.testimonialAuthor && <footer className="s-nota">{area.testimonialAuthor}</footer>}
+      </blockquote>}
+      <div className="s-botones">
+        <button type="button" onClick={() => onAplicar(area.value)} className="s-cap s-cap--linea focus-ring">Aplicar a {area.title}</button>
       </div>
-      <p className="text-13 font-semibold text-bg/50 mb-2">Pregunta {step + 1} de {QUIZ_QUESTIONS.length}</p>
-      <h3 className="text-19 font-bold text-bg tracking-tight mb-5">{question.q}</h3>
-      <div className="flex flex-col gap-2.5">
-        {question.options.map(opt => (
-          <button
-            key={opt.label}
-            type="button"
-            onClick={() => answer(opt.tags)}
-            className="rounded-[14px] border border-bg/12 bg-bg/4 px-4 py-3.5 text-left hover:bg-bg/8 hover:border-bg/20 transition-colors"
-          >
-            <span className="text-14 font-semibold text-bg">{opt.label}</span>
-          </button>
-        ))}
+    </Brote>
+  </li>;
+}
+
+// ── La solicitud ────────────────────────────────────────────────────
+// En la página, sin ventana. A un lado, la foto del departamento elegido
+// con su porqué sobre el humo; al otro, los datos. Enviar no dispara el
+// POST directo: primero se confirma con el departamento y su porqué a la
+// vista (la «doble verificación» que se pidió).
+function Solicitud({ areas, department, onDepartment, fotoGeneral }) {
+  const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' });
+  const [paso, setPaso] = useState('datos'); // 'datos' | 'confirmar' | 'hecho'
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const titulo = useRef(null);
+  const area = areas.find(a => a.value === department);
+  const elegido = area ? area.value : NO_PREFERENCE;
+  const nombre = area ? area.title : NO_PREFERENCE_LABEL;
+  const porque = area ? (area.why || area.desc) : NO_PREFERENCE_WHY;
+
+  const set = (k) => (e) => setForm(p => ({ ...p, [k]: e.target.value }));
+  // Al cambiar de paso el botón que se tocó desaparece: el foco pasa al
+  // título del paso nuevo (o al de la sección, al volver a los datos).
+  // Se compara con el paso anterior (y no con «ya montado») para que al
+  // abrir la página el foco no se mueva: ni siquiera cuando React repite
+  // el efecto en desarrollo.
+  const previo = useRef(paso);
+  useEffect(() => {
+    if (previo.current === paso) return;
+    previo.current = paso;
+    (titulo.current || document.getElementById('volunteer-form-title'))?.focus({ preventScroll: true });
+  }, [paso]);
+
+  const reviewSubmit = (e) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.email.trim()) {
+      setError('Nombre y correo son requeridos');
+      return;
+    }
+    setError('');
+    setPaso('confirmar');
+  };
+
+  const confirmSubmit = async () => {
+    setSubmitting(true);
+    setError('');
+    try {
+      await apiClient.post('/volunteer/register', { ...form, department: elegido });
+      setPaso('hecho');
+    } catch (err) {
+      setError(err.response?.data?.error || 'Error al enviar. Intenta de nuevo.');
+      setPaso('datos');
+    } finally { setSubmitting(false); }
+  };
+
+  const otra = () => { setForm({ name: '', email: '', phone: '', message: '' }); setError(''); setPaso('datos'); };
+
+  return <section id="servir" aria-labelledby="volunteer-form-title" className="s-sec s-sec--fin">
+    <div className="s-ancho s-malla s-vol-servir">
+      <Brote className="s-vol-servir__titulo">
+        <h2 id="volunteer-form-title" tabIndex={-1} className="s-h2">Solicitud para servir</h2>
+        <p className="s-texto">Déjanos tus datos y el equipo se pondrá en contacto contigo.</p>
+      </Brote>
+      <div className="s-vol-servir__escena">
+        <Pieza fuerza={14} desde="izquierda">
+          <FotoArea
+            key={elegido}
+            src={area ? area.photo : fotoGeneral}
+            respaldo={area ? area.respaldo : RESPALDO_GENERAL}
+            sizes="(max-width: 720px) 100vw, 460px"
+            rotulo={<>
+              <h3>{area ? area.title : 'Sin preferencia'}</h3>
+              <p>{porque}</p>
+            </>}
+          />
+        </Pieza>
       </div>
-      {step > 0 && (
-        <button type="button" onClick={() => setStep(step - 1)} className="mt-4 text-13 font-semibold text-bg/45 hover:text-bg/70 transition-colors">
-          ← Pregunta anterior
-        </button>
-      )}
-    </>
-  );
+      <Brote delay={0.08} className="s-vol-servir__form">
+        {paso === 'hecho' ? (
+          <div role="status" className="s-junto__hecho">
+            <h3 ref={titulo} tabIndex={-1} className="s-h3">¡Inscripción recibida!</h3>
+            <p className="s-texto">Nuestro equipo se pondrá en contacto contigo.</p>
+            <div className="s-botones"><button type="button" onClick={otra} className="s-cap s-cap--linea focus-ring">Enviar otra solicitud</button></div>
+          </div>
+        ) : paso === 'confirmar' ? (
+          // ── Confirmar antes de enviar, con el porqué a la vista
+          <div role="group" aria-labelledby="volunteer-confirm-title" className="s-form">
+            <h3 ref={titulo} id="volunteer-confirm-title" tabIndex={-1} className="s-h3">Confirmar aplicación</h3>
+            <dl className="s-datos">
+              <div><dt>Departamento</dt><dd>{nombre}</dd></div>
+              <div><dt>Nombre</dt><dd>{form.name.trim()}</dd></div>
+              <div><dt>Correo</dt><dd>{form.email.trim()}</dd></div>
+              {form.phone.trim() && <div><dt>Teléfono</dt><dd>{form.phone.trim()}</dd></div>}
+            </dl>
+            <Aviso tono="nota">{porque}</Aviso>
+            <button type="button" onClick={confirmSubmit} disabled={submitting} className="s-cap s-cap--ancha s-cap--grande focus-ring">{submitting ? 'Enviando…' : 'Confirmar y Enviar'}</button>
+            <button type="button" onClick={() => setPaso('datos')} disabled={submitting} className="s-texto-boton s-texto-boton--tinta focus-ring">Volver a editar</button>
+          </div>
+        ) : (
+          <form onSubmit={reviewSubmit} aria-label="Solicitud de voluntariado" className="s-form">
+            <div className="s-form__par">
+              <Campo label="Nombre completo *" name="name" autoComplete="name" value={form.name} onChange={set('name')} placeholder="Ej. Ana Pérez" required />
+              <Campo label="Correo electrónico *" name="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} placeholder="ana@ejemplo.com" required />
+            </div>
+            <Campo label="Teléfono / WhatsApp" name="phone" type="tel" autoComplete="tel" inputMode="tel" value={form.phone} onChange={set('phone')} placeholder="Ej. 5555 1234" />
+            {/* Todos los departamentos a la vista y en texto: el que está
+                elegido se ve elegido, y cambiarlo es un toque deliberado. */}
+            <Opciones
+              name="department"
+              label="Departamento"
+              value={elegido}
+              onChange={event => onDepartment(event.target.value)}
+              options={[{ value: NO_PREFERENCE, label: NO_PREFERENCE_LABEL }, ...areas.map(a => ({ value: a.value, label: a.title }))]}
+            />
+            <Plegable titulo="Mensaje (opcional)">
+              <Campo as="textarea" rows={3} label="Mensaje" name="message" value={form.message} onChange={set('message')} placeholder="Cuéntanos por qué quieres servir..." />
+            </Plegable>
+            {error && <Aviso>{error}</Aviso>}
+            <button type="submit" className="s-cap s-cap--ancha s-cap--grande focus-ring">Continuar</button>
+          </form>
+        )}
+      </Brote>
+    </div>
+  </section>;
 }
 
 export default function VolunteeringPage() {
-  const [openKey, setOpenKey] = useState(null);
-  const [formDept, setFormDept] = useState(null);  // null = modal cerrado, '' = abierto sin preseleccion
-  const [quizOpen, setQuizOpen] = useState(false);
-  const [slideIndex, setSlideIndex] = useState(0);
-  const [shownSlide, setShownSlide] = useState(0);
-  const [panelTab, setPanelTab] = useState('gallery');
-  const reducedMotion = useReducedMotion();
-
-  // Departamentos reales desde /volunteer-areas (admin-editable), con
-  // fallback local si la API aun no responde. Una sola llamada a
-  // /site-photos, la resolucion de foto por departamento es JS plano (no
-  // un hook por item) -- 10 useSitePhoto en un .map violaria las reglas
-  // de hooks.
+  // Departamentos reales desde /volunteer-areas (admin-editable). Una sola
+  // llamada a /site-photos; la resolución de foto por departamento es JS
+  // plano (no un hook por item) -- 10 useSitePhoto en un .map violaría las
+  // reglas de hooks.
   const { areas: liveAreas, loading, error, retry } = useVolunteerAreasResource();
   const [params] = useSearchParams();
-  const deepLinkArea = liveAreas.find(area => area.value === params.get('departamento'))?.value;
-  useEffect(() => { if (deepLinkArea) setFormDept(deepLinkArea); }, [deepLinkArea]);
+  const [department, setDepartment] = useState(NO_PREFERENCE);
   const sitePhotos = useApi('/site-photos') || {};
-  const sectionPhoto = sitePhotos.voluntariado_seccion || VOLUNTEER_BACKGROUND_FALLBACK;
-  const areas = liveAreas.map(area => ({
-    ...area,
-    photo: sitePhotos[`voluntariado_${area.value}`] || VOLUNTEER_BACKGROUNDS[area.value] || sectionPhoto,
-    fallbackImage: VOLUNTEER_BACKGROUNDS[area.value] || sectionPhoto,
-  }));
-  const requestedIndex = Math.max(0, Math.min(slideIndex, areas.length - 1));
-  const requestedArea = areas[requestedIndex];
-  const currentIndex = Math.max(0, Math.min(shownSlide, areas.length - 1));
-  const currentArea = areas[currentIndex];
-  const previousArea = areas[(currentIndex - 1 + areas.length) % areas.length];
-  const nextArea = areas[(currentIndex + 1) % areas.length];
-  const photosOf = area => [...new Set([area.photo, sitePhotos[`voluntariado_${area.value}_2`]].filter(Boolean))];
-  const windowItems = areas.map(area => ({
-    ...area, key: area.value, image: area.photo,
-    images: photosOf(area),
-  }));
-  const go = direction => setSlideIndex(value => (Math.max(0, Math.min(value, areas.length - 1)) + direction + areas.length) % areas.length);
-  const openArea = (value, tab = 'gallery') => {
-    const index = areas.findIndex(area => area.value === value);
-    if (index < 0) return;
-    setSlideIndex(index);
-    setShownSlide(index);
-    setPanelTab(tab);
-    setOpenKey(value);
-  };
-  const changeOpenArea = value => {
-    setOpenKey(value);
-    if (value) {
-      const index = areas.findIndex(area => area.value === value);
-      if (index >= 0) setSlideIndex(index);
-    }
-  };
+  // Cada foto sale una sola vez en la página (ver `repartir`). El equipo
+  // puede tener la misma foto en varios espacios: la apertura se queda con
+  // la suya, después cada departamento con su primera foto, y el que pida
+  // una que ya salió recibe su segunda o, si no tiene, otra de la iglesia.
+  const vida = useVida(7, [
+    'hero_voluntariado', 'voluntariado_seccion',
+    ...liveAreas.flatMap(area => [`voluntariado_${area.value}`, `voluntariado_${area.value}_2`]),
+  ]);
+  const reparto = repartir(vida);
+  reparto.aparta(sitePhotos.hero_voluntariado);
+  const sectionPhoto = reparto.toma(sitePhotos.voluntariado_seccion) || RESPALDO_GENERAL;
+  const primeras = liveAreas.map(area => {
+    const respaldo = VOLUNTEER_BACKGROUNDS[area.value] || RESPALDO_GENERAL;
+    // La foto local del departamento solo cuando el equipo no le ha subido ninguna.
+    const propias = [sitePhotos[`voluntariado_${area.value}`], sitePhotos[`voluntariado_${area.value}_2`]];
+    return { ...area, respaldo, photo: (propias.some(Boolean) ? reparto.toma(...propias) : reparto.toma(VOLUNTEER_BACKGROUNDS[area.value])) || respaldo };
+  });
+  // La segunda foto es opcional: si la que hay ya salió en la página, el
+  // departamento va con una sola en vez de llevar una que no es suya.
+  const areas = primeras.map(area => {
+    const second = sitePhotos[`voluntariado_${area.value}_2`];
+    return { ...area, second: reparto.libre(second) ? reparto.toma(second) : '' };
+  });
+  // Junto a la solicitud, mientras no se elige departamento.
+  const fotoSolicitud = reparto.otra() || sectionPhoto;
 
-  const openForm = (value = '') => {
-    setOpenKey(null);
-    setFormDept(value);
+  // ?departamento=alabanza (desde Nosotros) deja ese departamento elegido
+  // y lleva directo a la solicitud.
+  const deepLinkArea = liveAreas.find(area => area.value === params.get('departamento'))?.value;
+  useEffect(() => {
+    if (!deepLinkArea) return;
+    setDepartment(deepLinkArea);
+    irA('servir', 'volunteer-form-title');
+  }, [deepLinkArea]);
+
+  const aplicar = (value) => {
+    setDepartment(value || NO_PREFERENCE);
+    irA('servir', 'volunteer-form-title');
   };
+  const ver = (value) => irA(`departamento-${value}`, `departamento-${value}-titulo`);
 
   return (
-    <main className="min-h-screen text-white">
-      {/* Una sola apertura. Antes el hero decía "Únete a los más de 90
-          voluntarios que ya sirven en 10 departamentos" y treinta líneas
-          después un h2 "¿Dónde quieres servir?" volvía a abrir la página
-          con su propia bajada y sus propios botones: dos titulares
-          diciendo lo mismo antes de que se viera un solo departamento, y
-          las mismas dos cifras repetidas 200px más abajo en el trío de
-          fichas. La bajada ya no cuenta a nadie -- dice para qué sirve
-          esto -- y el CTA vive donde vive el de Células, como children
-          del hero. */}
-      <PageHero
-        title="Voluntariado"
-        subtitle="Cada persona tiene algo que aportar. Aquí encuentras el departamento donde lo que sabes hacer sirve a los demás."
-        photoSlot="hero_voluntariado"
-        photoFallback="/images/backgrounds/comunidad-templo.webp"
+    <main>
+      {/* Una sola apertura: dice para qué sirve la página y ofrece los dos
+          atajos (las dos preguntas, o aplicar sin elegir). */}
+      <Apertura
+        foto={sitePhotos.hero_voluntariado}
+        respaldo={RESPALDO_APERTURA}
+        titulo="Voluntariado"
+        bajada="Cada persona tiene algo que aportar. Aquí encuentras el departamento donde lo que sabes hacer sirve a los demás."
       >
         {/* "Dos preguntas y te decimos dónde": son exactamente dos (ver
-            QUIZ_QUESTIONS). Antes decía "Descubre tu lugar ideal" y
-            Células decía "Descubre tu célula ideal" -- dos botones
-            blancos con la misma frase y una palabra cambiada, que es la
-            firma de un widget parametrizado. */}
-        <motion.button
-          {...PRESS_PRIMARY}
-          type="button"
-          onClick={() => setQuizOpen(true)}
-          className="inline-flex items-center gap-2 rounded-pill bg-white text-bg px-5 py-3 text-14 font-bold shadow-card hover:opacity-90"
-        >
-          Dos preguntas y te decimos dónde
-        </motion.button>
-        <button
-          type="button"
-          onClick={() => openForm('')}
-          className="text-14 font-semibold text-white/60 hover:text-white transition-colors underline underline-offset-4 decoration-white/25"
-        >
-          O aplica sin preferencia
-        </button>
-      </PageHero>
+            QUIZ_QUESTIONS). */}
+        <Iman><button type="button" onClick={() => irA('dos-preguntas', 'dos-preguntas-titulo')} className="s-cap s-cap--blanca focus-ring">Dos preguntas y te decimos dónde</button></Iman>
+        <Iman><button type="button" onClick={() => aplicar(NO_PREFERENCE)} className="s-cap s-cap--vidrio focus-ring">O aplica sin preferencia</button></Iman>
+      </Apertura>
 
-      <section className="relative min-h-[700px] md:min-h-[740px] py-12 md:py-16 overflow-clip flex flex-col" aria-labelledby="volunteer-departments">
-        <SectionBg sceneKey={requestedArea?.value} src={requestedArea?.photo || sectionPhoto} fallbackSrc={requestedArea?.fallbackImage || sectionPhoto} onReady={() => setShownSlide(requestedIndex)} opacity="opacity-100" scrimClassName="bg-gradient-to-b from-bg/65 via-bg/5 to-bg/80" animate />
-        <div className="relative z-10 max-w-6xl w-full mx-auto px-6 flex flex-col flex-1">
-          <div className="mb-12 flex flex-wrap items-start justify-between gap-6">
-            <div className="max-w-xl">
-            <h2 id="volunteer-departments" className="text-32 sm:text-40 font-bold leading-tight text-white">¿Dónde quieres servir?</h2>
-            <p className="mt-4 text-16 text-white/80">Conoce un departamento a la vez y encuentra tu lugar.</p>
-            </div>
-            {areas.length > 1 && <label className="liquid-glass rounded-[12px] px-4 py-3 text-12 font-semibold">Elegir departamento
-              <select aria-label="Elegir departamento" value={requestedArea?.value || ''} onChange={event => setSlideIndex(areas.findIndex(area => area.value === event.target.value))} className="block w-full mt-2 bg-transparent text-14 text-white focus-ring rounded-[6px] min-h-8">
-                {areas.map(area => <option key={area.value} value={area.value} className="bg-bg text-white">{area.title}</option>)}
-              </select>
-            </label>}
+      {/* Las preguntas son fijas, así que la franja está desde el primer
+          cuadro: nada empuja la página cuando llegan los departamentos. */}
+      <DosPreguntas areas={areas} onVer={ver} onAplicar={aplicar} />
+
+      <section aria-labelledby="volunteer-departments" className="s-vol-donde">
+        <div className="s-ancho">
+          <div className="s-malla">
+            {/* La foto general de voluntariado tiene aquí su lugar propio. */}
+            <Crece as="figure" origen="left center" className="s-foto s-escena s-sangra-izq s-vol-donde__escena">
+              <Deriva><PhotoImage src={sectionPhoto} fallbackSrc={RESPALDO_GENERAL} alt="" sizes="(max-width: 720px) 100vw, 800px" className="s-foto__img" /></Deriva>
+              <Humo src={sectionPhoto}>
+                <Palabras as="h2" id="volunteer-departments" className="s-frase" texto="¿Dónde quieres servir?" paso={0.07} />
+                <p className="s-vol-donde__nota">Conoce cada departamento y encuentra tu lugar.</p>
+              </Humo>
+            </Crece>
+            {areas.length > 1 && <nav aria-label="Elegir departamento" className="s-vol-donde__indice">
+              <BroteLista as="ul" paso={0.05} className="s-vol-indice">
+                {areas.map(area => <BroteItem key={area.value}>
+                  <a href={`#departamento-${area.value}`} onClick={event => { event.preventDefault(); ver(area.value); }} className="focus-ring">{area.title}</a>
+                </BroteItem>)}
+              </BroteLista>
+            </nav>}
           </div>
-          {loading || error ? <CollectionStatus loading={loading} label="los departamentos" onRetry={retry} /> : !currentArea ? <p className="py-12 text-20 text-white/75">Sin departamentos publicados aún.</p> : <div role="region" aria-roledescription="carrusel" aria-label="Departamentos de voluntariado" className="max-w-lg w-full mt-auto"
-            onKeyDown={event => {
-              if (event.key === 'ArrowRight') { event.preventDefault(); go(1); }
-              if (event.key === 'ArrowLeft') { event.preventDefault(); go(-1); }
-            }}
-          >
-            <div role="group" aria-roledescription="diapositiva" aria-label={`${currentIndex + 1} de ${areas.length}`}>
-              <LayeredPanel><DepartmentSlide area={currentArea} onClick={() => openArea(currentArea.value)} /></LayeredPanel>
-            </div>
-            {areas.length > 1 && <CollectionNavigation className="mt-6 flex items-center justify-between gap-4" aria-label="Navegar departamentos">
-              <button type="button" onClick={() => go(-1)} className="min-h-11 min-w-0 flex-1 px-2 rounded-[8px] text-left text-14 font-semibold text-white focus-ring">Anterior<span className="block truncate text-12 font-normal text-white/75">{previousArea.title}</span></button>
-              <p role="status" className="shrink-0 text-12 text-white/85">{currentIndex + 1} de {areas.length}</p>
-              <button type="button" onClick={() => go(1)} className="min-h-11 min-w-0 flex-1 px-2 rounded-[8px] text-right text-14 font-semibold text-white focus-ring">Siguiente<span className="block truncate text-12 font-normal text-white/75">{nextArea.title}</span></button>
-            </CollectionNavigation>}
-          </div>}
+
+          {loading || error
+            ? <div className="s-vol-estado"><CollectionStatus loading={loading} label="los departamentos" onRetry={retry} /></div>
+            : areas.length === 0
+              ? <p className="s-estado s-vol-estado">Sin departamentos publicados aún.</p>
+              : <ol aria-label="Departamentos de voluntariado" className="s-vol-lista">
+                {areas.map((area, index) => <Departamento key={area.value} area={area} index={index} onAplicar={aplicar} />)}
+              </ol>}
         </div>
       </section>
 
-      <WindowStack
-        items={windowItems}
-        openKey={openKey}
-        onChange={changeOpenArea}
-        height="min(76svh, 580px)"
-        animated
-        neighborTitles
-        contentKey={openKey}
-        light
-        photoBackdrop
-        renderContent={area => {
-          return (
-            <div className="text-bg">
-              <PhotoTabs value={panelTab} onChange={setPanelTab} id="volunteer" />
-              <motion.div key={panelTab} id="volunteer-panel" role="tabpanel" aria-labelledby={`volunteer-tab-${panelTab}`} tabIndex={0} className="focus-ring rounded-[8px]" initial={{ opacity: reducedMotion ? 1 : 0 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : DUR.base, ease: EASE_OUT }}>
-                {panelTab === 'gallery' && <ul>
-                  <li>
-                    <button type="button" onClick={() => { setPanelTab('photos'); document.getElementById('volunteer-tab-photos')?.focus(); }} className="w-full flex items-center justify-between gap-4 py-4 px-1 text-left focus-ring rounded-[8px]">
-                      <span className="text-16 font-bold">{area.title}</span>
-                      <span className="text-12 text-bg/65 shrink-0">Ver fotos</span>
-                    </button>
-                  </li>
-                </ul>}
-                {panelTab === 'photos' && <div className="space-y-5">
-                  <p className="text-14 text-bg/75">{photosOf(area).length} {photosOf(area).length === 1 ? 'fotografía' : 'fotografías'}</p>
-                  <button type="button" onClick={() => { setPanelTab('info'); document.getElementById('volunteer-tab-info')?.focus(); }} className="min-h-11 text-14 font-semibold underline underline-offset-4 focus-ring rounded-[8px]">Conocer {area.title}</button>
-                </div>}
-                {panelTab === 'info' && <div className="space-y-5">
-                  <p className="text-16 leading-relaxed text-bg/85">{area.desc}</p>
-                  {area.why && <div className="border-t border-bg/10 pt-5">
-                    <h4 className="text-14 font-bold mb-2">¿Por qué aquí?</h4>
-                    <p className="text-15 leading-relaxed text-bg/80">{area.why}</p>
-                  </div>}
-                  {area.testimonial && <blockquote className="border-l border-bg/20 pl-4">
-                    <p className="text-14 italic leading-relaxed text-bg/75">“{area.testimonial}”</p>
-                    {area.testimonialAuthor && <footer className="text-12 text-bg/60 mt-2">{area.testimonialAuthor}</footer>}
-                  </blockquote>}
-                  <motion.button {...PRESS_PRIMARY} type="button" onClick={() => openForm(area.value)} className={btnPrimary}>Aplicar a {area.title}</motion.button>
-                </div>}
-              </motion.div>
-            </div>
-          );
-        }}
-      />
-
-      {/* Quiz/matchmaker -- alternativa a recorrer los departamentos para
-          quien no sabe cuál departamento elegir. */}
-      <AnimatePresence>
-        {quizOpen && (
-          <ModalWrapper onClose={() => setQuizOpen(false)}>
-            <QuizModal
-              areas={areas}
-              onViewDetail={(value) => { setQuizOpen(false); openArea(value, 'info'); }}
-              onApply={(value) => { setQuizOpen(false); openForm(value); }}
-            />
-          </ModalWrapper>
-        )}
-      </AnimatePresence>
-
-      {/* Formulario -- ya no vive siempre visible al fondo de la pagina,
-          aparece como modal glass-light al presionar "Aplicar" (desde el
-          WindowStack o el link "aplica de todas formas"). */}
-      <AnimatePresence>
-        {formDept !== null && (
-          <ModalWrapper onClose={() => setFormDept(null)}>
-            <VolunteerForm department={formDept} areas={areas} onClose={() => setFormDept(null)} />
-          </ModalWrapper>
-        )}
-      </AnimatePresence>
+      <Solicitud areas={areas} department={department} onDepartment={setDepartment} fotoGeneral={fotoSolicitud} />
     </main>
   );
 }

@@ -1,0 +1,457 @@
+/* ============================================================
+   PIEZAS COMUNES DEL SITIO PÚBLICO (dic-2026)
+
+   Lo que comparten las páginas además del Inicio. Misma identidad que
+   styles/sitio.css: página blanca con tinta, DM Sans liviana, un solo
+   azul que nunca rellena un cajón y cristal ahumado solo sobre foto.
+
+     · Apertura      la foto con la que abre cada página, con su humo
+     · Formularios   campos, opciones, plegables, avisos, pasos
+     · Ventanas      lo que se abre encima de la página
+     · Pestañas, datos y estados
+
+   Regla de los formularios: el formulario vive en la página, no dentro
+   de una tarjeta. Lo único con borde es aquello donde se escribe o se
+   elige.
+   ============================================================ */
+
+.sitio,
+html.con-identidad {
+  --alerta: #B3261E;
+  --bien:   #1E7A4C;
+}
+@media (prefers-color-scheme: dark) {
+  .sitio,
+  html.con-identidad {
+    --alerta: #FF9C92;
+    --bien:   #86D9AB;
+  }
+}
+
+/* Foco: el azul de los enlaces sobre la página, blanco sobre una foto. */
+.sitio :focus-visible,
+.s-ventana :focus-visible { outline: 2px solid var(--enlace); outline-offset: 2px; box-shadow: none; }
+.sitio :is(.s-apertura, .s-portada, .s-humo, .s-barra) :focus-visible { outline-color: #fff; }
+
+/* ── Apertura ─────────────────────────────────────────────── */
+/* Toda página abre con una foto bajo la barra: es donde el cristal de la
+   barra tiene qué ahumar. El título va sobre el humo que nace de su borde
+   inferior (misma técnica que la portada del Inicio). */
+.s-apertura {
+  position: relative; isolation: isolate; overflow: hidden; background: #0D0F14; color: #fff;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: clamp(380px, 58svh, 580px);
+}
+.s-apertura--baja { min-height: clamp(300px, 42svh, 420px); }
+.s-apertura--alta { min-height: clamp(520px, 80svh, 760px); }
+.s-apertura--entera { min-height: 100svh; }
+.s-apertura__marco { position: absolute; inset: 0; overflow: hidden; }
+.s-apertura__foto { position: absolute; inset: 0; }
+.s-apertura__eco {
+  position: absolute; inset: -40px;
+  filter: blur(28px) saturate(165%) brightness(.6);
+  -webkit-mask-image: linear-gradient(to top, #000 0, #000 26%, rgba(0, 0, 0, 0) 64%);
+          mask-image: linear-gradient(to top, #000 0, #000 26%, rgba(0, 0, 0, 0) 64%);
+}
+.s-apertura__humo { position: relative; padding: 150px 0 38px; }
+.s-apertura__bajada { margin-top: 12px; font-size: 18px; line-height: 1.45; letter-spacing: -.2px; color: rgba(255, 255, 255, .92); max-width: 33em; text-wrap: pretty; }
+.s-apertura__nota { margin-top: 10px; font-size: 14.5px; line-height: 1.5; color: rgba(255, 255, 255, .82); max-width: 40em; }
+.s-apertura__humo .s-botones { margin-top: 24px; }
+.s-apertura__numero { font-size: clamp(64px, 12vw, 128px); line-height: .9; letter-spacing: -.05em; font-weight: 500; color: rgba(255, 255, 255, .34); }
+
+/* Sin foto bajo la barra (no debería pasar, pero una página de error
+   puede quedarse sin ella): la barra va espesa desde el principio. */
+.sitio:not(:has(.s-apertura, .s-portada)) .s-barra { background: rgba(11, 13, 19, .86); }
+
+/* ── Cápsulas sobre la página ─────────────────────────────── */
+.s-cap { cursor: pointer; border: 0; font-family: inherit; text-align: center; }
+.s-cap:disabled, .s-cap[aria-disabled='true'] { opacity: .42; cursor: not-allowed; }
+.s-cap--linea { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 1px var(--borde); transition: box-shadow .2s ease, background-color .2s ease; }
+.s-cap--ancha { width: 100%; }
+.s-cap--grande { min-height: 50px; padding: 0 26px; font-size: 15.5px; }
+@media (hover: hover) {
+  .s-cap--linea:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--tinta); }
+}
+/* Botón de texto: lo que antes era un botón fantasma. */
+.s-texto-boton { display: inline-flex; align-items: center; min-height: 44px; padding: 0; background: none; border: 0; border-radius: 8px; font: inherit; font-size: 14.5px; font-weight: 500; color: var(--enlace); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; cursor: pointer; }
+.s-texto-boton--tinta { color: var(--tinta); }
+
+/* ── Formularios ──────────────────────────────────────────── */
+.s-form { display: grid; gap: 22px; min-width: 0; }
+.s-form > fieldset { display: grid; gap: 22px; min-width: 0; border: 0; padding: 0; margin: 0; }
+.s-form__par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.s-form__pie { font-size: 14px; line-height: 1.55; color: var(--apagada); }
+.s-form__pie a { color: var(--enlace); text-decoration: underline; text-underline-offset: 4px; }
+
+.s-campo { display: block; min-width: 0; }
+.s-campo__rotulo { display: block; margin-bottom: 7px; font-size: 14px; line-height: 1.4; color: var(--callada); }
+.s-campo__caja {
+  display: block; width: 100%; min-height: 50px; padding: 13px 15px;
+  border: 1px solid var(--borde); border-radius: 13px;
+  background: var(--suave); color: var(--tinta);
+  font-family: inherit; font-size: 16px; line-height: 1.4; letter-spacing: 0;
+  -webkit-appearance: none; appearance: none;
+  transition: border-color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+textarea.s-campo__caja { min-height: 132px; resize: vertical; }
+.s-campo__caja::placeholder { color: var(--apagada); opacity: .72; }
+@media (hover: hover) { .s-campo__caja:hover:not(:disabled):not(:focus) { border-color: var(--apagada); } }
+.s-campo__caja:focus { outline: none; border-color: var(--enlace); background: var(--pagina); box-shadow: 0 0 0 3px rgba(41, 95, 157, .18); }
+.s-campo__caja:focus-visible { outline: none; }
+.s-campo__caja[aria-invalid='true'] { border-color: var(--alerta); }
+.s-campo__caja:disabled { opacity: .55; }
+/* El relleno automático del navegador no cambia la tinta ni el fondo. */
+.s-campo__caja:-webkit-autofill { -webkit-text-fill-color: var(--tinta); box-shadow: 0 0 0 1000px var(--suave) inset; caret-color: var(--tinta); }
+.s-campo__nota { margin-top: 7px; font-size: 13.5px; line-height: 1.45; color: var(--apagada); }
+.s-campo__nota--error { color: var(--alerta); }
+
+/* Opciones a la vista: cada una es un radio (o un botón) con su texto como
+   única superficie. La elegida se llena de tinta. */
+.s-opciones { border: 0; padding: 0; margin: 0; min-width: 0; }
+.s-opciones > legend { display: block; padding: 0; margin-bottom: 9px; font-size: 14px; line-height: 1.4; color: var(--callada); }
+.s-opciones__lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-opcion { cursor: pointer; }
+.s-opcion > span,
+.s-elige {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 17px;
+  border-radius: 999px; box-shadow: inset 0 0 0 1px var(--borde); background: transparent;
+  font-family: inherit; font-size: 15px; line-height: 1.2; color: var(--tinta); cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.s-opcion > input:checked + span,
+.s-elige[aria-pressed='true'], .s-elige[aria-checked='true'], .s-elige[aria-selected='true'] { background: var(--tinta); color: var(--pagina); box-shadow: inset 0 0 0 1px var(--tinta); }
+.s-opcion > input:focus-visible + span { outline: 2px solid var(--enlace); outline-offset: 2px; }
+@media (hover: hover) {
+  .s-opcion:hover > input:not(:checked) + span,
+  .s-elige:hover:not([aria-pressed='true']):not([aria-checked='true']):not([aria-selected='true']):not(:disabled) { box-shadow: inset 0 0 0 1px var(--tinta); }
+}
+.s-elige--grande { min-height: 56px; font-size: 18px; letter-spacing: -.2px; }
+/* Opción en renglón: un título y su explicación. */
+.s-elige--renglon { display: block; width: 100%; min-height: 0; padding: 14px 18px; border-radius: 14px; text-align: left; }
+.s-elige--renglon b { display: block; font-size: 16px; font-weight: 500; }
+.s-elige--renglon span { display: block; margin-top: 2px; font-size: 13.5px; opacity: .72; }
+
+/* Plegable: lo opcional, guardado detrás de un renglón. */
+.s-plegable { border-top: 1px solid var(--linea); }
+.s-plegable > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 50px; cursor: pointer; list-style: none; font-size: 15px; color: var(--tinta); border-radius: 8px; }
+.s-plegable > summary::-webkit-details-marker { display: none; }
+.s-plegable__ver { font-size: 13.5px; color: var(--enlace); text-decoration: underline; text-underline-offset: 4px; }
+.s-plegable[open] > summary .s-plegable__ver--abrir,
+.s-plegable:not([open]) > summary .s-plegable__ver--cerrar { display: none; }
+.s-plegable__cuerpo { display: grid; gap: 20px; padding: 6px 0 20px; }
+.s-plegable--fin { border-bottom: 1px solid var(--linea); }
+
+/* Aviso: un filete de color y el texto. Sin caja. */
+.s-aviso { padding: 2px 0 2px 14px; border-left: 2px solid var(--alerta); font-size: 15px; line-height: 1.5; color: var(--tinta); }
+.s-aviso--bien { border-left-color: var(--bien); }
+.s-aviso--nota { border-left-color: var(--borde); color: var(--callada); }
+
+/* Pasos: una operación en renglones. El paso en curso se despliega; los
+   hechos muestran lo elegido y se pueden editar. */
+.s-pasos { display: block; }
+.s-pasos > li { border-top: 1px solid var(--linea); }
+.s-pasos > li:first-child { border-top: 0; }
+.s-paso__cab { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; width: 100%; min-height: 58px; padding: 16px 0; background: none; border: 0; border-radius: 10px; font: inherit; color: inherit; text-align: left; }
+button.s-paso__cab:not(:disabled) { cursor: pointer; }
+.s-paso__n { font-size: 14px; color: var(--apagada); font-variant-numeric: tabular-nums; }
+.s-paso__nombre { font-size: 19px; font-weight: 500; letter-spacing: -.3px; line-height: 1.25; }
+.s-paso--espera .s-paso__nombre { font-weight: 400; color: var(--apagada); }
+.s-paso__resumen { display: flex; align-items: baseline; gap: 14px; min-width: 0; font-size: 14.5px; color: var(--callada); }
+.s-paso__resumen > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-paso__resumen > .s-paso__editar { color: var(--enlace); text-decoration: underline; text-underline-offset: 4px; flex: none; }
+.s-paso__cuerpo { padding: 0 0 30px 40px; display: grid; gap: 20px; }
+.s-paso__pregunta { font-size: 15px; color: var(--callada); }
+
+/* Datos en renglones (cuenta bancaria, resumen). */
+.s-datos { display: block; }
+.s-datos > div { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 11px 0; border-top: 1px solid var(--linea); }
+.s-datos > div:first-child { border-top: 0; padding-top: 0; }
+.s-datos dt { flex: none; font-size: 14px; color: var(--apagada); }
+.s-datos dd { min-width: 0; text-align: right; font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+
+/* Archivo: la única zona con borde punteado, porque ahí se suelta algo. */
+.s-archivo { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border-radius: 14px; border: 1px dashed var(--borde); cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
+.s-archivo b { display: block; font-size: 15.5px; font-weight: 500; }
+.s-archivo span { display: block; margin-top: 2px; font-size: 13.5px; color: var(--apagada); }
+.s-archivo img { width: 64px; height: 64px; flex: none; border-radius: 10px; object-fit: cover; }
+.s-archivo--lleno { border-style: solid; cursor: default; }
+@media (hover: hover) { label.s-archivo:hover { border-color: var(--tinta); background: var(--suave); } }
+
+/* Cifra: un importe que se lee de lejos. */
+.s-cifra { font-size: 40px; line-height: 1; letter-spacing: -1.2px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+/* ── Pestañas ─────────────────────────────────────────────── */
+.s-pestanas { display: flex; gap: 24px; border-bottom: 1px solid var(--linea); overflow-x: auto; scrollbar-width: none; }
+.s-pestanas::-webkit-scrollbar { display: none; }
+.s-pestana { position: relative; flex: none; min-height: 46px; padding: 0 1px; background: none; border: 0; font: inherit; font-size: 15px; color: var(--apagada); cursor: pointer; white-space: nowrap; }
+.s-pestana::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--tinta); transform: scaleX(0); transform-origin: left center; transition: transform .45s cubic-bezier(.16, 1, .3, 1); }
+.s-pestana[aria-selected='true'], .s-pestana[aria-current='true'] { color: var(--tinta); font-weight: 500; }
+.s-pestana[aria-selected='true']::after, .s-pestana[aria-current='true']::after { transform: scaleX(1); }
+
+/* ── Ventana ──────────────────────────────────────────────── */
+/* Se pinta fuera de .sitio (portal en <body>), así que trae su propia
+   letra. Es una hoja del color de la página sobre un velo oscuro quieto:
+   sin desenfoque de fondo, que es lo que más cuesta al abrir. */
+.s-ventana {
+  position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px 12px;
+  font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; font-synthesis: none;
+  font-size: 15px; line-height: 1.6; letter-spacing: 0; color: var(--tinta, #171A22); outline: none;
+}
+.s-ventana__fondo { position: absolute; inset: 0; background: rgba(8, 10, 15, .64); overflow: hidden; }
+.s-ventana__fondo--foto { background: #0D0F14; }
+.s-ventana__fondo--foto::after { content: ''; position: absolute; inset: 0; background: rgba(8, 10, 15, .5); }
+.s-ventana__hoja {
+  position: relative; width: 100%; max-width: 780px; max-height: calc(100svh - 32px);
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 22px;
+  background: var(--pagina, #fff); color: var(--tinta, #171A22);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, .38);
+}
+.s-ventana__hoja--ancha { max-width: 1160px; }
+.s-ventana__hoja--angosta { max-width: 520px; }
+.s-ventana__cab { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 8px 10px 8px 24px; border-bottom: 1px solid var(--linea); }
+.s-ventana__titulo { min-width: 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.s-ventana__titulo--grande { font-size: 22px; letter-spacing: -.4px; line-height: 1.2; }
+.s-ventana__cerrar, .s-ventana__volver { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--tinta); cursor: pointer; }
+.s-ventana__volver { padding-left: 0; color: var(--enlace); }
+@media (hover: hover) { .s-ventana__cerrar:hover { background: var(--suave); } }
+.s-ventana__foto { position: relative; flex: none; height: 168px; background: #0D0F14; color: #fff; }
+.s-ventana__foto .s-humo { padding: 70px 24px 18px; }
+.s-ventana__foto h2 { font-size: 28px; font-weight: 500; letter-spacing: -.6px; line-height: 1.1; overflow-wrap: anywhere; }
+.s-ventana__foto p { font-size: 13.5px; color: rgba(255, 255, 255, .84); margin-bottom: 4px; }
+.s-ventana__fotos { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
+.s-ventana__cuerpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+.s-ventana__contenido { min-width: 0; padding: 24px; }
+.s-ventana__figura { position: relative; min-width: 0; min-height: 0; margin: 0; display: flex; flex-direction: column; background: var(--suave); }
+.s-ventana__figura-marco { position: relative; flex: 1 1 auto; min-height: 0; height: 34svh; }
+.s-ventana__figura figcaption { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; font-size: 13.5px; color: var(--callada); }
+.s-ventana__pie { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px; border-top: 1px solid var(--linea); font-size: 14px; }
+.s-ventana__pie button { min-width: 0; flex: 1 1 0; min-height: 48px; padding: 4px 12px; border: 0; border-radius: 12px; background: none; font: inherit; font-weight: 500; color: var(--tinta); text-align: left; cursor: pointer; }
+.s-ventana__pie button:last-child { text-align: right; }
+.s-ventana__pie button span { display: block; font-size: 12.5px; font-weight: 400; color: var(--apagada); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-ventana__pie [role='status'] { flex: none; font-size: 13px; color: var(--apagada); }
+@media (hover: hover) { .s-ventana__pie button:hover { background: var(--suave); } }
+@media (min-width: 768px) {
+  .s-ventana { padding: 24px 28px; }
+  .s-ventana__cuerpo--dos { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr); overflow: hidden; }
+  .s-ventana__cuerpo--dos > .s-ventana__contenido { overflow-y: auto; }
+  .s-ventana__cuerpo--dos .s-ventana__figura-marco { height: auto; }
+}
+
+/* ── Estados ──────────────────────────────────────────────── */
+.s-vacio { max-width: 34em; }
+.s-vacio .s-texto { margin-top: 10px; }
+.s-vacio .s-botones { margin-top: 22px; }
+/* Mientras carga: tres renglones que respiran, sin cajas. */
+.s-cargando { display: grid; gap: 14px; max-width: 30em; padding: 8px 0; }
+.s-cargando i { display: block; height: 12px; border-radius: 6px; background: var(--linea); animation: s-respira 1.6s ease-in-out infinite; }
+.s-cargando i:nth-child(2) { width: 82%; animation-delay: .15s; }
+.s-cargando i:nth-child(3) { width: 56%; animation-delay: .3s; }
+@keyframes s-respira { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .s-cargando i { animation: none; } .s-pestana::after { transition: none; } }
+
+/* ── Página con formulario ────────────────────────────────── */
+/* El formulario a un lado y, al otro, fotos que suben a montarse sobre la
+   apertura. Cada página decide de qué lado va cada cosa. */
+.s-junto { padding-top: 56px; padding-bottom: 96px; }
+.s-junto__form { grid-column: 1 / span 6; grid-row: 1; min-width: 0; }
+.s-junto__fotos { grid-column: 8 / span 5; grid-row: 1; position: relative; z-index: 2; margin-top: -150px; }
+.s-junto--espejo .s-junto__form { grid-column: 7 / span 6; }
+/* En espejo las fotos quedan del lado del título, así que no suben a
+   taparlo: en cambio la grande se sale del margen hasta el borde. */
+.s-junto--espejo .s-junto__fotos { grid-column: 1 / span 5; margin-top: 0; margin-left: calc(var(--margen) * -1); }
+.s-junto--espejo .s-junto__fotos > :first-child .s-foto { --esquina: 0 18px 18px 0; }
+.s-junto__fotos .s-foto { --alta: 4 / 5; --ancha: 5 / 4; }
+.s-junto__chica { position: absolute; left: -22%; bottom: -56px; width: 52%; }
+.s-junto--espejo .s-junto__chica { left: auto; right: -14%; }
+.s-junto__chica .s-foto { --alta: 1 / 1; --ancha: 1 / 1; }
+.s-junto__intro { margin-bottom: 30px; max-width: 30em; }
+.s-junto__hecho { padding-top: 6px; }
+.s-junto__hecho .s-texto { margin-top: 12px; max-width: 28em; }
+.s-junto__hecho .s-botones { margin-top: 26px; }
+
+@media (max-width: 720px) {
+  .s-apertura { min-height: clamp(340px, 56svh, 500px); }
+  .s-apertura--baja { min-height: clamp(260px, 38svh, 340px); }
+  .s-apertura--alta { min-height: clamp(480px, 78svh, 680px); }
+  .s-apertura__humo { padding: 120px 0 28px; }
+  .s-apertura__bajada { font-size: 16.5px; }
+  .s-form__par { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .s-paso__cuerpo { padding-left: 0; }
+  .s-paso__cab { grid-template-columns: 24px minmax(0, 1fr) auto; }
+  .s-ventana { padding: 10px 8px; align-items: flex-end; }
+  .s-ventana__hoja { border-radius: 22px 22px 16px 16px; max-height: calc(100svh - 20px); }
+  .s-ventana__cab { padding-left: 18px; }
+  .s-ventana__contenido { padding: 20px 18px; }
+  .s-ventana__foto { height: 140px; }
+  .s-ventana__foto .s-humo { padding: 60px 18px 14px; }
+  .s-junto { padding-top: 34px; padding-bottom: 64px; }
+  .s-junto__fotos { margin: 0 0 84px; padding-left: 26%; order: 2; }
+  .s-junto--espejo .s-junto__fotos { padding-left: 0; padding-right: 26%; margin-left: -20px; }
+  .s-junto__chica { left: 0; bottom: -44px; width: 44%; }
+  .s-junto--espejo .s-junto__chica { left: auto; right: 0; }
+  .s-junto__form { order: 1; margin-bottom: 44px; }
+}
+
+/* Gama baja y sin transparencias: sin la copia desenfocada. */
+.low-tier .s-apertura__eco { display: none; }
+@media (prefers-reduced-transparency: reduce) { .s-apertura__eco { display: none; } }
+
+/* ── Cuenta ───────────────────────────────────────────────── */
+.s-cuenta { max-width: 420px; }
+.s-cuenta__pie { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--linea); }
+.s-cuenta__pie .s-enlace { margin-left: 4px; }
+
+/* Lista numerada: pasos que se leen, no que se llenan. */
+.s-numerada > li { grid-template-columns: 52px minmax(0, 1fr) auto; padding: 22px 0; }
+.s-numerada__n { font-size: 40px; line-height: 1; letter-spacing: -1.2px; font-weight: 500; color: var(--borde); font-variant-numeric: tabular-nums; }
+/* Variante de la página con formulario: fotos apaisadas. */
+.s-junto--apaisada .s-junto__fotos .s-foto { --alta: 5 / 4; --ancha: 5 / 4; }
+.s-junto--apaisada .s-junto__chica { width: 40%; bottom: -78px; }
+.s-junto--apaisada .s-junto__chica .s-foto { --alta: 4 / 5; --ancha: 1 / 1; }
+@media (max-width: 720px) {
+  .s-numerada > li { grid-template-columns: 40px minmax(0, 1fr); }
+  .s-numerada__n { font-size: 30px; }
+  .s-junto--apaisada .s-junto__fotos { margin-bottom: 100px; }
+}
+
+/* ── Dar y Comprobante ────────────────────────────────────── */
+/* La operación a la izquierda; a la derecha una foto que sube a montarse
+   sobre la apertura y, debajo, lo que conviene leer antes. */
+.s-dar { padding-top: 40px; padding-bottom: 96px; }
+.s-dar__form { grid-column: 1 / span 7; grid-row: 1; min-width: 0; }
+.s-dar__lado { grid-column: 9 / span 4; grid-row: 1; min-width: 0; position: relative; z-index: 2; }
+.s-dar__foto { margin-top: -148px; margin-bottom: 26px; }
+.s-dar__foto .s-foto { --alta: 4 / 5; --ancha: 5 / 4; }
+.s-dar__lado .s-plegable__cuerpo { gap: 16px; }
+.s-form__grupo { font-size: 17px; font-weight: 500; letter-spacing: -.2px; margin-bottom: -6px; }
+.s-vista-previa { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 14px; background: var(--suave); }
+/* Selector de archivo nativo, vestido como una cápsula de línea. */
+.s-archivo--nativo { display: block; }
+.s-archivo--nativo input[type='file'] { display: block; width: 100%; margin-top: 10px; font-family: inherit; font-size: 13.5px; color: var(--callada); }
+.s-archivo--nativo input[type='file']::file-selector-button { margin-right: 12px; min-height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--tinta); color: var(--pagina); font-family: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.s-archivo--nativo:focus-within { border-color: var(--enlace); }
+@media (max-width: 720px) {
+  .s-dar { padding-top: 26px; padding-bottom: 64px; }
+  .s-dar__lado { order: -1; margin-bottom: 18px; }
+  .s-dar__foto { display: none; }
+}
+
+/* ══ NOSOTROS ═════════════════════════════════════════════════ */
+/* 1 · Dos retratos que no se alinean. El primero sube sobre la apertura. */
+.s-nos-gente { padding-top: 0; }
+.s-nos-persona { align-items: start; }
+/* El título de la apertura va a la izquierda: el retrato sube por la derecha. */
+.s-nos-persona__foto { grid-column: 9 / span 4; grid-row: 1; position: relative; z-index: 2; margin-top: -120px; }
+.s-nos-persona__foto .s-foto { --alta: 4 / 5; --ancha: 5 / 4; }
+.s-nos-persona__texto { grid-column: 2 / span 6; grid-row: 1; padding-top: 72px; }
+.s-nos-persona__texto .s-h2 { margin-top: 6px; }
+.s-nos-persona__texto .s-texto { margin-top: 16px; max-width: 34em; }
+.s-nos-persona + .s-nos-persona { margin-top: 24px; }
+.s-nos-persona--espejo .s-nos-persona__foto { grid-column: 1 / span 4; margin-top: 0; }
+.s-nos-persona--espejo .s-nos-persona__texto { grid-column: 6 / span 6; padding-top: 88px; }
+/* 2 · Misión y visión. */
+.s-nos-mv__texto { grid-column: 1 / span 6; grid-row: 1; padding-top: 24px; }
+.s-nos-mv__texto .s-entrada { margin-top: 18px; }
+.s-nos-mv__vision { margin-top: 44px; padding-top: 28px; border-top: 1px solid var(--linea); }
+.s-nos-mv__vision .s-texto { margin-top: 10px; max-width: 32em; }
+.s-nos-mv__fotos { grid-column: 8 / span 5; grid-row: 1; position: relative; }
+.s-nos-mv__fotos .s-foto { --alta: 4 / 5; --ancha: 5 / 4; }
+.s-nos-mv__chica { position: absolute; left: -22%; bottom: -54px; width: 46%; }
+.s-nos-mv__chica .s-foto { --alta: 1 / 1; --ancha: 1 / 1; }
+/* 4 · Células: la escena a la izquierda, hasta el borde; los tipos al lado. */
+.s-nos-cel__escena { grid-column: 1 / span 7; grid-row: 1; }
+.s-nos-cel__escena .s-escena { height: 480px; }
+.s-nos-cel__lista { grid-column: 9 / span 4; grid-row: 1; padding-top: 56px; }
+/* 5 · La casa, grande; el podcast, más chico y más abajo. */
+.s-nos-llegar__casa { grid-column: 1 / span 8; grid-row: 1; }
+.s-nos-llegar__casa .s-escena { height: 460px; }
+.s-nos-llegar__casa .s-humo { padding: 130px 30px 28px; }
+.s-nos-llegar__radio { grid-column: 9 / span 4; grid-row: 1; padding-top: 96px; }
+.s-nos-llegar__radio .s-foto { --alta: 4 / 3; --ancha: 4 / 3; margin-bottom: 18px; }
+.s-nos-llegar__radio .s-nota { margin-top: 4px; }
+.s-nos-llegar__radio .s-enlace { margin-top: 8px; }
+@media (max-width: 720px) {
+  .s-nos-persona__foto { width: 62%; margin: 28px 0 0 auto; }
+  .s-nos-persona--espejo .s-nos-persona__foto { margin: 40px auto 0 0; }
+  .s-nos-persona__texto, .s-nos-persona--espejo .s-nos-persona__texto { padding-top: 24px; }
+  .s-nos-mv__texto { padding-top: 0; }
+  .s-nos-mv__fotos { margin: 40px 0 70px; padding-left: 18%; }
+  .s-nos-mv__chica { left: 0; bottom: -46px; width: 40%; }
+  .s-nos-cel__escena .s-escena { height: 380px; }
+  .s-nos-cel__lista { padding-top: 26px; }
+  .s-nos-llegar__casa .s-escena { height: 420px; }
+  .s-nos-llegar__casa .s-humo { padding: 110px 18px 22px 20px; }
+  .s-nos-llegar__radio { padding-top: 32px; }
+}
+
+/* Una tarjeta de foto que es un botón (abre una ventana). */
+.s-tarjeta--boton { width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.s-ventana__entrada { display: block; width: 100%; padding: 6px 0 14px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+
+/* ══ BLOG ═════════════════════════════════════════════════════ */
+.s-blog__filtro { margin-bottom: 36px; }
+.s-blog__principal { grid-column: 1 / span 8; grid-row: 1; min-width: 0; }
+.s-blog__destacado .s-foto { --alta: 16 / 11; --ancha: 16 / 11; }
+.s-blog__destacado .s-humo--destacado { padding: 120px 28px 26px; }
+.s-blog__destacado .s-humo--destacado h2 { font-size: 30px; font-weight: 500; letter-spacing: -.7px; line-height: 1.15; max-width: 18em; overflow-wrap: anywhere; text-wrap: balance; }
+.s-blog__destacado .s-humo--destacado p { max-width: 36em; }
+.s-blog__cat { display: block; margin-bottom: 8px; font-size: 13.5px; color: rgba(255, 255, 255, .84); }
+.s-blog__lado { grid-column: 10 / span 3; grid-row: 1; padding-top: 64px; display: grid; gap: 40px; }
+.s-blog__mas { margin-top: 56px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; row-gap: 56px; align-items: start; }
+.s-blog__mas > :nth-child(2n) { margin-top: 64px; }
+.s-blog__mas > :only-child { grid-column: 1; max-width: 340px; }
+/* El mensaje: su foto lateral no sube a la apertura (ahí va el título, que puede ser largo). */
+.s-articulo .s-dar__foto { margin-top: 8px; }
+.s-blog-entrada .s-nota { margin-top: 14px; }
+.s-blog-entrada .s-h3 { margin-top: 4px; font-size: 19px; line-height: 1.28; overflow-wrap: anywhere; }
+.s-blog-entrada .s-filas__dato { margin-top: 6px; }
+.s-blog-entrada .s-enlace { margin-top: 10px; }
+/* El mensaje. */
+.s-articulo__entrada { margin-top: 26px; }
+.s-articulo__portada { margin: 32px 0 0; border-radius: 18px; overflow: hidden; background: var(--suave); }
+.s-articulo__portada img { display: block; width: 100%; height: auto; max-height: 72svh; object-fit: contain; }
+.s-voz { margin: 34px 0; padding: 14px 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.s-voz__fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; font-size: 15px; }
+.s-voz .s-botones { margin-top: 0; }
+.s-voz__barra { margin-top: 12px; height: 2px; border-radius: 2px; background: var(--linea); overflow: hidden; }
+.s-voz__barra > div { height: 100%; background: var(--tinta); transition: width .15s linear; }
+.s-prosa { font-size: 17px; line-height: 1.75; color: var(--tinta); overflow-wrap: anywhere; max-width: 100%; }
+.s-prosa > * + * { margin-top: 1.1em; }
+.s-prosa :is(h2, h3, h4) { font-weight: 500; letter-spacing: -.3px; line-height: 1.25; margin-top: 1.8em; }
+.s-prosa h2 { font-size: 24px; }
+.s-prosa h3 { font-size: 20px; }
+.s-prosa :is(strong, b) { font-weight: 500; }
+.s-prosa a { color: var(--enlace); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.s-prosa ul { list-style: disc; padding-left: 1.3em; }
+.s-prosa ol { list-style: decimal; padding-left: 1.3em; }
+.s-prosa li + li { margin-top: .4em; }
+.s-prosa blockquote { padding-left: 16px; border-left: 2px solid var(--azul); color: var(--callada); }
+.s-prosa img { max-width: 100%; height: auto; border-radius: 14px; }
+@media (max-width: 720px) {
+  .s-blog__destacado .s-foto { --alta: 4 / 5; --ancha: 1 / 1; }
+  .s-blog__destacado .s-humo--destacado { padding: 110px 18px 20px; }
+  .s-blog__destacado .s-humo--destacado h2 { font-size: 24px; }
+  .s-blog__lado { padding-top: 40px; }
+  .s-blog__mas { margin-top: 48px; grid-template-columns: minmax(0, 1fr); row-gap: 44px; }
+  .s-blog__mas > :nth-child(n) { margin-top: 0; }
+  .s-prosa { font-size: 16.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .s-voz__barra > div { transition: none; } }
+
+/* ══ PERFIL ═══════════════════════════════════════════════════ */
+.s-perfil__quien .s-h2 { overflow-wrap: anywhere; }
+.s-perfil__quien .s-nota { margin-top: 4px; }
+.s-perfil__metas { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--linea); }
+.s-perfil__nueva { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.s-perfil__lista { margin-top: 18px; }
+.s-perfil__lista > li { grid-template-columns: minmax(0, 1fr) auto; }
+.s-perfil__lista [data-hecha='true'] .s-filas__nombre { text-decoration: line-through; color: var(--apagada); }
+.s-perfil__acciones { display: flex; gap: 16px; }
+@media (max-width: 720px) {
+  .s-perfil__lista > li { grid-template-columns: minmax(0, 1fr); }
+  .s-perfil__lista > li > .s-perfil__acciones { grid-column: 1; }
+}
+
+/* Los campos de número no llevan las flechitas del sistema. */
+.s-campo__caja[type='number'] { -moz-appearance: textfield; appearance: textfield; }
+.s-campo__caja[type='number']::-webkit-inner-spin-button, .s-campo__caja[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

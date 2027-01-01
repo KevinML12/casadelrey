@@ -8,6 +8,8 @@ import { AuthProvider } from './context/AuthContext';
 import useDarkMode from './hooks/useDarkMode';
 import { router } from './router';
 import './index.css';
+import './styles/sitio.css';
+import './styles/sitio-piezas.css';
 import * as Sentry from '@sentry/react';
 
 // Inicializar Sentry (solo en producción o si VITE_SENTRY_DSN está definido)

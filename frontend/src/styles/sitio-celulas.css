@@ -1,0 +1,108 @@
+/* ============================================================
+   CÉLULAS (dic-2026) — solo la página /celulas.
+
+   Misma identidad que styles/sitio.css y styles/sitio-piezas.css. Lo
+   propio de esta página es su forma: a la izquierda un mosaico de fotos
+   en dos columnas desfasadas (los tipos de célula, que son pestañas) y,
+   a la derecha, lo que se lee del tipo elegido: sus células en
+   renglones. El texto se queda a la vista mientras el mosaico pasa.
+
+   Todo con los colores de la página (tokens): sirve igual de noche.
+   ============================================================ */
+
+.s-cel { padding-top: 72px; }
+.s-cel__estado { padding-top: 64px; padding-bottom: 96px; }
+
+/* ── Mosaico de tipos ─────────────────────────────────────── */
+.s-cel__mosaico { grid-column: 1 / span 6; grid-row: 1; min-width: 0; display: flex; align-items: flex-start; gap: 16px; }
+.s-cel__col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.s-cel__col + .s-cel__col { margin-top: 76px; }
+.s-cel__tipo { width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: box-shadow .35s ease; }
+/* El elegido lleva un aro de tinta, separado de la foto por un recorte del
+   color de la página. */
+.s-cel__tipo[aria-selected='true'] { box-shadow: 0 0 0 4px var(--pagina), 0 0 0 5.5px var(--tinta); }
+
+/* ── Lo que se lee del tipo elegido ───────────────────────── */
+.s-cel__panel { grid-column: 8 / span 5; grid-row: 1; min-width: 0; position: sticky; top: 104px; padding-bottom: 8px; }
+.s-cel__panel .s-nota { margin-top: 8px; font-size: 14px; }
+.s-cel__panel .s-texto { margin-top: 14px; max-width: 30em; text-wrap: pretty; }
+.s-cel__zonas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.s-cel__zonas .s-elige { position: relative; min-height: 38px; padding: 0 15px; font-size: 14px; }
+/* Se ve de 38 px, se toca en 44. */
+.s-cel__zonas .s-elige::after { content: ''; position: absolute; inset: -3px 0; }
+.s-cel__sin { margin-top: 22px; }
+
+/* Renglones: todo el renglón es el botón que abre la ficha. */
+.s-filas.s-cel__filas { margin-top: 26px; border-top: 1px solid var(--linea); }
+.s-filas.s-cel__filas > li { display: block; padding: 0; }
+.s-cel__fila {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px;
+  width: 100%; padding: 15px 0; border: 0; border-radius: 10px; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+.s-cel__fila--cuando { grid-template-columns: 84px minmax(0, 1fr) auto; }
+.s-cel__ver { font-size: 14.5px; font-weight: 500; color: var(--enlace); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; transition: text-underline-offset .25s ease; }
+@media (hover: hover) {
+  .s-cel__fila:hover .s-filas__nombre { transform: translateX(8px); }
+  .s-cel__fila:hover .s-cel__ver { text-decoration-thickness: 2px; text-underline-offset: 6px; }
+}
+
+/* ── Cierre: una foto con la salida para quien no sabe cuál ─ */
+.s-cel__cierre .s-foto { height: 420px; }
+.s-cel__humo { padding: 130px 34px 32px; }
+.s-cel__humo h2 { font-size: 28px; font-weight: 500; letter-spacing: -.6px; line-height: 1.15; text-wrap: balance; }
+.s-cel__humo p { margin-top: 8px; max-width: 30em; font-size: 16px; line-height: 1.5; color: rgba(255, 255, 255, .86); }
+.s-cel__humo .s-botones { margin-top: 20px; }
+
+/* ── Dentro de la ventana ─────────────────────────────────── */
+/* La ventana se pinta fuera de .sitio (portal): aquí nada depende de él. */
+.s-cel__ficha, .s-cel__paso { display: grid; gap: 22px; min-width: 0; }
+.s-cel__paso { align-content: start; min-height: 200px; }
+.s-cel__paso > div > .s-nota { margin-top: 4px; font-size: 14px; }
+.s-cel__sub { font-size: 14px; font-weight: 400; color: var(--apagada); margin-bottom: 4px; }
+.s-cel__mapa { display: flex; justify-content: flex-end; min-height: 32px; font-size: 13.5px; font-weight: 400; }
+/* Un nombre largo de célula no puede ensanchar la cápsula. */
+.s-cel__unirme { white-space: normal; padding-top: 12px; padding-bottom: 12px; line-height: 1.25; }
+.s-cel__centro { justify-self: center; }
+.s-cel__grupos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* En bloque y no en rejilla: con alto máximo, una rejilla aplasta sus renglones. */
+.s-cel__otras { max-height: 244px; overflow-y: auto; padding: 2px; }
+.s-cel__otras > * + * { margin-top: 8px; }
+.s-cel__acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; margin-top: 8px; }
+.s-cel__elegida { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.s-cel__elegida-nombre { font-size: 16px; font-weight: 500; overflow-wrap: anywhere; }
+/* Resumen antes de enviar: quién recibe la solicitud, dónde y cuándo. */
+.s-cel__resumen > div { padding: 13px 0; border-top: 1px solid var(--linea); }
+.s-cel__resumen > div:last-child { border-bottom: 1px solid var(--linea); }
+.s-cel__resumen dt { font-size: 13.5px; line-height: 1.4; color: var(--apagada); }
+.s-cel__resumen dd { margin-top: 3px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.s-cel__resumen .s-cel__mapa { justify-content: flex-start; }
+
+@media (max-width: 720px) {
+  /* Alto de la barra y un poco más: al bajar hasta aquí por un enlace, la
+     barra no tapa las fotos si sigue a la vista. */
+  .s-cel { padding-top: 56px; }
+  .s-cel__estado { padding-top: 40px; padding-bottom: 64px; }
+  /* El mosaico se desliza con el dedo; las fotos se apoyan en su base. */
+  .s-cel__mosaico {
+    align-items: flex-end; gap: 10px; margin: 0 -20px; padding: 8px 20px 10px;
+    overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-left: 20px; scrollbar-width: none;
+  }
+  .s-cel__mosaico::-webkit-scrollbar { display: none; }
+  .s-cel__col { display: contents; }
+  /* Dos fotos y el borde de la tercera: se ve que la fila sigue. */
+  .s-cel__pieza { flex: 0 0 42vw; scroll-snap-align: start; transform: none !important; }
+  /* El rótulo cabe en un renglón en la foto angosta. */
+  .s-cel__tipo .s-humo--rotulo { padding: 44px 12px 11px; }
+  .s-cel__tipo .s-humo--rotulo span { font-size: 12px; }
+  .s-cel__panel { position: static; margin-top: 26px; }
+  .s-cel__fila { gap: 14px; }
+  .s-cel__fila--cuando { grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .s-cel__cierre .s-foto { height: 400px; }
+  .s-cel__humo { padding: 110px 20px 24px; }
+  .s-cel__humo h2 { font-size: 24px; letter-spacing: -.5px; }
+}
+@media (max-width: 380px) {
+  .s-cel__grupos { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .s-cel__tipo, .s-cel__ver { transition: none; } }

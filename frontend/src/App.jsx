@@ -4,8 +4,6 @@ import Lenis from 'lenis';
 import useDeviceTier from './hooks/useDeviceTier';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
-import { useApi } from './lib/feed';
-import { photoSource } from './lib/photos';
 
 // Título de pestaña por ruta (SEO + pestañas distinguibles). Rutas
 // dinámicas (/blog/:slug) ponen título propio desde su componente;
@@ -27,44 +25,8 @@ const ROUTE_TITLES = {
   '/register':     'Crear cuenta',
 };
 
-// Fotos de fondo por ruta — fallback estático que funciona sin backend.
-// Si /settings responde, sobreescribe estas; si no, las fotos siempre aparecen.
-const ROUTE_BG_IMAGES = {
-  '/about':        '/images/public_bg_nosotros.jpg',
-  '/celulas':      '/images/public_bg_celulas.jpg',
-  '/events':       '/images/public_bg_eventos.jpg',
-  '/donate':       '/images/public_bg_donaciones.jpg',
-  '/volunteering': '/images/public_bg_voluntariado.jpg',
-  '/blog':         '/images/components/bg_blog.jpg',
-  '/gallery':      '/images/components/bg_galeria.jpg',
-  '/prayer':       '/images/components/bg_oracion.jpg',
-  '/conectate':    '/images/components/bg_conectate.jpg',
-  '/login':        '/images/components/bg_login.jpg',
-  '/register':     '/images/components/bg_registro.jpg',
-  '/comprobante':  '/images/public_bg_donaciones.jpg',
-  '/profile':      '/images/public_bg_home.jpg',
-  '/':             '/images/public_bg_home.jpg',
-};
-
-// Mapeo de ruta → clave de settings (para override dinámico desde admin)
-const ROUTE_BG_KEYS = {
-  '/about':        'public_bg_nosotros',
-  '/celulas':      'public_bg_celulas',
-  '/events':       'public_bg_eventos',
-  '/donate':       'public_bg_donaciones',
-  '/volunteering': 'public_bg_voluntariado',
-  '/blog':         'public_bg_blog',
-  '/gallery':      'public_bg_galeria',
-  '/prayer':       'public_bg_oracion',
-  '/conectate':    'public_bg_conectate',
-  '/login':        'public_bg_login',
-  '/register':     'public_bg_registro',
-  '/comprobante':  'public_bg_donaciones',
-  '/profile':      'public_bg_home',
-  '/':             'public_bg_home',
-};
-
-// Public shell — Liquid Glass sobre canvas navy.
+// El cascarón del sitio público: página clara (u oscura, según el
+// dispositivo), barra de cristal y pie. La identidad vive en styles/sitio.css.
 // Lenis da scroll suave con inercia (se desactiva con prefers-reduced-motion).
 //
 // Sin 3D (ago-2026). Aquí vivía <StarField />, un campo de partículas
@@ -80,8 +42,6 @@ export default function App() {
   const location = useLocation();
 
   useDeviceTier();
-
-  const settings = useApi('/settings') || {};
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -102,16 +62,15 @@ export default function App() {
     document.title = hit ? `${ROUTE_TITLES[hit]} · Casa del Rey` : BASE_TITLE;
   }, [location.pathname]);
 
-  // Encontrar el background según la ruta actual (Home es el fallback '/' por default)
-  const bgHit = Object.keys(ROUTE_BG_IMAGES)
-    .filter(p => location.pathname === p || location.pathname.startsWith(p === '/' ? '@@' : p + '/'))
-    .sort((a, b) => b.length - a.length)[0] || '/';
-
-  // Settings del backend sobreescribe el fallback estático si está disponible
-  const bgImage = settings[ROUTE_BG_KEYS[bgHit]] || null;
+  // La identidad también alcanza a <html>: el rebote de Safari y lo que se
+  // pinta fuera de este árbol (ventanas en portal) toman de ahí sus colores.
+  useEffect(() => {
+    document.documentElement.classList.add('con-identidad');
+    return () => document.documentElement.classList.remove('con-identidad');
+  }, []);
 
   return (
-    <div className="relative min-h-screen flex flex-col bg-bg text-ink overflow-clip" style={bgImage ? { backgroundImage: `linear-gradient(rgba(10,21,38,.88), rgba(10,21,38,.88)), url(${JSON.stringify(photoSource(bgImage))})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+    <div className="sitio relative min-h-screen flex flex-col overflow-clip">
       <a href="#main-content" className="skip-link">Ir al contenido</a>
       <Header />
       <div id="main-content" tabIndex={-1} className="flex-1 w-full relative z-10 outline-none">

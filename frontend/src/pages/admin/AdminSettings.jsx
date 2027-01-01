@@ -16,10 +16,12 @@ const HINTS = {
   contact_whatsapp: 'Número de WhatsApp con código de país, por ejemplo 502 seguido de 8 dígitos.',
   about_podcast_url: 'Enlace público para escuchar. Déjalo vacío si todavía no tienen uno.',
 };
+// Los «fondos» por página (public_bg_*) ya no se ofrecen: el sitio es de
+// página clara y no pinta una foto detrás de todo. La foto de cada página se
+// cambia en «Fotos del sitio».
 const GROUPS = [
   { key: 'about', label: 'Información de la iglesia', includes: key => key.startsWith('about_') },
   { key: 'contact', label: 'Depósitos y contacto', includes: key => key.startsWith('bank_') || key === 'contact_whatsapp' },
-  { key: 'backgrounds', label: 'Fondos', includes: key => key.startsWith('public_bg_') },
   { key: 'support', label: 'Soporte', includes: key => key.startsWith('support_') },
 ];
 

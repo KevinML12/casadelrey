@@ -1,0 +1,126 @@
+/* ════════════════════════════════════════════════════════════════════
+   Voluntariado
+   Solo lo que es de esta página. Las piezas comunes (foto, humo, cápsulas,
+   campos, filas) viven en sitio.css y sitio-piezas.css.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* 2 · «¿Dónde quieres servir?»: la escena general se sale del margen por la
+   izquierda; a su derecha, el índice de departamentos. */
+.s-vol-donde { padding-top: 64px; }
+.s-vol-donde__escena { grid-column: 1 / span 8; grid-row: 1; }
+.s-vol-donde__escena.s-escena { height: 452px; }
+.s-vol-donde__escena .s-humo { padding: 130px 36px 32px var(--margen); }
+.s-vol-donde__nota { margin-top: 10px; font-size: 16px; line-height: 1.5; color: rgba(255, 255, 255, .86); }
+.s-vol-donde__indice { grid-column: 10 / span 3; grid-row: 1; min-width: 0; }
+.s-vol-indice > li { border-top: 1px solid var(--linea); }
+.s-vol-indice > li:first-child { border-top: 0; }
+.s-vol-indice a {
+  display: flex; align-items: center; min-height: 45px; border-radius: 8px;
+  font-size: 15.5px; line-height: 1.3; color: var(--tinta); overflow-wrap: anywhere;
+  transition: transform .5s cubic-bezier(.16, 1, .3, 1);
+}
+@media (hover: hover) { .s-vol-indice a:hover { transform: translateX(8px); } }
+
+/* 1 · Dos preguntas: una franja justo bajo la apertura, cerrada por un
+   filete. El título a un lado y la pregunta con sus opciones al otro. */
+.s-vol-quiz { padding: 44px 0 42px; border-bottom: 1px solid var(--linea); row-gap: 20px; }
+.s-vol-quiz__titulo { grid-column: 1 / span 4; }
+.s-vol-quiz__titulo .s-h3:focus { outline: none; }
+.s-vol-quiz__titulo .s-nota { margin-top: 6px; }
+.s-vol-quiz__cuerpo { grid-column: 6 / span 7; min-width: 0; }
+.s-vol-quiz__paso:focus { outline: none; }
+.s-vol-quiz__pregunta { margin: 4px 0 16px; font-size: 19px; font-weight: 500; letter-spacing: -.3px; line-height: 1.3; overflow-wrap: anywhere; }
+.s-vol-quiz__pregunta + .s-texto { margin-top: -6px; max-width: 34em; }
+.s-vol-quiz__acciones { margin-top: 20px; align-items: center; gap: 10px 22px; }
+.s-vol-quiz__atras { margin-top: 10px; }
+.s-vol-quiz__empate { margin: 18px 0 8px; }
+.s-vol-quiz__empate > li { align-items: center; }
+.s-vol-quiz__empate .s-botones { align-items: center; gap: 10px 18px; }
+
+/* 3 · Los departamentos. Cada uno, sus fotos y su texto; cuatro
+   composiciones que se alternan. */
+.s-vol-estado { padding-top: 56px; }
+.s-vol-lista { display: grid; row-gap: 120px; padding-top: 96px; }
+.s-vol-depto { align-items: center; scroll-margin-top: 24px; }
+.s-vol-depto__fotos { position: relative; grid-row: 1; min-width: 0; }
+.s-vol-depto__segunda { position: absolute; }
+.s-vol-depto__texto { grid-row: 1; min-width: 0; }
+.s-vol-depto__texto .s-h2:focus { outline: none; }
+.s-vol-depto__desc { margin-top: 14px; font-size: 18px; line-height: 1.5; letter-spacing: -.2px; color: var(--tinta); text-wrap: pretty; }
+.s-vol-depto__texto .s-texto { margin-top: 10px; text-wrap: pretty; }
+.s-vol-depto__texto .s-cita p { font-size: 16px; line-height: 1.55; }
+.s-vol-depto__texto .s-cita footer { margin-top: 6px; }
+.s-vol-depto__texto .s-botones { margin-top: 26px; }
+
+/* a · apaisada a la izquierda; la segunda asoma abajo, hacia el texto. */
+.s-vol-depto--a .s-vol-depto__fotos { grid-column: 1 / span 7; }
+.s-vol-depto--a .s-vol-depto__fotos > :first-child .s-foto { --alta: 3 / 2; --ancha: 3 / 2; }
+.s-vol-depto--a .s-vol-depto__segunda { right: -9%; bottom: -46px; width: 36%; }
+.s-vol-depto--a .s-vol-depto__segunda .s-foto { --alta: 1 / 1; --ancha: 1 / 1; }
+.s-vol-depto--a .s-vol-depto__texto { grid-column: 9 / span 4; }
+
+/* b · texto a la izquierda; retrato alto a la derecha y la segunda se le
+   monta desde arriba, por el lado del texto. */
+.s-vol-depto--b .s-vol-depto__texto { grid-column: 2 / span 4; }
+.s-vol-depto--b .s-vol-depto__fotos { grid-column: 8 / span 4; }
+.s-vol-depto--b .s-vol-depto__fotos > :first-child .s-foto { --alta: 4 / 5; --ancha: 5 / 4; }
+.s-vol-depto--b .s-vol-depto__segunda { left: -36%; top: 54px; width: 58%; }
+.s-vol-depto--b .s-vol-depto__segunda .s-foto { --alta: 4 / 3; --ancha: 4 / 3; }
+
+/* c · la foto se sale del margen por la izquierda; la segunda, alta,
+   sube por encima de su esquina. */
+.s-vol-depto--c .s-vol-depto__fotos { grid-column: 1 / span 6; margin-left: calc(var(--margen) * -1); }
+.s-vol-depto--c .s-vol-depto__fotos > :first-child .s-foto { --alta: 5 / 4; --ancha: 5 / 4; --esquina: 0 18px 18px 0; }
+.s-vol-depto--c .s-vol-depto__segunda { right: -7%; top: -42px; width: 31%; }
+.s-vol-depto--c .s-vol-depto__segunda .s-foto { --alta: 4 / 5; --ancha: 5 / 4; }
+.s-vol-depto--c .s-vol-depto__texto { grid-column: 8 / span 4; }
+
+/* d · texto a la izquierda; panorámica que llega al borde derecho y la
+   segunda abajo, del lado del texto. */
+.s-vol-depto--d .s-vol-depto__texto { grid-column: 1 / span 4; }
+.s-vol-depto--d .s-vol-depto__fotos { grid-column: 6 / span 7; margin-right: calc(var(--margen) * -1); }
+.s-vol-depto--d .s-vol-depto__fotos > :first-child .s-foto { --alta: 16 / 10; --ancha: 16 / 10; --esquina: 18px 0 0 18px; }
+.s-vol-depto--d .s-vol-depto__segunda { left: -8%; bottom: -48px; width: 30%; }
+.s-vol-depto--d .s-vol-depto__segunda .s-foto { --alta: 1 / 1; --ancha: 1 / 1; }
+
+/* 4 · La solicitud: la foto del departamento elegido acompaña a quien
+   llena sus datos. */
+.s-vol-servir { row-gap: 30px; }
+.s-vol-servir__titulo { grid-column: 7 / span 6; grid-row: 1; }
+.s-vol-servir__titulo .s-h2:focus { outline: none; }
+.s-vol-servir__titulo .s-texto { margin-top: 10px; max-width: 28em; }
+.s-vol-servir__escena { grid-column: 1 / span 5; grid-row: 1 / span 2; position: sticky; top: 104px; }
+.s-vol-servir__escena .s-foto { --alta: 4 / 5; --ancha: 1 / 1; }
+.s-vol-servir__escena .s-humo--destacado p { max-width: 26em; }
+.s-vol-servir__form { grid-column: 7 / span 6; grid-row: 2; min-width: 0; }
+.s-vol-servir__form :is(h3):focus { outline: none; }
+.s-vol-servir__form .s-datos { margin-top: -4px; }
+
+@media (max-width: 720px) {
+  .s-vol-donde { padding-top: 40px; }
+  .s-vol-donde__escena.s-escena { height: 380px; }
+  .s-vol-donde__escena .s-humo { padding: 110px 20px 24px 20px; }
+  .s-vol-donde__indice { margin-top: 18px; }
+  .s-vol-indice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }
+  .s-vol-indice > li:nth-child(2) { border-top: 0; }
+  .s-vol-quiz { padding: 30px 0 30px; row-gap: 14px; }
+  .s-vol-quiz__empate .s-botones { margin-top: 10px; }
+  .s-vol-estado { padding-top: 40px; }
+  .s-vol-lista { row-gap: 72px; padding-top: 64px; }
+  .s-vol-depto { align-items: start; }
+  /* En el teléfono todas van igual de simples: la foto arriba, la segunda
+     montada en su esquina de abajo (alternando de lado) y el texto debajo. */
+  .s-vol-depto .s-vol-depto__fotos { margin: 0 0 26px; }
+  .s-vol-depto .s-vol-depto__fotos--dos { margin-bottom: 70px; padding-right: 12%; }
+  .s-vol-depto:nth-child(even) .s-vol-depto__fotos--dos { padding-right: 0; padding-left: 12%; }
+  .s-vol-depto .s-vol-depto__fotos > :first-child .s-foto { --alta: 4 / 3; --ancha: 4 / 3; --esquina: 18px; }
+  .s-vol-depto .s-vol-depto__segunda { top: auto; left: auto; right: 0; bottom: -44px; width: 40%; }
+  .s-vol-depto:nth-child(even) .s-vol-depto__segunda { right: auto; left: 0; }
+  .s-vol-depto .s-vol-depto__segunda .s-foto { --alta: 1 / 1; --ancha: 1 / 1; }
+  .s-vol-depto__desc { font-size: 17px; }
+  .s-vol-servir { row-gap: 22px; }
+  .s-vol-servir__escena { position: static; }
+  .s-vol-servir__escena .s-foto { --alta: 5 / 4; --ancha: 5 / 4; }
+}
+
+@media (prefers-reduced-motion: reduce) { .s-vol-indice a { transition: none; } }

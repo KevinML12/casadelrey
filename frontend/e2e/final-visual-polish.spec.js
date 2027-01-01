@@ -187,7 +187,10 @@ test("mobile account forms fit below navigation and keep readable input size", a
   expect(
     await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
   ).toBeGreaterThanOrEqual(16);
-  const card = page.locator("main [data-auth-card]");
+  // El formulario va en la página, bajo la foto que la abre: ya no hay
+  // tarjeta, y nada suyo queda detrás de la barra.
+  await expect(page.locator("main [data-auth-card]")).toHaveCount(0);
+  const card = page.locator("main form");
   const nav = page.getByRole("navigation", { name: "Navegación principal" });
   expect((await card.boundingBox()).y).toBeGreaterThan(
     (await nav.boundingBox()).y + (await nav.boundingBox()).height,
@@ -219,7 +222,9 @@ for (const width of [390, 1440])
       });
     });
     await page.goto("/conectate");
-    await expect(page.locator("main .glass-light")).toHaveCount(1);
+    // Una foto abre la página y el formulario va en la página, sin tarjeta.
+    await expect(page.locator("main .s-apertura")).toHaveCount(1);
+    await expect(page.locator("main .glass-light, main .liquid-glass")).toHaveCount(0);
     const form = page.getByRole("form", { name: "Formulario de conexión" });
     await form
       .getByLabel("Nombre *", { exact: true })

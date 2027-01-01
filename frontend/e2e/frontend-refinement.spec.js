@@ -49,18 +49,25 @@ test('mobile navigation closes with Escape and removes hidden links from focus',
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('flat glass windows sit above navigation and restore focus', async ({ page }) => {
+test('la ventana se pinta sobre la navegación, deja inerte la página y devuelve el foco', async ({ page }) => {
   await isolate(page);
-  await page.goto('/about');
-  const trigger = page.getByRole('button', { name: /^Alabanza/ });
+  // Dos álbumes: la ventana de la galería es la ventana compartida del sitio.
+  await page.route('**/api/v1/gallery/**', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: [
+    { ID: 1, title: 'Retiro - Llegada', url: '/images/backgrounds/congregacion.webp' },
+    { ID: 2, title: 'Campamento - Fogata', url: '/images/backgrounds/comunidad-templo.webp' },
+  ], meta: { pages: 1 } }) }));
+  await page.goto('/gallery');
+  const trigger = page.getByRole('button', { name: /^Retiro/ });
   await trigger.click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.locator('#root [role="dialog"]')).toHaveCount(0);
   expect(await page.locator('#root').evaluate(el => el.inert)).toBe(true);
+  // Es una hoja del color de la página, no un cristal.
+  await expect(page.getByRole('dialog').locator('.s-ventana__hoja')).toHaveCSS('backdrop-filter', 'none');
   await page.getByRole('dialog').getByRole('button', { name: /^Siguiente/ }).click();
-  await expect(page.getByRole('dialog')).toHaveAttribute('aria-label', 'Danza');
+  await expect(page.getByRole('dialog')).toHaveAttribute('aria-label', 'Campamento');
   await page.getByRole('dialog').getByRole('button', { name: /^Anterior/ }).click();
-  await expect(page.getByRole('dialog')).toHaveAttribute('aria-label', 'Alabanza');
+  await expect(page.getByRole('dialog')).toHaveAttribute('aria-label', 'Retiro');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.locator('#root').evaluate(el => el.inert)).toBe(false);
@@ -107,7 +114,8 @@ test('first photo is prioritized and local photos use responsive WebP', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await isolate(page);
   await page.goto('/about');
-  const heroPhoto = page.locator('.page-hero img');
+  // La foto que abre la página (no su copia desenfocada, que es el humo).
+  const heroPhoto = page.locator('.s-apertura__foto > div > img');
   await expect(heroPhoto).toHaveAttribute('loading', 'eager');
   await expect(heroPhoto).toHaveAttribute('fetchpriority', 'high');
   await expect(heroPhoto).toHaveAttribute('srcset', /\.webp 640w, .*\.webp 1600w/);
@@ -117,7 +125,9 @@ test('first photo is prioritized and local photos use responsive WebP', async ({
 });
 
 for (const width of [390, 1440]) {
-  test(`volunteer detail preserves administered content and background photos at ${width}px`, async ({ page }) => {
+  // Todo lo administrado de un departamento está en la página: su texto y
+  // sus DOS fotos, más la foto general en la escena que titula la sección.
+  test(`a department shows its administered copy and both photographs in the page at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await isolate(page);
     await page.route('**/api/v1/volunteer-areas', route => route.fulfill({
@@ -129,106 +139,145 @@ for (const width of [390, 1440]) {
       body: JSON.stringify({ voluntariado_seccion: '/images/components/voluntariado_general.jpg', voluntariado_equipo_nuevo: '/images/components/vol_intercesor.jpg', voluntariado_equipo_nuevo_2: '/images/components/vol_alabanza.jpg' }),
     }));
     await page.goto('/volunteering');
-    const trigger = page.getByRole('button', { name: /^Equipo administrado/ });
-    await expect(trigger.locator('img')).toHaveCount(0);
-    await trigger.click();
-    const dialog = page.getByRole('dialog', { name: 'Equipo administrado' });
-    await expect(dialog.getByRole('tab', { name: 'Galería', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await dialog.getByRole('button', { name: 'Equipo administrado Ver fotos', exact: true }).click();
-    await expect(dialog.getByRole('tab', { name: 'Fotos', exact: true })).toHaveAttribute('aria-selected', 'true');
-    await expect(dialog.getByRole('heading', { name: 'Equipo administrado', exact: true })).toBeVisible();
-    await expect(dialog.locator('.glass-light .glass-light-nested')).toHaveCount(0);
-    await expect(dialog.getByRole('figure', { name: 'Fotografía ampliada' })).toBeVisible();
-    const photo = dialog.getByRole('figure', { name: 'Fotografía ampliada' }).getByRole('img', { name: 'Equipo administrado' });
-    await expect(photo).toHaveAttribute('src', /vol_intercesor/);
-    await dialog.getByRole('button', { name: 'Foto siguiente', exact: true }).click();
-    await expect(photo).toHaveAttribute('src', /vol_alabanza/);
-    await expect(dialog.getByRole('figure').getByRole('status')).toHaveText('2 de 2');
+    const section = page.getByRole('region', { name: '¿Dónde quieres servir?', exact: true });
+    await expect(section.locator('figure.s-escena img.s-foto__img')).toHaveAttribute('src', /voluntariado_general/);
+    const department = section.getByRole('list', { name: 'Departamentos de voluntariado', exact: true }).getByRole('listitem');
+    await expect(department).toHaveCount(1);
+    await expect(department.getByRole('heading', { name: 'Equipo administrado', exact: true })).toBeVisible();
+    await expect(department.getByText('Descripción publicada desde el panel.')).toBeVisible();
+    await expect(department.getByText('Motivo actualizado por el administrador.')).toBeVisible();
+    const photos = department.locator('img.s-foto__img');
+    await expect(photos).toHaveCount(2);
+    await expect(department.getByRole('img', { name: 'Equipo administrado', exact: true })).toHaveAttribute('src', /vol_intercesor/);
+    await expect(photos.nth(1)).toHaveAttribute('src', /vol_alabanza/);
+    await photos.nth(1).scrollIntoViewIfNeeded();
+    await expect.poll(() => photos.evaluateAll(images => images.every(image => image.complete && image.naturalWidth > 0))).toBe(true);
+    // La segunda va montada sobre la primera, no debajo.
+    const [first, second] = [await photos.nth(0).boundingBox(), await photos.nth(1).boundingBox()];
+    expect(second.y).toBeLessThan(first.y + first.height);
+    expect(second.width).toBeLessThan(first.width);
+    // Nada se esconde detrás de una ventana.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('main [aria-haspopup="dialog"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await dialog.getByRole('tab', { name: 'Información', exact: true }).click();
-    await expect(dialog.getByText('Motivo actualizado por el administrador.')).toBeVisible();
-    await dialog.getByRole('button', { name: 'Aplicar a Equipo administrado', exact: true }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Continuar', exact: true })).toBeVisible();
-    await expect(page.getByRole('dialog', { name: 'Formulario', exact: true }).getByRole('heading', { name: 'Equipo administrado', exact: true })).toBeVisible();
-    await page.keyboard.press('Escape');
+    await department.getByRole('button', { name: 'Aplicar a Equipo administrado', exact: true }).click();
+    const form = page.getByRole('region', { name: 'Solicitud para servir', exact: true });
+    await expect(form.getByRole('radio', { name: 'Equipo administrado', exact: true })).toBeChecked();
+    await expect(form.getByRole('heading', { name: 'Equipo administrado', exact: true })).toBeVisible();
+    await expect(form.getByText('Motivo actualizado por el administrador.')).toBeVisible();
+    await expect(form.getByRole('button', { name: 'Continuar', exact: true })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await page.locator('#root').evaluate(el => el.inert)).toBe(false);
   });
 }
 
-test('the quiz opens the chosen department information in the same slider', async ({ page }) => {
+test('the two questions recommend a department and lead to it in the page', async ({ page }) => {
   await isolate(page);
   await page.goto('/volunteering');
   await page.getByRole('button', { name: 'Dos preguntas y te decimos dónde', exact: true }).click();
-  const quiz = page.getByRole('dialog', { name: 'Formulario', exact: true });
+  await expect(page.getByRole('heading', { name: 'Dos preguntas y te decimos dónde', exact: true })).toBeFocused();
+  const quiz = page.getByRole('group', { name: 'Dos preguntas y te decimos dónde', exact: true });
+  await expect(quiz.getByText('Pregunta 1 de 2', { exact: true })).toBeVisible();
   await quiz.getByRole('button', { name: 'Me encanta la música y el arte', exact: true }).click();
   await quiz.getByRole('button', { name: 'Al frente, visible', exact: true }).click();
-  await quiz.getByRole('button', { name: 'Ver detalle', exact: true }).first().click();
-  await expect(quiz).toHaveCount(0);
-  const detail = page.getByRole('dialog', { name: 'Alabanza', exact: true });
-  await expect(detail).toBeVisible();
-  await expect(detail.getByRole('tab', { name: 'Información', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(detail.getByRole('heading', { name: 'Alabanza', exact: true })).toBeVisible();
-  expect(await page.locator('#root').evaluate(el => el.inert)).toBe(true);
-  await page.keyboard.press('Escape');
-  await expect(detail).toHaveCount(0);
+  // Empate honesto: dos preguntas no separan Alabanza de Danza.
+  await expect(quiz.getByRole('heading', { name: 'Alabanza o Danza', exact: true })).toBeVisible();
+  await quiz.getByRole('button', { name: 'Ver detalle de Alabanza', exact: true }).click();
+  const department = page.getByRole('list', { name: 'Departamentos de voluntariado', exact: true }).getByRole('heading', { name: 'Alabanza', exact: true });
+  await expect(department).toBeFocused();
+  await expect(department).toBeInViewport();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   expect(await page.locator('#root').evaluate(el => el.inert)).toBe(false);
+  // Y desde el resultado se aplica sin pasar por otra pantalla.
+  await quiz.getByRole('button', { name: 'Aplicar a Danza', exact: true }).click();
+  const form = page.getByRole('region', { name: 'Solicitud para servir', exact: true });
+  await expect(form.getByRole('heading', { name: 'Solicitud para servir', exact: true })).toBeFocused();
+  await expect(form.getByRole('radio', { name: 'Danza', exact: true })).toBeChecked();
+  // Volver a contestar no arrastra la respuesta anterior.
+  await quiz.getByRole('button', { name: 'Volver a intentar', exact: true }).click();
+  await quiz.getByRole('button', { name: 'Amo trabajar con niños', exact: true }).click();
+  await quiz.getByRole('button', { name: 'Detrás, dando soporte', exact: true }).click();
+  await expect(quiz.getByRole('heading', { name: 'Maestros de Niños', exact: true })).toBeVisible();
+});
+
+test('the application asks for confirmation before it is sent and reports the result in the page', async ({ page }) => {
+  await isolate(page);
+  const sent = [];
+  let fail = true;
+  await page.route('**/api/v1/volunteer/register', route => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill(fail ? { status: 503, contentType: 'application/json', body: '{"error":"Servicio no disponible."}' } : { status: 201, contentType: 'application/json', body: '{"id":7}' });
+  });
+  // El enlace profundo deja elegido el departamento y lleva a la solicitud.
+  await page.goto('/volunteering?departamento=oracion');
+  const form = page.getByRole('region', { name: 'Solicitud para servir', exact: true });
+  await expect(form.getByRole('radio', { name: 'Oración', exact: true })).toBeChecked();
+  await expect(form.getByRole('heading', { name: 'Solicitud para servir', exact: true })).toBeInViewport();
+  await form.getByLabel('Nombre completo *', { exact: true }).fill('   ');
+  await form.getByLabel('Correo electrónico *', { exact: true }).fill('ana@example.invalid');
+  await form.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await expect(form.getByRole('alert')).toHaveText('Nombre y correo son requeridos');
+  expect(sent).toEqual([]);
+  await form.getByLabel('Nombre completo *', { exact: true }).fill('Ana Pérez');
+  // El radio es nativo pero lo que se toca es su cápsula de texto.
+  await form.getByRole('radiogroup').getByText('Logística', { exact: true }).click();
+  await expect(form.getByRole('radio', { name: 'Logística', exact: true })).toBeChecked();
+  await expect(form.getByRole('heading', { name: 'Logística', exact: true })).toBeVisible();
+  await form.getByRole('button', { name: 'Continuar', exact: true }).click();
+  const confirm = form.getByRole('group', { name: 'Confirmar aplicación', exact: true });
+  await expect(confirm.getByRole('heading', { name: 'Confirmar aplicación', exact: true })).toBeFocused();
+  await expect(confirm.getByText('Motivo publicado de Logística')).toBeVisible();
+  expect(sent).toEqual([]);
+  await confirm.getByRole('button', { name: 'Confirmar y Enviar', exact: true }).click();
+  // Un fallo devuelve al formulario con los datos intactos.
+  await expect(form.getByRole('alert')).toHaveText('Servicio no disponible.');
+  await expect(form.getByLabel('Nombre completo *', { exact: true })).toHaveValue('Ana Pérez');
+  fail = false;
+  await form.getByRole('button', { name: 'Continuar', exact: true }).click();
+  await form.getByRole('button', { name: 'Confirmar y Enviar', exact: true }).click();
+  await expect(form.getByRole('heading', { name: '¡Inscripción recibida!', exact: true })).toBeFocused();
+  expect(sent.at(-1)).toEqual({ name: 'Ana Pérez', email: 'ana@example.invalid', phone: '', message: '', department: 'logistica' });
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 for (const width of [390, 1440]) {
-  test(`every department has a successive scene with one glass card at ${width}px`, async ({ page }) => {
+  test(`every department is in the page with its own photograph and no window at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await isolate(page);
     await page.goto('/volunteering');
-    const carousel = page.getByRole('region', { name: 'Departamentos de voluntariado', exact: true });
-    const trigger = carousel.getByRole('button', { name: /Explorar departamento$/ });
-    const nav = carousel.getByRole('navigation', { name: 'Navegar departamentos' });
-    const photo = page.locator('section[aria-labelledby="volunteer-departments"] [data-scene-photo]');
     const titles = ['Alabanza', 'Danza', 'Servidores', 'Protocolo', 'Pancartas', 'Maestros de Niños', 'Técnicos Audiovisuales', 'Multimedia', 'Oración', 'Logística'];
-    const scenes = new Set();
-    for (const title of titles) {
-      await expect(carousel.getByRole('heading', { name: title, exact: true })).toBeVisible();
-      await expect(trigger).toHaveCount(1);
-      await expect(trigger.locator('img')).toHaveCount(0);
-      scenes.add(await photo.getAttribute('data-scene-photo'));
-      await nav.getByRole('button', { name: /^Siguiente/ }).click();
-    }
-    expect(scenes.size).toBe(10);
-    await expect(carousel.getByRole('heading', { name: 'Alabanza', exact: true })).toBeVisible();
-    await nav.getByRole('button', { name: /^Anterior/ }).click();
-    await expect(carousel.getByRole('heading', { name: 'Logística', exact: true })).toBeVisible();
-    await trigger.click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toHaveCount(1);
-    const pane = dialog.locator('.glass-light');
-    const before = await pane.boundingBox();
-    await expect(dialog.getByRole('button', { name: /^Siguiente/ })).toContainText('Alabanza');
-    await dialog.getByRole('button', { name: /^Siguiente/ }).click();
-    await expect(dialog).toHaveAttribute('aria-label', 'Alabanza');
-    const after = await pane.boundingBox();
-    expect(Math.abs(after.x - before.x)).toBeLessThan(1);
-    expect(Math.abs(after.y - before.y)).toBeLessThan(1);
-    expect(Math.abs(after.height - before.height)).toBeLessThan(1);
-    const gallery = dialog.getByRole('tab', { name: 'Galería', exact: true });
-    await gallery.focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(dialog.getByRole('tab', { name: 'Fotos', exact: true })).toBeFocused();
-    await expect(dialog).toHaveAttribute('aria-label', 'Alabanza');
-    await page.keyboard.press('Escape');
-    await expect(dialog).toHaveCount(0);
-    await expect(trigger).toBeFocused();
+    const list = page.getByRole('list', { name: 'Departamentos de voluntariado', exact: true });
+    const items = list.getByRole('listitem');
+    await expect(items).toHaveCount(10);
+    await expect(list.getByRole('heading', { level: 3 })).toHaveText(titles);
+    // El índice lleva a cada uno, en el orden publicado.
+    const index = page.getByRole('navigation', { name: 'Elegir departamento', exact: true });
+    await expect(index.getByRole('link')).toHaveText(titles);
+    // Cada departamento con su propia foto (aquí, la local de respaldo).
+    const scenes = await list.locator('img.s-foto__img').evaluateAll(images => images.map(image => image.getAttribute('src')));
+    expect(scenes).toHaveLength(10);
+    expect(new Set(scenes).size).toBe(10);
+    // Cuatro composiciones que se alternan: ninguna repite la del vecino.
+    const shapes = await items.evaluateAll(nodes => nodes.map(node => [...node.classList].find(name => name.startsWith('s-vol-depto--'))));
+    for (let i = 1; i < shapes.length; i++) expect(shapes[i], titles[i]).not.toBe(shapes[i - 1]);
+    expect(new Set(shapes).size).toBe(4);
+    await index.getByRole('link', { name: 'Logística', exact: true }).click();
+    await expect(list.getByRole('heading', { name: 'Logística', exact: true })).toBeFocused();
+    await expect(list.getByRole('heading', { name: 'Logística', exact: true })).toBeInViewport();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('main [aria-haspopup="dialog"]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
 
-test('a failed managed background falls back to the matching department scene', async ({ page }) => {
+test('a failed managed photograph falls back to the matching department scene', async ({ page }) => {
   await isolate(page);
   await page.route('**/api/v1/site-photos', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ voluntariado_alabanza: '/fixture/missing-background.jpg' }) }));
   await page.route('**/fixture/missing-background.jpg', route => route.fulfill({ status: 404, body: '' }));
   await page.goto('/volunteering');
-  const background = page.locator('section[aria-labelledby="volunteer-departments"] [data-scene-photo]');
-  await expect(background).toHaveAttribute('data-scene-photo', '/images/backgrounds/vol-alabanza.webp');
-  await expect(background.locator('img').last()).toBeVisible();
-  expect(await background.locator('img').last().evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
+  const photo = page.getByRole('list', { name: 'Departamentos de voluntariado', exact: true }).getByRole('img', { name: 'Alabanza', exact: true });
+  await photo.scrollIntoViewIfNeeded();
+  await expect(photo).toHaveAttribute('src', '/images/backgrounds/vol-alabanza.webp');
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
 });
