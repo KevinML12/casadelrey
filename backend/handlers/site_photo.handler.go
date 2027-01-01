@@ -22,54 +22,59 @@ func NewSitePhotoHandler(db *gorm.DB) *SitePhotoHandler {
 // Agregar un slot nuevo aquí es todo lo que hace falta — el admin lo
 // verá automáticamente en el panel, con image_url vacío hasta que
 // alguien suba una foto.
+//
+// La etiqueta es "Página — dónde sale la foto": el panel agrupa por la
+// página y muestra el resto tal cual, así que debe decir el lugar que la
+// foto ocupa HOY en el sitio (no "fondo" ni "carrusel": ya no los hay).
+// El orden de esta lista es el orden en que el panel muestra las páginas.
 var knownSlots = []struct{ Key, Label string }{
+	{"home_ubicacion", "Inicio — Visítanos"},
+	{"home_agenda", "Inicio — Próximos eventos"},
+	{"home_mensajes", "Inicio — Mensajes"},
+	{"home_celulas", "Inicio — Células, para el tipo que aún no tiene foto"},
+	{"hero_nosotros", "Nosotros — Foto que abre la página"},
 	{"about_fundadores", "Nosotros — Retrato de los pastores fundadores"},
-	{"about_pastores", "Nosotros — Retrato de los pastores"},
-	{"about_visitanos", "Nosotros — Fondo de Visítanos"},
-	{"about_podcast", "Nosotros — Fondo del podcast"},
-	{"about_servidores", "Nosotros — Misión y visión"},
-	{"about_comunidad", "Nosotros — Comunidad"},
-	{"about_lideres", "Nosotros — Encuentra tu célula"},
-	{"hero_nosotros", "Nosotros — Fondo del encabezado"},
-	{"hero_blog", "Blog — Fondo del encabezado"},
-	{"hero_galeria", "Galería — Fondo del encabezado"},
-	{"hero_celulas", "Células — Fondo del encabezado"},
-	{"hero_eventos", "Eventos — Fondo del encabezado"},
-	{"hero_donar", "Dar — Fondo del encabezado"},
-	{"hero_oracion", "Oración — Fondo del encabezado"},
-	{"email_fondo", "Correos — Fondo fotográfico"},
-	{"hero_comprobante", "Comprobante — Fondo del encabezado"},
-	{"hero_voluntariado", "Voluntariado — Fondo del encabezado"},
-	{"voluntariado_seccion", "Voluntariado — Fondo de \"¿Dónde quieres servir?\""},
+	{"about_pastores", "Nosotros — Retrato de los pastores (también en el Inicio)"},
+	{"about_servidores", "Nosotros — Misión y visión, foto grande"},
+	{"about_comunidad", "Nosotros — Misión y visión, foto chica"},
+	{"about_lideres", "Nosotros — Foto de «Encuentra tu célula»"},
+	{"about_visitanos", "Nosotros — Foto de «Te esperamos en casa»"},
+	{"about_podcast", "Nosotros — Foto del podcast"},
+	{"hero_celulas", "Células — Foto que abre la página"},
+	{"hero_voluntariado", "Voluntariado — Foto que abre la página"},
+	{"voluntariado_seccion", "Voluntariado — Foto de «¿Dónde quieres servir?»"},
 	{"voluntariado_alabanza", "Voluntariado — Alabanza"},
-	{"voluntariado_alabanza_2", "Voluntariado — Alabanza (foto extra para el carrusel, opcional)"},
+	{"voluntariado_alabanza_2", "Voluntariado — Alabanza, segunda foto (opcional)"},
 	{"voluntariado_danza", "Voluntariado — Danza"},
-	{"voluntariado_danza_2", "Voluntariado — Danza (foto extra para el carrusel, opcional)"},
+	{"voluntariado_danza_2", "Voluntariado — Danza, segunda foto (opcional)"},
 	{"voluntariado_servidores", "Voluntariado — Servidores"},
-	{"voluntariado_servidores_2", "Voluntariado — Servidores (foto extra para el carrusel, opcional)"},
+	{"voluntariado_servidores_2", "Voluntariado — Servidores, segunda foto (opcional)"},
 	{"voluntariado_protocolo", "Voluntariado — Protocolo"},
-	{"voluntariado_protocolo_2", "Voluntariado — Protocolo (foto extra para el carrusel, opcional)"},
+	{"voluntariado_protocolo_2", "Voluntariado — Protocolo, segunda foto (opcional)"},
 	{"voluntariado_pancartas", "Voluntariado — Pancartas"},
-	{"voluntariado_pancartas_2", "Voluntariado — Pancartas (foto extra para el carrusel, opcional)"},
+	{"voluntariado_pancartas_2", "Voluntariado — Pancartas, segunda foto (opcional)"},
 	{"voluntariado_maestros_ninos", "Voluntariado — Maestros de Niños"},
-	{"voluntariado_maestros_ninos_2", "Voluntariado — Maestros de Niños (foto extra para el carrusel, opcional)"},
+	{"voluntariado_maestros_ninos_2", "Voluntariado — Maestros de Niños, segunda foto (opcional)"},
 	{"voluntariado_tecnicos_audiovisuales", "Voluntariado — Técnicos Audiovisuales"},
-	{"voluntariado_tecnicos_audiovisuales_2", "Voluntariado — Técnicos Audiovisuales (foto extra para el carrusel, opcional)"},
+	{"voluntariado_tecnicos_audiovisuales_2", "Voluntariado — Técnicos Audiovisuales, segunda foto (opcional)"},
 	{"voluntariado_multimedia", "Voluntariado — Multimedia"},
-	{"voluntariado_multimedia_2", "Voluntariado — Multimedia (foto extra para el carrusel, opcional)"},
+	{"voluntariado_multimedia_2", "Voluntariado — Multimedia, segunda foto (opcional)"},
 	{"voluntariado_oracion", "Voluntariado — Oración"},
-	{"voluntariado_oracion_2", "Voluntariado — Oración (foto extra para el carrusel, opcional)"},
+	{"voluntariado_oracion_2", "Voluntariado — Oración, segunda foto (opcional)"},
 	{"voluntariado_logistica", "Voluntariado — Logística"},
-	{"voluntariado_logistica_2", "Voluntariado — Logística (foto extra para el carrusel, opcional)"},
-	{"hero_perfil", "Mi Perfil — Fondo del encabezado"},
-	{"hero_auth", "Login/Recuperación — Fondo de las pantallas de acceso"},
-	{"hero_registro", "Crear cuenta — Fondo del encabezado"},
-	{"donar_seccion", "Dar — Fondo de la sección del formulario"},
-	{"hero_conectate", "Conéctate — Fondo del encabezado"},
-	{"home_agenda", "Home — Fondo de la sección Agenda"},
-	{"home_celulas", "Home — Células: foto para la categoría que aún no tiene la suya"},
-	{"home_mensajes", "Home — Fondo de la sección Prédicas"},
-	{"home_ubicacion", "Home — Fondo de la sección Ubicación"},
+	{"voluntariado_logistica_2", "Voluntariado — Logística, segunda foto (opcional)"},
+	{"hero_eventos", "Eventos — Foto que abre la página"},
+	{"hero_blog", "Blog — Foto que abre la página y cada mensaje"},
+	{"hero_galeria", "Galería — Foto que abre la página"},
+	{"hero_conectate", "Conéctate — Foto que abre la página"},
+	{"hero_oracion", "Oración — Foto que abre la página (también la visión del Inicio)"},
+	{"hero_donar", "Dar — Foto que abre la página"},
+	{"donar_seccion", "Dar — Foto junto al formulario"},
+	{"hero_comprobante", "Comprobante — Foto que abre la página"},
+	{"hero_auth", "Ingreso — Pantallas de acceso y recuperación"},
+	{"hero_registro", "Ingreso — Crear cuenta, foto que abre la página"},
+	{"hero_perfil", "Ingreso — Mi perfil, foto que abre la página"},
+	{"email_fondo", "Correos — Foto de fondo"},
 }
 
 // GetSitePhotos GET /api/v1/site-photos — público, solo los slots con foto.
@@ -125,7 +130,7 @@ func (h *SitePhotoHandler) GetAllSitePhotos(c echo.Context) error {
 			}
 			label := "Voluntariado — " + area.Title
 			if suffix != "" {
-				label += " (foto extra, opcional)"
+				label += ", segunda foto (opcional)"
 			}
 			if photo, ok := byKey[key]; ok {
 				photo.Label = label

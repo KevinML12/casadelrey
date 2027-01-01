@@ -17,6 +17,7 @@ import { useSearchParams } from 'react-router-dom';
 import Apertura from '../../components/ui/Apertura';
 import PhotoImage from '../../components/ui/PhotoImage';
 import { Humo } from '../../components/ui/Foto';
+import { useMarco } from '../../lib/formas';
 import Brote, { BroteLista, BroteItem, Pieza, Palabras, Iman, Crece, Deriva } from '../../components/ui/Brote';
 import { Campo, Opciones, Plegable, Aviso } from '../../components/ui/Campo';
 import CollectionStatus from '../../components/ui/CollectionStatus';
@@ -24,6 +25,7 @@ import apiClient from '../../lib/apiClient';
 import { useApi } from '../../lib/feed';
 import { useVolunteerAreasResource } from '../../lib/volunteerAreas';
 import { VOLUNTEER_BACKGROUNDS } from '../../lib/volunteerBackgrounds';
+import { useVida, repartir } from '../../lib/vida';
 import '../../styles/sitio-voluntariado.css';
 
 // Tomas amplias reales; el administrador las reemplaza en Fotos del sitio.
@@ -124,18 +126,8 @@ function irA(destinoId, focoId = destinoId) {
 // escena local de ESE departamento y no una genérica. La imagen se funde
 // al llegar (misma marca `data-foto-lista` que el resto del sitio).
 function FotoArea({ src, respaldo = RESPALDO_GENERAL, alt = '', sizes, rotulo }) {
-  const marco = useRef(null);
-  const [lista, setLista] = useState(false);
-  useEffect(() => {
-    const img = marco.current?.querySelector('img.s-foto__img');
-    if (!img) return undefined;
-    const listo = () => setLista(true);
-    if (img.complete && img.naturalWidth) Promise.resolve().then(listo);
-    img.addEventListener('load', listo);
-    img.addEventListener('error', listo);
-    return () => { img.removeEventListener('load', listo); img.removeEventListener('error', listo); };
-  }, []);
-  return <figure ref={marco} className="s-foto" data-foto-lista={lista || undefined}>
+  const { marco, lista, forma } = useMarco(src || respaldo);
+  return <figure ref={marco} className="s-foto" data-foto-lista={lista || undefined} data-forma={forma}>
     <PhotoImage src={src || respaldo} fallbackSrc={respaldo} alt={alt} sizes={sizes} className="s-foto__img" />
     {rotulo && <Humo src={src || respaldo} className="s-humo--destacado">{rotulo}</Humo>}
   </figure>;
@@ -406,13 +398,31 @@ export default function VolunteeringPage() {
   const [params] = useSearchParams();
   const [department, setDepartment] = useState(NO_PREFERENCE);
   const sitePhotos = useApi('/site-photos') || {};
-  const sectionPhoto = sitePhotos.voluntariado_seccion || RESPALDO_GENERAL;
-  const areas = liveAreas.map(area => {
-    const respaldo = VOLUNTEER_BACKGROUNDS[area.value] || sectionPhoto;
-    const photo = sitePhotos[`voluntariado_${area.value}`] || respaldo;
-    const second = sitePhotos[`voluntariado_${area.value}_2`];
-    return { ...area, photo, respaldo, second: second && second !== photo ? second : '' };
+  // Cada foto sale una sola vez en la página (ver `repartir`). El equipo
+  // puede tener la misma foto en varios espacios: la apertura se queda con
+  // la suya, después cada departamento con su primera foto, y el que pida
+  // una que ya salió recibe su segunda o, si no tiene, otra de la iglesia.
+  const vida = useVida(7, [
+    'hero_voluntariado', 'voluntariado_seccion',
+    ...liveAreas.flatMap(area => [`voluntariado_${area.value}`, `voluntariado_${area.value}_2`]),
+  ]);
+  const reparto = repartir(vida);
+  reparto.aparta(sitePhotos.hero_voluntariado);
+  const sectionPhoto = reparto.toma(sitePhotos.voluntariado_seccion) || RESPALDO_GENERAL;
+  const primeras = liveAreas.map(area => {
+    const respaldo = VOLUNTEER_BACKGROUNDS[area.value] || RESPALDO_GENERAL;
+    // La foto local del departamento solo cuando el equipo no le ha subido ninguna.
+    const propias = [sitePhotos[`voluntariado_${area.value}`], sitePhotos[`voluntariado_${area.value}_2`]];
+    return { ...area, respaldo, photo: (propias.some(Boolean) ? reparto.toma(...propias) : reparto.toma(VOLUNTEER_BACKGROUNDS[area.value])) || respaldo };
   });
+  // La segunda foto es opcional: si la que hay ya salió en la página, el
+  // departamento va con una sola en vez de llevar una que no es suya.
+  const areas = primeras.map(area => {
+    const second = sitePhotos[`voluntariado_${area.value}_2`];
+    return { ...area, second: reparto.libre(second) ? reparto.toma(second) : '' };
+  });
+  // Junto a la solicitud, mientras no se elige departamento.
+  const fotoSolicitud = reparto.otra() || sectionPhoto;
 
   // ?departamento=alabanza (desde Nosotros) deja ese departamento elegido
   // y lleva directo a la solicitud.
@@ -479,7 +489,7 @@ export default function VolunteeringPage() {
         </div>
       </section>
 
-      <Solicitud areas={areas} department={department} onDepartment={setDepartment} fotoGeneral={sectionPhoto} />
+      <Solicitud areas={areas} department={department} onDepartment={setDepartment} fotoGeneral={fotoSolicitud} />
     </main>
   );
 }

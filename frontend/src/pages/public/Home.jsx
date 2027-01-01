@@ -194,7 +194,7 @@ function Pastores() {
           <figcaption className="s-nota">{CITA_PASTOR.autor}</figcaption>
         </figure>}
       </Brote>
-      <Pieza fuerza={26} delay={0.1} desde="arriba" className="s-montada s-pastor__foto"><Foto src={photos.about_pastores} alt={names} sizes="(max-width: 720px) 58vw, 360px" /></Pieza>
+      <Pieza fuerza={26} delay={0.1} desde="arriba" className="s-montada s-pastor__foto s-retrato"><Foto src={photos.about_pastores} alt={names} sizes="(max-width: 720px) 58vw, 360px" /></Pieza>
     </div>
   </section>;
 }
@@ -279,11 +279,29 @@ function Mensajes({ vida }) {
 }
 
 // ── 8 · Galería ─────────────────────────────────────────────────────
+// El equipo suele elegir una foto de la galería como portada de un mensaje,
+// de un evento o de un tipo de célula, y sin cuidado el Inicio la mostraba
+// dos veces. Por eso la portada de cada álbum es su primera foto que no
+// haya salido más arriba, y los álbumes que solo tienen fotos ya vistas
+// ceden su lugar a los que traen una nueva.
 function Galeria() {
   // Mismo GET cacheado que usa la página de la galería.
   const resource = useApiResource('/gallery/?limit=200');
   const photos = resource.data?.data || resource.data;
-  const albums = Object.entries(Array.isArray(photos) && photos.length > 0 ? groupAlbums(photos) : {}).slice(0, 4);
+  const categorias = useApi('/cell-categories');
+  const mensajes = useApi('/blog/');
+  const eventos = useApi('/events/');
+  const vistas = new Set([
+    ...(Array.isArray(categorias) ? categorias : []).map(item => item.image_url),
+    ...(Array.isArray(mensajes) ? mensajes : []).slice(0, 4).map(item => item.cover_image),
+    ...(Array.isArray(eventos) ? eventos : []).map(item => item.cover_image),
+  ].filter(Boolean));
+  const nueva = photo => !vistas.has(photo.url) && !vistas.has(photo.thumbnail_url);
+  // Van primero los álbumes que tienen una foto que aún no salió; los demás
+  // solo completan la tira si no hay cuatro.
+  const todos = Object.entries(Array.isArray(photos) && photos.length > 0 ? groupAlbums(photos) : {});
+  const albums = [...todos.filter(([, list]) => list.some(nueva)), ...todos.filter(([, list]) => !list.some(nueva))].slice(0, 4)
+    .map(([title, list]) => { const portada = list.find(nueva) || list[0]; return [title, list, portada.thumbnail_url || portada.url]; });
   return <section id="galeria-preview" aria-label="Álbumes de la comunidad" className="s-sec">
     <div className="s-ancho">
       <Brote className="s-cab">
@@ -295,9 +313,9 @@ function Galeria() {
         : albums.length === 0
           ? <p className="s-estado">Sin álbumes publicados aún.</p>
           : <Corre><ol className="s-tira">
-            {albums.map(([title, list], index) => <li key={title}><Telon desde={index % 2 ? 'arriba' : 'abajo'} delay={0.12 * index}><Tocable>
+            {albums.map(([title, list, portada], index) => <li key={title}><Telon desde={index % 2 ? 'arriba' : 'abajo'} delay={0.12 * index}><Tocable>
               <Link to={`/gallery?album=${encodeURIComponent(title)}`} className="s-tarjeta focus-ring">
-                <Foto src={list[0].thumbnail_url || list[0].url} sizes="(max-width: 720px) 76vw, 400px" rotulo={<><h3>{title}</h3><span>{list.length === 1 ? '1 foto' : `${list.length} fotos`}</span></>} />
+                <Foto src={portada} sizes="(max-width: 720px) 76vw, 400px" rotulo={<><h3>{title}</h3><span>{list.length === 1 ? '1 foto' : `${list.length} fotos`}</span></>} />
               </Link>
             </Tocable></Telon></li>)}
           </ol></Corre>}
@@ -343,7 +361,16 @@ function Visitanos() {
 }
 
 export default function Home() {
-  const vida = useVida();
+  // Las fotos que el Inicio ya pinta en un lugar propio no entran a la
+  // baraja: así ninguna sale dos veces, aunque el equipo haya puesto la
+  // misma foto en dos espacios del panel.
+  const photos = useApi('/site-photos') || {};
+  const vida = useVida(0, [
+    photos.hero_oracion || photos.hero_nosotros,
+    photos.about_pastores,
+    photos.home_ubicacion || photos.about_visitanos || photos.about_comunidad,
+    photos.home_agenda, photos.home_mensajes, photos.home_celulas,
+  ]);
   return (
     <main className="w-full">
       <HomeHero />

@@ -36,7 +36,7 @@ export default function AuthCard({ title, description, note, numero, aviso = fal
   const community = useSitePhoto('about_comunidad', '');
   const photo = own || mail || community || FALLBACK;
   // Cada pantalla arranca la baraja en otra foto.
-  const vida = useVida(String(title || '').length % 7);
+  const vida = useVida(String(title || '').length % 7, [photo]);
   if (aviso) return (
     <main data-cuenta="aviso">
       <SobreFoto.Provider value>

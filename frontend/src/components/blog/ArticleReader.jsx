@@ -20,13 +20,13 @@ function getSocialPlatform(url = '') {
   return null;
 }
 
-// El mensaje, para leer: su portada abre la página con el título sobre el
-// humo, y el texto va en la página, en una columna cómoda. La portada se
-// repite entera dentro del texto (sin recortar: muchas son afiches).
+// El mensaje, para leer: abre con la foto del blog y el título sobre el
+// humo, y el texto va en la página, en una columna cómoda. La portada del
+// mensaje va una sola vez, entera dentro del texto (sin recortar: muchas
+// son afiches); antes salía también recortada en la apertura.
 export default function ArticleReader({ post }) {
   const fallback = useSitePhoto('hero_blog', RESPALDO);
-  const photo = post.cover_image || fallback;
-  const vida = useVida(12);
+  const vida = useVida(12, [fallback]);
   const social = getSocialPlatform(post.redirect_url);
   const date = post.CreatedAt ? new Date(post.CreatedAt) : null;
   const hasDate = date && !Number.isNaN(date.getTime());
@@ -39,7 +39,7 @@ export default function ArticleReader({ post }) {
   return (
     <main>
       <article aria-label={post.title}>
-      <Apertura forma="baja" foto={photo} respaldo={fallback} titulo={post.title} bajada={(post.category || hasDate) && <>{post.category}{post.category && hasDate && ' · '}{hasDate && <time dateTime={date.toISOString()}>{fecha}</time>}</>} />
+      <Apertura forma="baja" foto={fallback} respaldo={RESPALDO} titulo={post.title} bajada={(post.category || hasDate) && <>{post.category}{post.category && hasDate && ' · '}{hasDate && <time dateTime={date.toISOString()}>{fecha}</time>}</>} />
       <div className="s-ancho s-malla s-dar s-articulo">
         <div className="s-dar__form">
           <Brote>

@@ -365,7 +365,7 @@ export default function EventsPage() {
   const settings = useApi('/settings') || {};
   const socialProfile = socialProfiles(settings)[0];
   const heroImg = useSitePhoto('hero_eventos', RESPALDO);
-  const vida = useVida(4);
+  const vida = useVida(4, [heroImg]);
   const [searchParams] = useSearchParams();
   const highlightId = searchParams.get('id');
   const [events, setEvents] = useState([]);

@@ -11,7 +11,7 @@ const RESPALDO = '/images/backgrounds/congregacion.webp';
 // y la petición a la derecha. Una sola explicación de privacidad, arriba.
 export default function PrayerPage() {
   const photo = useSitePhoto('hero_oracion', RESPALDO);
-  const vida = useVida(6);
+  const vida = useVida(6, [photo]);
   return (
     <main>
       <Apertura forma="baja" foto={photo} respaldo={RESPALDO} titulo="Oración" bajada="Comparte tu petición de forma privada con el equipo de la iglesia." />

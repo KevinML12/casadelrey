@@ -35,7 +35,7 @@
 .s-ev-lugar { margin-top: 18px; padding-left: 14px; border-left: 2px solid var(--azul); font-size: 15px; line-height: 1.5; color: var(--callada); max-width: 17em; overflow-wrap: anywhere; }
 /* Una foto chica cruza de la apertura a la esquina de la escena. */
 .s-ev-chica { position: absolute; top: -104px; right: 28px; width: 23%; }
-.s-ev-chica .s-foto { aspect-ratio: 4 / 5; }
+.s-ev-chica .s-foto { --alta: 4 / 5; --ancha: 5 / 4; }
 /* Sobre el humo: el nombre, lo que cuesta y las dos acciones. */
 .s-ev-titulo { font-size: 40px; line-height: 1.08; letter-spacing: -1.2px; font-weight: 500; max-width: 15em; text-wrap: balance; overflow-wrap: anywhere; }
 .s-ev-datos { margin-top: 10px; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .86); }
@@ -52,7 +52,7 @@
 .s-ev-fila .s-filas__dato { margin-top: 3px; }
 .s-ev-fila__acc { grid-area: acc; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 12px; }
 .s-ev-fila__foto { grid-area: foto; align-self: center; }
-.s-ev-fila__foto .s-foto { --esquina: 12px; aspect-ratio: 3 / 2; }
+.s-ev-fila__foto .s-foto { --esquina: 12px; --alta: 3 / 2; --ancha: 3 / 2; }
 @media (hover: hover) { .s-ev-fila:hover .s-filas__nombre { transform: translateX(8px); } }
 
 /* ── Pasados y preguntas: título a un lado, lista al otro ──── */
@@ -75,9 +75,9 @@
 .s-ev-vacio { padding-top: 64px; }
 .s-ev-vacio__texto { grid-column: 1 / span 6; grid-row: 1; min-width: 0; }
 .s-ev-vacio__fotos { grid-column: 9 / span 4; grid-row: 1; position: relative; z-index: 2; margin-top: -150px; margin-bottom: 56px; }
-.s-ev-vacio__fotos .s-foto { aspect-ratio: 4 / 5; }
+.s-ev-vacio__fotos .s-foto { --alta: 4 / 5; --ancha: 5 / 4; }
 .s-ev-vacio__chica { position: absolute; left: -34%; bottom: -56px; width: 56%; }
-.s-ev-vacio__chica .s-foto { aspect-ratio: 1 / 1; }
+.s-ev-vacio__chica .s-foto { --alta: 1 / 1; --ancha: 1 / 1; }
 @media (max-width: 980px) { .s-ev-vacio__fotos { margin-top: 0; } }
 
 /* ── Hojas: detalle, inscripción y cancelación ────────────── */
@@ -121,7 +121,7 @@ textarea.s-campo__caja.s-ev-corta { min-height: 84px; }
   .s-ev-fila--sin { grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: 'fecha texto' 'fecha acc'; }
   .s-ev-fila .s-filas__nombre { font-size: 19px; }
   .s-ev-fila__foto { align-self: start; }
-  .s-ev-fila__foto .s-foto { aspect-ratio: 1 / 1; }
+  .s-ev-fila__foto .s-foto { --alta: 1 / 1; --ancha: 1 / 1; }
   .s-ev-lado { margin-bottom: 18px; }
   .s-ev-pasados > li > .s-texto-boton { grid-column: 2; margin-top: -10px; justify-self: start; }
   .s-ev-vacio { padding-top: 36px; }

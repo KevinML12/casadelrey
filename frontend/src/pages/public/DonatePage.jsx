@@ -16,7 +16,7 @@ export default function DonatePage() {
   const purposes = useDonationPurposes();
   const photo = useSitePhoto('hero_donar', RESPALDO);
   const formPhoto = useSitePhoto('donar_seccion', '');
-  const vida = useVida(8);
+  const vida = useVida(8, [photo, formPhoto]);
   return (
     <main>
       <Apertura foto={photo} respaldo={RESPALDO} titulo="Tu generosidad transforma." bajada="Elige un destino y la forma de aportar. Si realizas un depósito, el equipo revisará tu comprobante antes de confirmar el importe." />

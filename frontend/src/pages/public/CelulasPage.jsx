@@ -438,7 +438,7 @@ export default function CelulasPage() {
   // La categoría que aún no tiene foto toma la de respaldo del panel (la
   // misma que usa el Inicio), no un archivo fijo.
   const sinFoto = useSitePhoto('home_celulas', DEFAULT_CATEGORY_IMAGE);
-  const vida = useVida(12);
+  const vida = useVida(12, [foto, sinFoto]);
   const cargando = cellsResource.loading || categoriesResource.loading;
   const fallo = cellsResource.error || categoriesResource.error;
 
@@ -602,7 +602,7 @@ export default function CelulasPage() {
                           onClick={() => elegir(g.key)}
                           className="s-cel__tipo s-tarjeta focus-ring"
                         >
-                          <Foto src={g.image} style={{ aspectRatio: FORMAS[n % FORMAS.length] }} sizes="(max-width: 720px) 46vw, 270px" rotulo={<><b>{g.name}</b><span>{[g.age, cuantas(g.cells.length)].filter(Boolean).join(' · ')}</span></>} />
+                          <Foto src={g.image} forma={FORMAS[n % FORMAS.length]} sizes="(max-width: 720px) 46vw, 270px" rotulo={<><b>{g.name}</b><span>{[g.age, cuantas(g.cells.length)].filter(Boolean).join(' · ')}</span></>} />
                         </Tocable>
                       </Pieza>
                     );

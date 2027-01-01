@@ -18,7 +18,7 @@ const RESPALDO = '/images/bg-hero.jpg';
 export default function ProfilePage() {
   const { user } = useAuth();
   const portada = useSitePhoto('hero_perfil', RESPALDO);
-  const vida = useVida(14);
+  const vida = useVida(14, [portada]);
   const [goals,    setGoals]    = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [newTitle, setNewTitle] = useState('');

@@ -12,7 +12,6 @@ import apiClient from "../../lib/apiClient";
 
 export default function ReceiptPage() {
   const [params] = useSearchParams();
-  const vida = useVida(10);
   const eventID = Number(params.get("event_id")) || null;
   const receiptID = Number(params.get("receipt")) || null;
   const [token] = useState(
@@ -29,6 +28,7 @@ export default function ReceiptPage() {
     "hero_comprobante",
     useSitePhoto("hero_donar", "/images/public_bg_donaciones.jpg"),
   );
+  const vida = useVida(10, [background]);
   useEffect(() => {
     if (window.location.hash.includes("token="))
       window.history.replaceState(

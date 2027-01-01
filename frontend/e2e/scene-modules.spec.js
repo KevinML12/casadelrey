@@ -161,6 +161,89 @@ test('administrator can edit an existing gallery record and institutional settin
 });
 
 
+// ── Fotos: una vez por página, y en un marco de su forma ────────────
+const ancha = fileURLToPath(new URL('../public/images/backgrounds/congregacion.webp', import.meta.url));
+const alta = fileURLToPath(new URL('../public/images/bg-hero.jpg', import.meta.url));
+const foto = name => `/e2e/fotos/${name}.webp`;
+// Las fotos de prueba: las que llevan «alta» en el nombre son verticales.
+const conFotos = page => page.route('**/e2e/fotos/**', route => route.fulfill(route.request().url().includes('alta')
+  ? { path: alta, contentType: 'image/jpeg' }
+  : { path: ancha, contentType: 'image/webp' }));
+const enDias = dias => new Date(Date.now() + dias * 864e5).toISOString().slice(0, 10);
+const sueltas = Object.fromEntries(['hero_blog', 'hero_galeria', 'hero_celulas', 'hero_eventos', 'hero_donar', 'hero_conectate', 'hero_comprobante', 'about_podcast', 'voluntariado_alabanza', 'voluntariado_alabanza_2', 'voluntariado_oracion', 'voluntariado_multimedia', 'voluntariado_protocolo', 'donar_seccion']
+  .map(key => [key, foto(`suelta-${key}`)]));
+
+test('una foto sale una sola vez por página aunque el panel la tenga en varios espacios', async ({ page }) => {
+  test.setTimeout(90000);
+  // Como en el panel real: la misma foto puesta en tres espacios, un
+  // espacio vacío cuyo respaldo ya salió, y álbumes de una sola foto que
+  // además es la portada de un mensaje, de un evento o de un tipo de célula.
+  const areas = ['servidores', 'logistica', 'danza', 'pancartas', 'alabanza'];
+  const respuestas = {
+    '/settings': { about_intro: 'Una familia.', about_vision: 'Una visión.', about_mission: 'Una misión.', about_address: 'Calle 1', about_podcast_schedule: 'Viernes', about_pastors_names: 'Pastores', about_pastors_description: 'Sirven juntos.', social_instagram_url: 'https://instagram.com/casadelrey' },
+    '/site-photos': {
+      ...sueltas,
+      hero_nosotros: foto('nosotros'), about_pastores: foto('pastores'), hero_oracion: foto('vision'),
+      about_servidores: foto('mision'), about_comunidad: foto('comunidad'),
+      about_visitanos: foto('casa'), home_ubicacion: foto('casa'), voluntariado_logistica: foto('casa'), voluntariado_logistica_2: foto('logistica-2'),
+      hero_voluntariado: foto('servir'), voluntariado_seccion: foto('servir'), voluntariado_servidores: foto('servir'), voluntariado_servidores_2: foto('servidores-2'),
+      voluntariado_danza: foto('danza'), voluntariado_pancartas: foto('pancartas'), voluntariado_pancartas_2: foto('danza'),
+    },
+    '/volunteer-areas': areas.map((value, index) => ({ ID: index + 1, value, title: `Departamento ${value}`, description: 'Sirve.', why: 'Porque sí.', interests: [], visibility: [], sort_order: index, is_active: true })),
+    '/cell-categories': [1, 2, 3].map(id => ({ ID: id, name: `Tipo ${id}`, age_group: 'Todas las edades', image_url: foto(`galeria-${id}`), type_key: `tipo_${id}`, is_active: true })),
+    '/events/': [{ ID: 1, title: 'Encuentro', date: enDias(9), cover_image: foto('galeria-4'), is_active: true }],
+    '/blog/': [{ ID: 1, title: 'Un mensaje', slug: 'un-mensaje', excerpt: 'Resumen.', content: '<p>Texto.</p>', cover_image: foto('galeria-5'), CreatedAt: '2026-11-03T12:00:00Z' }],
+    '/blog/un-mensaje': { ID: 1, title: 'Un mensaje', slug: 'un-mensaje', excerpt: 'Resumen.', content: '<p>Texto.</p>', cover_image: foto('galeria-5'), CreatedAt: '2026-11-03T12:00:00Z' },
+    '/gallery/': { data: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(id => ({ ID: id, album: `Álbum ${id}`, title: `Foto ${id}`, url: foto(`galeria-${id}`), thumbnail_url: foto(`galeria-${id}`), is_active: true })), meta: { pages: 1 } },
+  };
+  await isolate(page, path => (path in respuestas ? { body: respuestas[path] } : undefined));
+  await conFotos(page);
+  for (const ruta of ['/', '/about', '/volunteering', '/blog/un-mensaje']) {
+    await page.goto(ruta);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await page.waitForLoadState('networkidle');
+    // Lo que se ve de cada foto: sin el eco desenfocado que hace de humo, y
+    // sin la portada del Inicio, que anuncia el próximo evento con su misma
+    // portada a propósito.
+    const pintadas = await page.locator('main img:not(.s-humo__eco)').evaluateAll(imgs => imgs.filter(img => !img.closest('.s-portada, .s-apertura__eco')).map(img => img.getAttribute('src')));
+    expect(pintadas.length, ruta).toBeGreaterThanOrEqual(3);
+    const repetidas = pintadas.filter((src, index) => pintadas.indexOf(src) !== index);
+    expect(repetidas, `fotos repetidas en ${ruta}`).toEqual([]);
+  }
+  // El Inicio no deja fuera la galería por eso: muestra los álbumes que
+  // traen una foto que todavía no salió.
+  await page.goto('/');
+  const albumes = page.getByRole('region', { name: 'Álbumes de la comunidad' });
+  await expect(albumes.getByRole('heading', { level: 3 })).toHaveText(['Álbum 6', 'Álbum 7', 'Álbum 8', 'Álbum 9']);
+});
+
+test('el marco sigue a la foto: ancho para una horizontal, alto para una vertical', async ({ page }) => {
+  const forma = marco => marco.evaluate(node => { const caja = node.getBoundingClientRect(); return caja.width / caja.height; });
+  for (const tipo of ['ancha', 'alta']) {
+    const fotos = Object.fromEntries(Object.keys(sueltas).map(key => [key, foto(`${tipo}-${key}`)]));
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
+    await isolate(page, path => path === '/site-photos' ? { body: fotos }
+      : path === '/cell-categories' ? { body: [1, 2, 3].map(id => ({ ID: id, name: `Tipo ${id}`, image_url: foto(`${tipo}-tipo-${id}`), is_active: true })) }
+        : undefined);
+    await conFotos(page);
+    // Junto a un formulario: el marco grande se acuesta o se para con su foto.
+    await page.goto('/conectate');
+    const grande = page.locator('.s-junto__fotos .s-foto').first();
+    await expect(grande).toHaveAttribute('data-forma', tipo);
+    await expect.poll(() => forma(grande)).toBeCloseTo(tipo === 'ancha' ? 5 / 4 : 4 / 5, 1);
+    // En el mosaico del Inicio, ningún marco queda del lado contrario.
+    await page.goto('/');
+    const marcos = page.getByRole('region', { name: 'Células de la comunidad' }).locator('.s-foto');
+    await expect(marcos).toHaveCount(3);
+    for (const marco of await marcos.all()) {
+      await marco.scrollIntoViewIfNeeded();
+      await expect(marco).toHaveAttribute('data-forma', tipo);
+      if (tipo === 'ancha') await expect.poll(() => forma(marco)).toBeGreaterThanOrEqual(0.94);
+      else await expect.poll(() => forma(marco)).toBeLessThanOrEqual(1.06);
+    }
+  }
+});
+
 test.describe('Oración y lectura editorial', () => {
 
 const photo = '/e2e/editorial/one.webp';
@@ -245,9 +328,9 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 768, height: 1024 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
-  test(`article keeps its complete photograph inside the reader and in the background at ${viewport.width}px`, async ({ page }) => {
+  test(`article shows its complete photograph once, inside the reader, and opens with the blog photo at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await isolate(page);
+    await isolate(page, path => path === '/site-photos' ? { body: { hero_blog: nextPhoto } } : undefined);
     await page.goto(`/blog/${posts[0].slug}`);
     const article = page.getByRole('article');
     await expect(article.getByRole('heading', { level: 1, name: posts[0].title })).toBeVisible();
@@ -255,8 +338,10 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 768, height: 1024 
     const cover = page.getByRole('figure', { name: 'Portada del mensaje' }).getByRole('img');
     await expect(cover).toHaveAttribute('src', photo);
     expect(await cover.evaluate(el => getComputedStyle(el).objectFit)).toBe('contain');
-    // La misma portada abre la página (recortada, como ambiente); dentro del texto va entera.
-    await expect(page.locator('.s-apertura__foto > div > img')).toHaveAttribute('src', photo);
+    // La portada va una sola vez, entera dentro del texto; la página la abre
+    // la foto del blog, no la misma portada recortada.
+    await expect(page.locator('.s-apertura__foto > div > img')).toHaveAttribute('src', nextPhoto);
+    await expect(page.locator(`main img[src="${photo}"]`)).toHaveCount(1);
     await expect(article.locator('.liquid-glass, .glass-light')).toHaveCount(0);
     await expect(article.locator('time')).toHaveAttribute('datetime', '2026-10-15T12:00:00.000Z');
     await expect(page.getByRole('button', { name: 'Escuchar', exact: true })).toBeVisible();

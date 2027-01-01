@@ -24,6 +24,7 @@ export default function PhotoImage({ src, fallbackSrc, onError, alt = '', loadin
       sizes={srcSet || variants ? sizes : undefined}
       loading={loading}
       decoding={decoding}
+      data-respaldo={usingFallback || undefined}
     />
   );
 }

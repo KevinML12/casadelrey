@@ -16,7 +16,7 @@ function Entrada({ post, categoria, forma, respaldo }) {
   const { Tag, props, accion } = destinoDe(post);
   const resumen = resumenDe(post);
   return <article className="s-blog-entrada">
-    <Tocable><Tag {...props} tabIndex={-1} aria-hidden="true" className="s-tarjeta"><Foto src={post.cover_image || respaldo} style={{ aspectRatio: forma }} sizes="(max-width: 720px) 90vw, 360px" /></Tag></Tocable>
+    <Tocable><Tag {...props} tabIndex={-1} aria-hidden="true" className="s-tarjeta"><Foto src={post.cover_image || respaldo} forma={forma} sizes="(max-width: 720px) 90vw, 360px" /></Tag></Tocable>
     <p className="s-nota">{[categoria, fechaDe(post)].filter(Boolean).join(' · ')}</p>
     <h2 className="s-h3">{post.title}</h2>
     {resumen && <p className="s-filas__dato line-clamp-2">{resumen}</p>}

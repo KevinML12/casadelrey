@@ -29,7 +29,7 @@ const RESPALDO = '/images/backgrounds/congregacion.webp';
 // opcional y queda plegado.
 export default function ConnectPage() {
   const photo = useSitePhoto('hero_conectate', RESPALDO);
-  const vida = useVida(2);
+  const vida = useVida(2, [photo]);
   const [form, setForm] = useState({ name: '', phone: '', email: '', category: '', how_found: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');

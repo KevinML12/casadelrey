@@ -29,7 +29,7 @@ const PASOS = [
 
 export default function Register() {
   const bg = useSitePhoto('hero_registro', '/images/bg-registro.jpg');
-  const vida = useVida(5);
+  const vida = useVida(5, [bg]);
 
   return (
     <main>
