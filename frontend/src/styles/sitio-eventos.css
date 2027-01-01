@@ -1,0 +1,130 @@
+/* ============================================================
+   EVENTOS (dic-2026)
+
+   Composición propia de la página de eventos. Las piezas comunes (foto,
+   humo, cápsulas, renglones, campos, ventana) viven en sitio.css y
+   sitio-piezas.css; aquí solo va cómo se acomodan en esta página.
+
+     · Destacado   la fecha en grande a la izquierda y la escena con la
+                   portada a la derecha, saliéndose del margen
+     · Siguientes  renglones con fecha; la portada cambia de lado
+     · Pasados     renglones callados
+     · Preguntas   plegables a dos columnas
+     · Hojas       el detalle, la inscripción y la cancelación
+   ============================================================ */
+
+.s-ev { padding-bottom: 96px; }
+.s-ev-estado { padding-top: 56px; }
+.s-ev-fuerte { font-size: 15px; font-weight: 500; line-height: 1.5; color: var(--tinta); }
+
+/* ── Destacado ────────────────────────────────────────────── */
+.s-ev-prox { padding-top: 56px; }
+.s-ev-cab { grid-column: 1 / span 4; grid-row: 1; align-self: stretch; position: relative; z-index: 2; display: flex; flex-direction: column; padding-top: 4px; }
+.s-ev-escena { grid-column: 5 / span 8; grid-row: 1; min-width: 0; position: relative; }
+.s-ev-escena .s-escena { height: 560px; }
+/* La fecha va al pie de la columna, a la altura del rótulo de la escena:
+   la cifra del día en la escala del titular, sin caja. */
+.s-ev-cuando { margin-top: auto; padding: 40px 0 30px; }
+.s-ev-dia { display: block; }
+.s-ev-dia b { display: block; font-size: 56px; line-height: .95; letter-spacing: -.032em; font-weight: 500; font-variant-numeric: tabular-nums; }
+.s-ev-dia span { display: block; }
+.s-ev-dia b + span { margin-top: 8px; font-size: 22px; line-height: 1.25; letter-spacing: -.4px; font-weight: 500; }
+.s-ev-dia span:last-child { margin-top: 4px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--apagada); }
+.s-ev-dia span::first-letter { text-transform: uppercase; }
+/* El único filete azul de la página: dónde es. */
+.s-ev-lugar { margin-top: 18px; padding-left: 14px; border-left: 2px solid var(--azul); font-size: 15px; line-height: 1.5; color: var(--callada); max-width: 17em; overflow-wrap: anywhere; }
+/* Una foto chica cruza de la apertura a la esquina de la escena. */
+.s-ev-chica { position: absolute; top: -104px; right: 28px; width: 23%; }
+.s-ev-chica .s-foto { aspect-ratio: 4 / 5; }
+/* Sobre el humo: el nombre, lo que cuesta y las dos acciones. */
+.s-ev-titulo { font-size: 40px; line-height: 1.08; letter-spacing: -1.2px; font-weight: 500; max-width: 15em; text-wrap: balance; overflow-wrap: anywhere; }
+.s-ev-datos { margin-top: 10px; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .86); }
+.s-ev-escena .s-botones { margin-top: 22px; align-items: center; }
+
+/* ── Siguientes ───────────────────────────────────────────── */
+.s-ev-filas { margin-top: 56px; }
+.s-ev-fila { display: grid; grid-template-columns: 84px minmax(0, 1fr) 188px; grid-template-areas: 'fecha texto foto' 'fecha acc foto'; grid-template-rows: auto 1fr; column-gap: 22px; align-items: start; padding: 26px 0; border-top: 1px solid var(--linea); }
+.s-ev-fila--izq { grid-template-columns: 188px 84px minmax(0, 1fr); grid-template-areas: 'foto fecha texto' 'foto fecha acc'; }
+.s-ev-fila--sin { grid-template-columns: 84px minmax(0, 1fr); grid-template-areas: 'fecha texto' 'fecha acc'; }
+.s-ev-fila > .s-filas__fecha { grid-area: fecha; padding-top: 3px; }
+.s-ev-fila__texto { grid-area: texto; min-width: 0; }
+.s-ev-fila .s-filas__nombre { font-size: 22px; letter-spacing: -.4px; line-height: 1.25; }
+.s-ev-fila .s-filas__dato { margin-top: 3px; }
+.s-ev-fila__acc { grid-area: acc; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 12px; }
+.s-ev-fila__foto { grid-area: foto; align-self: center; }
+.s-ev-fila__foto .s-foto { --esquina: 12px; aspect-ratio: 3 / 2; }
+@media (hover: hover) { .s-ev-fila:hover .s-filas__nombre { transform: translateX(8px); } }
+
+/* ── Pasados y preguntas: título a un lado, lista al otro ──── */
+.s-ev-lado { grid-column: 1 / span 4; grid-row: 1; }
+.s-ev-lado .s-nota { margin-top: 10px; font-size: 15px; line-height: 1.6; max-width: 19em; }
+.s-ev-cuerpo { grid-column: 5 / span 8; grid-row: 1; min-width: 0; }
+.s-ev-pasados .s-filas__nombre { font-weight: 400; color: var(--callada); }
+.s-ev-pasados > li[aria-current='true'] { padding-left: 14px; box-shadow: inset 2px 0 0 var(--azul); }
+.s-ev-pasados > li[aria-current='true'] .s-filas__nombre { font-weight: 500; color: var(--tinta); }
+.s-ev-cuerpo > .s-mas { margin-top: 10px; }
+.s-ev-preguntas .s-plegable:first-child { border-top: 0; }
+.s-ev-preguntas .s-plegable > summary { min-height: 60px; padding: 8px 0; font-size: 17px; letter-spacing: -.2px; line-height: 1.35; }
+.s-ev-preguntas .s-plegable > summary > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.s-ev-preguntas .s-plegable__ver { flex: none; }
+.s-ev-preguntas .s-plegable__cuerpo { padding: 0 0 22px; max-width: 38em; }
+
+/* ── Sin eventos ──────────────────────────────────────────── */
+/* La invitación a la izquierda; a la derecha dos fotos que suben a
+   montarse sobre la apertura. */
+.s-ev-vacio { padding-top: 64px; }
+.s-ev-vacio__texto { grid-column: 1 / span 6; grid-row: 1; min-width: 0; }
+.s-ev-vacio__fotos { grid-column: 9 / span 4; grid-row: 1; position: relative; z-index: 2; margin-top: -150px; margin-bottom: 56px; }
+.s-ev-vacio__fotos .s-foto { aspect-ratio: 4 / 5; }
+.s-ev-vacio__chica { position: absolute; left: -34%; bottom: -56px; width: 56%; }
+.s-ev-vacio__chica .s-foto { aspect-ratio: 1 / 1; }
+@media (max-width: 980px) { .s-ev-vacio__fotos { margin-top: 0; } }
+
+/* ── Hojas: detalle, inscripción y cancelación ────────────── */
+/* En la hoja de inscripción el nombre del evento va en la línea chica de
+   la franja de foto: a un renglón, para que un nombre largo no la desborde. */
+.s-ventana:is([aria-label='Confirmar asistencia'], [aria-label='Cancelar registro']) .s-ventana__foto p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* La franja ya dice qué hoja es: la cabecera no lo repite, y el texto va
+   sobre una sombra que nace del borde de la foto para leerse sobre
+   cualquier portada. */
+.s-ventana:is([aria-label='Confirmar asistencia'], [aria-label='Cancelar registro']) .s-ventana__titulo { visibility: hidden; }
+.s-ventana:is([aria-label='Confirmar asistencia'], [aria-label='Cancelar registro']) .s-ventana__foto .s-humo { background: linear-gradient(to top, rgba(6, 8, 14, .82), rgba(6, 8, 14, .46) 58%, rgba(6, 8, 14, 0)); }
+.s-ev-det { display: grid; gap: 18px; justify-items: start; }
+.s-ev-det__cuando { font-size: 15px; line-height: 1.5; color: var(--callada); }
+.s-ev-det__cuando::first-letter { text-transform: uppercase; }
+.s-ev-det .s-texto { white-space: pre-line; overflow-wrap: anywhere; }
+.s-ev-paso { display: grid; gap: 18px; min-width: 0; }
+.s-ev-paso .s-h3 + .s-texto { margin-top: 6px; }
+.s-ev-pago { display: grid; gap: 16px; min-width: 0; padding-bottom: 22px; border-bottom: 1px solid var(--linea); }
+.s-ev-pago .s-cifra { margin-top: 6px; }
+.s-ev-pago .s-cifra span { margin-left: 10px; font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--apagada); }
+.s-ev-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+textarea.s-campo__caja.s-ev-corta { min-height: 84px; }
+
+/* ── Teléfono ─────────────────────────────────────────────── */
+@media (max-width: 720px) {
+  .s-ev { padding-bottom: 64px; }
+  .s-ev-prox, .s-ev-estado { padding-top: 36px; }
+  .s-ev-cab { padding-top: 0; margin-bottom: 22px; }
+  /* La fecha se acuesta: la cifra a la izquierda y el mes a su lado. */
+  .s-ev-cuando { padding: 18px 0 0; }
+  .s-ev-dia { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: end; }
+  .s-ev-dia b { grid-row: 1 / span 2; font-size: 56px; }
+  .s-ev-dia b + span { margin-top: 0; font-size: 20px; }
+  .s-ev-dia span:last-child { margin-top: 0; padding-bottom: 4px; }
+  .s-ev-lugar { margin-top: 16px; max-width: none; }
+  .s-ev-chica { display: none; }
+  .s-ev-escena .s-escena { height: 470px; }
+  .s-ev-titulo { font-size: 28px; letter-spacing: -.6px; }
+  .s-ev-filas { margin-top: 30px; }
+  .s-ev-fila, .s-ev-fila--izq { grid-template-columns: 56px minmax(0, 1fr) 84px; grid-template-areas: 'fecha texto foto' 'fecha acc acc'; column-gap: 14px; padding: 20px 0; }
+  .s-ev-fila--sin { grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: 'fecha texto' 'fecha acc'; }
+  .s-ev-fila .s-filas__nombre { font-size: 19px; }
+  .s-ev-fila__foto { align-self: start; }
+  .s-ev-fila__foto .s-foto { aspect-ratio: 1 / 1; }
+  .s-ev-lado { margin-bottom: 18px; }
+  .s-ev-pasados > li > .s-texto-boton { grid-column: 2; margin-top: -10px; justify-self: start; }
+  .s-ev-vacio { padding-top: 36px; }
+  .s-ev-vacio__fotos { margin: 40px 0 84px; padding-left: 26%; }
+  .s-ev-vacio__chica { left: 0; bottom: -44px; width: 44%; }
+}

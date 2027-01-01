@@ -18,7 +18,7 @@ async function isolate(page, custom = () => undefined) {
   });
 }
 for (const width of [390, 1440]) {
-  test(`gallery discovers all pages, one glass panel and compact photo controls at ${width}px`, async ({ page }) => {
+  test(`gallery discovers all pages, shows every album in the mosaic and keeps compact photo controls at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const requests = [];
     await isolate(page, (path, req, url) => {
@@ -28,13 +28,15 @@ for (const width of [390, 1440]) {
     });
     await page.goto('/gallery');
     const scene = page.getByRole('region', { name: 'Álbumes', exact: true });
+    // Los dos álbumes (uno por página de la API) están a la vista a la vez,
+    // cada uno con su foto y su nombre sobre el humo: ya no hay carrusel.
     await expect(scene.getByRole('heading', { name: 'Encuentro nuevo' })).toBeVisible();
-    expect([...new Set(requests)]).toEqual([1, 2]);
-    await expect(scene.locator('.liquid-glass img')).toHaveCount(0);
-    await scene.getByRole('button', { name: /^Siguiente/ }).click();
     await expect(scene.getByRole('heading', { name: 'Álbum agregado' })).toBeVisible();
-    await scene.getByRole('button', { name: /^Anterior/ }).click();
-    await expect(scene.getByRole('heading', { name: 'Encuentro nuevo' })).toBeVisible();
+    expect([...new Set(requests)]).toEqual([1, 2]);
+    await expect(scene.getByText('2 álbumes · 6 fotografías', { exact: true })).toBeVisible();
+    await expect(scene.getByRole('button')).toHaveCount(2);
+    await expect(scene.locator('.liquid-glass, .glass-light')).toHaveCount(0);
+    await expect(scene.getByRole('button', { name: /^(Siguiente|Anterior)/ })).toHaveCount(0);
     await scene.getByRole('button', { name: /^Encuentro nuevo/ }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('tab', { name: 'Galería' })).toHaveAttribute('aria-selected', 'true');
@@ -65,44 +67,73 @@ test('admin institutional copy and a newly created cell flow stay accessible', a
   await page.goto('/about'); await expect(page.getByRole('heading', { name: 'Título editado', exact: true })).toBeVisible();
   await expect(page.getByText('Misión administrada')).toBeVisible();
   await page.goto('/celulas');
-  await page.getByRole('region', { name: 'Tipos de células', exact: true }).getByRole('button', { name: /^Comunidad nueva/ }).click();
+  // Células: los tipos son pestañas con foto y sus células van en renglones, en la página.
+  await expect(page.getByRole('tablist', { name: 'Tipos de células', exact: true }).getByRole('tab', { name: /^Comunidad nueva/ })).toHaveAttribute('aria-selected', 'true');
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.getByRole('heading', { name: 'Comunidad nueva', exact: true })).toBeVisible();
+  await expect(panel.getByText('Descripción administrada')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // El renglón abre la ficha en la ventana, y la solicitud se llena ahí mismo.
+  await panel.getByRole('button', { name: 'Ver la célula Célula nueva' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('tab', { name: 'Información', exact: true }).click();
-  await expect(dialog.getByText('Descripción administrada')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Ver la célula Célula nueva' }).click();
   await expect(dialog.getByRole('heading', { name: 'Célula nueva' })).toBeVisible();
+  await expect(dialog.getByText('Líder de prueba', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Quiero unirme a Célula nueva' }).click();
-  await expect(page.getByRole('dialog').last().getByRole('textbox').first()).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  await expect(dialog.getByRole('textbox').first()).toBeVisible();
 });
 test('blog filters use real categories and an event deep link still opens registration', async ({ page }) => {
   await isolate(page, path => {
     if (path === '/blog/') return { body: [{ ID: 1, title: 'Mensaje nuevo', slug: 'nuevo', category: 'Nueva categoría', cover_image: image }, { ID: 2, title: 'Otro mensaje', slug: 'otro', category: 'Otra categoría', cover_image: image }] };
     if (path === '/events/') return { body: [{ ID: 1, title: 'Evento uno', date: '2099-11-01', is_active: true }, { ID: 2, title: 'Evento elegido', date: '2099-11-02', is_active: true, requires_payment: false }] };
   });
-  await page.goto('/blog'); await page.getByLabel('Categoría', { exact: true }).selectOption('Otra categoría');
+  // Las categorías van a la vista, como cápsulas: ya no hay un <select>.
+  await page.goto('/blog');
+  const filtro = page.getByRole('group', { name: 'Categoría', exact: true });
+  await expect(filtro.getByRole('button')).toHaveText(['Todas', 'Nueva categoría', 'Otra categoría']);
+  await filtro.getByRole('button', { name: 'Otra categoría', exact: true }).click();
+  await expect(filtro.getByRole('button', { name: 'Otra categoría', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const scene = page.getByRole('region', { name: 'Mensajes', exact: true });
   await expect(scene.getByRole('heading', { name: 'Otro mensaje' })).toBeVisible();
-  await expect(scene.getByRole('link', { name: 'Leer mensaje' })).toHaveAttribute('href', '/blog/otro');
+  await expect(scene.getByRole('heading', { name: 'Mensaje nuevo' })).toHaveCount(0);
+  await expect(scene.getByRole('link', { name: /Leer mensaje/ })).toHaveAttribute('href', '/blog/otro');
   await page.goto('/events?id=2'); await expect(page.getByRole('heading', { name: 'Evento elegido' })).toBeVisible();
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('textbox').first()).toBeVisible();
 });
-test('normal motion keeps glass fixed and focus on navigation when scenes share a photo', async ({ page }) => {
-  await isolate(page, path => path === '/cell-categories' ? { body: [{ ID: 1, name: 'Primer grupo', image_url: image }, { ID: 2, name: 'Segundo grupo', image_url: image }] } : undefined);
+test('normal motion keeps the cell reading column still and focus on the chosen type when types share a photo', async ({ page }) => {
+  await isolate(page, path => {
+    if (path === '/cell-categories') return { body: [{ ID: 1, name: 'Primer grupo', image_url: image, type_key: 'uno' }, { ID: 2, name: 'Segundo grupo', image_url: image, type_key: 'dos' }] };
+    if (path === '/cells') return { body: [{ ID: 11, name: 'Célula uno', type: 'uno', zone: 'Zona 1' }, { ID: 12, name: 'Célula dos', type: 'dos', zone: 'Zona 2' }] };
+  });
   await page.emulateMedia({ reducedMotion: 'no-preference' }); await page.goto('/celulas');
-  const scene = page.getByRole('region', { name: 'Tipos de células', exact: true });
-  // La ficha es .liquid-glass--photo; los controles del recorrido también son de cristal.
-  const card = scene.locator('.liquid-glass--photo');
-  const next = scene.getByRole('button', { name: /^Siguiente/ }); await next.scrollIntoViewIfNeeded();
-  const before = await card.boundingBox(); await next.click();
-  await expect(scene.getByRole('heading', { name: 'Segundo grupo' })).toBeVisible();
-  const after = await card.boundingBox();
-  const section = page.locator('section[aria-label="Tipos de células"]');
-  const background = await section.locator('[data-scene-photo]').boundingBox();
-  expect(Math.abs(background.height - (await section.boundingBox()).height)).toBeLessThan(1);
-  expect(after.x).toBe(before.x); expect(after.y).toBe(before.y); expect(after.height).toBe(before.height);
-  await expect(next).toBeFocused(); expect(await card.evaluate(el => getComputedStyle(el).transform)).toBe('none');
+  // Los tipos son un mosaico de fotos que funciona como pestañas: sin cristal y sin carrusel.
+  const types = page.getByRole('tablist', { name: 'Tipos de células', exact: true });
+  const first = types.getByRole('tab', { name: /^Primer grupo/ }); const second = types.getByRole('tab', { name: /^Segundo grupo/ });
+  await expect(types.getByRole('tab')).toHaveCount(2);
+  await expect(first).toHaveAttribute('aria-selected', 'true'); await expect(second).toHaveAttribute('tabindex', '-1');
+  await expect(page.locator('main .liquid-glass, main [data-scene-photo]')).toHaveCount(0);
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.getByRole('button', { name: 'Ver la célula Célula uno' })).toBeVisible();
+  // La columna de lectura se mide respecto de la sección: el foco puede mover la página, no la columna.
+  const place = () => page.evaluate(() => {
+    const column = document.querySelector('[role="tabpanel"]').getBoundingClientRect();
+    const section = document.querySelector('section[aria-label="Encuentra tu célula"]').getBoundingClientRect();
+    return { x: column.x, width: column.width, top: Math.round(column.y - section.y) };
+  });
+  await first.focus(); const before = await place();
+  // Las flechas pasan al tipo siguiente, lo eligen y dejan ahí el foco.
+  await page.keyboard.press('ArrowRight');
+  await expect(second).toHaveAttribute('aria-selected', 'true'); await expect(second).toBeFocused();
+  await expect(panel.getByRole('heading', { name: 'Segundo grupo', exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Ver la célula Célula dos' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Ver la célula Célula uno' })).toHaveCount(0);
+  expect(await place()).toEqual(before);
+  // La foto elegida lleva su aro; ninguna se inclina.
+  await expect.poll(() => second.evaluate(el => getComputedStyle(el).boxShadow)).not.toBe('none');
+  await expect.poll(() => first.evaluate(el => getComputedStyle(el).boxShadow)).toBe('none');
+  expect(await types.locator('*').evaluateAll(nodes => nodes.some(el => getComputedStyle(el).transform.startsWith('matrix3d')))).toBe(false);
 });
 
 test('administrator can edit an existing gallery record and institutional settings', async ({ page }) => {
@@ -168,8 +199,10 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 768, height: 1024 
     await page.goto('/prayer');
     await expect(page.getByRole('heading', { level: 1, name: 'Oración' })).toBeVisible();
     expect(await page.locator('h1').evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThan(90);
-    await expect(page.locator('main .glass-light')).toHaveCount(1);
-    await expect(page.locator('main img')).toHaveAttribute('src', photo);
+    // La foto del apartado abre la página y la petición va en la página, sin tarjeta.
+    await expect(page.locator('main .glass-light, main .liquid-glass')).toHaveCount(0);
+    await expect(page.getByRole('form', { name: 'Petición de oración', exact: true })).toHaveCount(1);
+    await expect(page.locator('.s-apertura__foto > div > img')).toHaveAttribute('src', photo);
     await expect(page.getByLabel('Correo electrónico', { exact: true })).toBeHidden();
     await page.getByLabel('Nombre *', { exact: true }).fill('  Visitante de revisión  ');
     await page.getByLabel('Asunto *', { exact: true }).fill('Una petición de la comunidad');
@@ -193,14 +226,21 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 768, height: 1024 
     const scene = page.getByRole('region', { name: 'Mensajes', exact: true });
     await expect(scene.getByRole('heading', { name: posts[0].title })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1, name: 'Blog', exact: true })).toBeVisible();
-    await expect(scene.locator('.liquid-glass img')).toHaveCount(0);
-    const next = scene.getByRole('button', { name: /^Siguiente/ });
-    await next.click();
+    // La foto del apartado abre la página; el mensaje más reciente va en la
+    // foto grande y el otro a la vista, sin carrusel ni «siguiente».
+    await expect(page.locator('.s-apertura__foto > div > img')).toHaveAttribute('src', photo);
+    await expect(scene.locator('.liquid-glass, .glass-light')).toHaveCount(0);
+    await expect(scene.locator('.s-blog__destacado img.s-foto__img')).toHaveAttribute('src', posts[0].cover_image);
     await expect(scene.getByRole('heading', { name: posts[1].title })).toBeVisible();
-    await expect(next).toBeFocused();
-    await page.getByLabel('Categoría', { exact: true }).selectOption('Comunidad');
+    await expect(scene.getByRole('button', { name: /^Siguiente/ })).toHaveCount(0);
+    await expect(scene.getByRole('link', { name: `Leer mensaje: ${posts[1].title}`, exact: true })).toHaveAttribute('href', `/blog/${posts[1].slug}`);
+    const filtro = page.getByRole('group', { name: 'Categoría', exact: true });
+    await filtro.getByRole('button', { name: 'Comunidad', exact: true }).click();
     await expect(scene.getByRole('heading', { name: posts[0].title })).toBeVisible();
-    await expect(scene.getByRole('link', { name: 'Leer mensaje' })).toHaveAttribute('href', `/blog/${posts[0].slug}`);
+    await expect(scene.getByRole('heading', { name: posts[1].title })).toHaveCount(0);
+    await expect(scene.getByRole('link', { name: /Leer mensaje/ })).toHaveAttribute('href', `/blog/${posts[0].slug}`);
+    await filtro.getByRole('button', { name: 'Todas', exact: true }).click();
+    await expect(scene.getByRole('heading', { name: posts[1].title })).toBeVisible();
     await expect(scene.locator('.collection-navigation')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
@@ -215,7 +255,9 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 768, height: 1024 
     const cover = page.getByRole('figure', { name: 'Portada del mensaje' }).getByRole('img');
     await expect(cover).toHaveAttribute('src', photo);
     expect(await cover.evaluate(el => getComputedStyle(el).objectFit)).toBe('contain');
-    await expect(page.locator('main > [aria-hidden="true"] img')).toHaveAttribute('src', photo);
+    // La misma portada abre la página (recortada, como ambiente); dentro del texto va entera.
+    await expect(page.locator('.s-apertura__foto > div > img')).toHaveAttribute('src', photo);
+    await expect(article.locator('.liquid-glass, .glass-light')).toHaveCount(0);
     await expect(article.locator('time')).toHaveAttribute('datetime', '2026-10-15T12:00:00.000Z');
     await expect(page.getByRole('button', { name: 'Escuchar', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -252,7 +294,8 @@ test('an article without cover, date or body keeps the managed background withou
   await isolate(page, path => path === '/blog/sin-portada' ? { body: { ID: 90, slug: 'sin-portada', title: 'Mensaje sin portada', CreatedAt: 'invalid', redirect_url: null } } : undefined);
   await page.goto('/blog/sin-portada');
   await expect(page.getByRole('article')).toBeVisible();
-  await expect(page.locator('main > [aria-hidden="true"] img')).toHaveAttribute('src', photo);
+  // Sin portada propia, abre la página la foto del apartado (hero_blog).
+  await expect(page.locator('.s-apertura__foto > div > img')).toHaveAttribute('src', photo);
   await expect(page.locator('article time')).toHaveCount(0);
   await expect(page.getByRole('figure')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Escuchar' })).toHaveCount(0);
@@ -316,13 +359,22 @@ test('photo scenes share one named glass variant and no component overrides the 
 
   await isolate(page, path => path === '/blog/' ? { body: [{ ID: 1, title: 'Mensaje', slug: 'mensaje', excerpt: 'Resumen' }] } : path === '/volunteer-areas' ? { body: [{ value: 'alabanza', title: 'Alabanza', description: 'Musica en los servicios' }] } : undefined);
   const material = card => card.evaluate(el => ({ blur: getComputedStyle(el).backdropFilter, fill: getComputedStyle(el).backgroundImage, inline: el.getAttribute('style') || '' }));
+  // Voluntariado: el cristal va solo sobre foto. La cápsula de la apertura
+  // es el único cristal de la página; fuera de una foto no hay desenfoque
+  // de fondo ni quedan superficies del sistema anterior.
   await page.goto('/volunteering');
-  const department = page.locator('button.liquid-glass--photo[aria-haspopup="dialog"]');
-  await expect(department).toBeVisible();
-  const look = await material(department);
-  expect(look.blur).toBe('blur(14px) saturate(1.4) brightness(0.48)');
-  expect(look.fill).toContain('rgba(255, 255, 255, 0.05)');
+  const capsule = page.locator('.s-apertura .s-cap--vidrio');
+  await expect(capsule).toBeVisible();
+  const look = await material(capsule);
+  expect(look.blur).toBe('blur(20px) saturate(1.7)');
   expect(look.inline).not.toContain('--glass');
+  await expect(page.getByRole('heading', { name: 'Alabanza', exact: true })).toBeVisible();
+  const loose = await page.locator('main *').evaluateAll(nodes => nodes.filter(el => {
+    const blur = getComputedStyle(el).backdropFilter;
+    return blur && blur !== 'none' && !el.closest('.s-apertura, .s-foto');
+  }).length);
+  expect(loose).toBe(0);
+  await expect(page.locator('main :is(.liquid-glass, .glass-light, .glass-light-nested)')).toHaveCount(0);
 });
 
 // Gama baja = poca memoria reportada por Chromium. Safari no la reporta y
@@ -356,49 +408,51 @@ for (const [device, memory, cores, low] of [['a 2 GB phone', 2, 8, true], ['a 4 
 // ── Ahumado primero, sin plástico (24 de diciembre) ──────────────────────────
 // Decisiones del dueño al ver el sitio publicado en Safari; ver
 // docs/DISENO_LIQUID_GLASS.md, «Ahumado primero, sin plástico».
-test('buttons over the navy canvas are matte and scene controls share the smoked glass', async ({ page }) => {
+test('las cápsulas sobre la foto son blancas o de cristal ahumado, sin brillos, y el pie no lleva cristal', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await isolate(page, path => {
     if (path === '/settings') return { body: { contact_whatsapp: '50200000000', social_instagram_url: 'https://instagram.com/ig.casadelrey/' } };
     if (path.startsWith('/gallery/')) return { body: { data: [1, 2, 3].map(n => ({ ID: n, title: `Álbum ${n} - Foto`, url: image })), meta: { pages: 1 } } };
   });
-  await page.goto('/gallery');
   const finish = el => {
     const style = getComputedStyle(el);
-    return { variant: el.classList.contains('liquid-glass--button'), shadow: style.boxShadow, top: style.borderTopColor, bottom: style.borderBottomColor, fill: style.backgroundImage, edge: getComputedStyle(el, '::before').content, blur: style.backdropFilter };
+    return { shadow: style.boxShadow, fill: style.backgroundImage, color: style.backgroundColor, edge: getComputedStyle(el, '::before').content, shine: getComputedStyle(el, '::after').content, blur: style.backdropFilter, border: style.borderTopWidth };
   };
-  // Pie: relleno parejo y borde del mismo tono; sin filo brillante, reflejo, degradado ni sombra.
-  const channel = page.locator('footer a.liquid-glass').first();
-  await expect(channel).toBeVisible();
-  const matte = await channel.evaluate(finish);
-  expect(matte).toMatchObject({ variant: true, shadow: 'none', fill: 'none', edge: 'none' });
-  expect(matte.top).toBe(matte.bottom);
+  // Sobre la foto: la acción principal es blanca y la segunda es de cristal
+  // ahumado. Ninguna lleva filo brillante, reflejo, degradado ni sombra.
+  await page.goto('/payment-success');
+  const primary = page.locator('.s-apertura .s-cap--blanca');
+  const glass = page.locator('.s-apertura .s-cap--vidrio');
+  await expect(primary).toHaveText('Volver al inicio');
+  await expect(glass).toHaveText('Donar de nuevo');
+  expect(await primary.evaluate(finish)).toMatchObject({ shadow: 'none', fill: 'none', color: 'rgb(255, 255, 255)', edge: 'none', shine: 'none', blur: 'none' });
+  expect(await glass.evaluate(finish)).toMatchObject({ shadow: 'none', fill: 'none', edge: 'none', shine: 'none', blur: 'blur(20px) saturate(1.7)' });
 
-  // Escena: los controles usan el mismo ahumado que la ficha, sin brillos.
+  // Pie: enlaces de texto sobre la página. Sin cristal, relleno, borde ni sombra.
+  await page.goto('/gallery');
+  const channel = page.locator('footer.s-pie').getByRole('link', { name: 'Instagram', exact: true });
+  await expect(channel).toHaveAttribute('href', 'https://instagram.com/ig.casadelrey/');
+  expect(await channel.evaluate(finish)).toMatchObject({ shadow: 'none', fill: 'none', color: 'rgba(0, 0, 0, 0)', edge: 'none', blur: 'none', border: '0px' });
+
+  // Los álbumes son fotos con su nombre sobre el humo: ni ficha de cristal ni controles de carrusel.
   const scene = page.getByRole('region', { name: 'Álbumes', exact: true });
-  const card = scene.locator('.liquid-glass--photo');
-  const controls = scene.locator('.collection-navigation > button');
-  await expect(controls).toHaveCount(2);
-  for (const control of await controls.all()) {
-    const look = await control.evaluate(finish);
-    expect(look).toMatchObject({ variant: true, shadow: 'none', edge: 'none', blur: 'blur(14px) saturate(1.4) brightness(0.48)' });
-  }
+  await expect(scene.getByRole('button')).toHaveCount(3);
+  await expect(scene.locator('.collection-navigation, .liquid-glass--photo')).toHaveCount(0);
+  const album = scene.getByRole('button').first();
+  await expect(album.locator('.s-humo')).toBeVisible();
+  expect(await album.evaluate(el => getComputedStyle(el).backdropFilter)).toBe('none');
 
-  // La ficha es breve y va abajo, en el eje del titular: la mitad superior es de la foto.
-  const section = page.locator('section[aria-label="Álbumes"]');
-  const box = await card.boundingBox(), area = await section.boundingBox(), title = await page.locator('h1').boundingBox();
-  expect(Math.abs(box.x - title.x)).toBeLessThan(2);
-  expect(box.width).toBeLessThanOrEqual(512);
-  expect(box.height).toBeLessThan(240);
-  expect(box.y - area.y).toBeGreaterThan(area.height * 0.4);
-  expect(await card.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
-
-  // Todo cristal interactivo es una ficha ahumada o un botón mate; no queda cristal con brillos en un botón.
-  for (const path of ['/gallery', '/', '/events', '/celulas']) {
+  // En ninguna página pública queda un botón o enlace del cristal anterior,
+  // ni desenfoque de fondo fuera de una foto o de la barra.
+  for (const path of ['/gallery', '/', '/events', '/celulas', '/about', '/blog', '/donate', '/login']) {
     if (path !== '/gallery') await page.goto(path);
-    if (path === '/') await expect(page.locator('footer.s-pie')).toBeVisible();
-    else await expect(page.locator('footer a.liquid-glass').first()).toBeVisible();
-    expect(await page.locator(':is(a, button).liquid-glass:not(.liquid-glass--photo):not(.liquid-glass--button)').count(), path).toBe(0);
+    await expect(page.locator('footer.s-pie'), path).toBeVisible();
+    expect(await page.locator(':is(a, button):is(.liquid-glass, .glass-light)').count(), path).toBe(0);
+    const loose = await page.locator('main *, footer *').evaluateAll(nodes => nodes.filter(el => {
+      const blur = getComputedStyle(el).backdropFilter;
+      return blur && blur !== 'none' && !el.closest('.s-apertura, .s-foto, .s-escena, figure');
+    }).map(el => el.className));
+    expect(loose, path).toEqual([]);
   }
 });
 
@@ -472,51 +526,74 @@ test('prayer and receipt forms show their options as text, with no system select
 // oscuro (backend/email/email.templates.go hace lo mismo en los correos).
 
 for (const scheme of ['light', 'dark']) {
-  test(`account pages follow the device in ${scheme} mode: one brief card, bottom-left, over the mail photo`, async ({ page }) => {
+  test(`las pantallas de cuenta siguen al dispositivo en modo ${scheme}: la foto de los correos abre la página y el formulario va sin tarjeta`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await isolate(page, path => path === '/site-photos' ? { body: { about_comunidad: image } } : undefined);
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/login');
-    const card = page.locator('main [data-auth-card]');
-    await expect(card).toHaveAttribute('data-auth-card', scheme);
-    await expect(card).toHaveClass(scheme === 'dark' ? /liquid-glass--photo/ : /glass-light/);
+    await expect(page.locator('main[data-cuenta="formulario"]')).toBeVisible();
+    // Ya no hay ficha: ni de cristal ni clara.
+    await expect(page.locator('main [data-auth-card], main .liquid-glass, main .glass-light')).toHaveCount(0);
 
     // La foto es la que llevan los correos, y se carga de verdad.
-    const photo = page.locator('main img').first();
+    const photo = page.locator('.s-apertura__foto > div > img');
     await expect.poll(() => photo.evaluate(el => el.naturalWidth > 0 && el.currentSrc)).toContain('congregacion');
     expect(await photo.evaluate(el => getComputedStyle(el).opacity)).toBe('1');
 
-    // Abajo a la izquierda, bajo la navegación: la mitad derecha de la foto queda libre.
-    const box = await card.boundingBox();
-    const nav = await page.getByRole('navigation', { name: 'Navegación principal' }).boundingBox();
-    expect(box.y).toBeGreaterThan(nav.y + nav.height);
+    // El título va sobre la foto, en blanco; el formulario va debajo, en la
+    // página, a la izquierda: la mitad derecha es de las fotos.
+    const title = page.locator('main h1');
+    await expect(title).toHaveCount(1);
+    expect(await title.evaluate(el => getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
+    const opening = await page.locator('.s-apertura').boundingBox();
+    const form = page.locator('main form');
+    const box = await form.boundingBox();
+    expect(opening.height).toBeLessThan(900 / 2);
+    expect(box.y).toBeGreaterThanOrEqual(opening.y + opening.height);
     expect(box.x + box.width).toBeLessThan(1440 / 2);
-    expect(900 - (box.y + box.height)).toBeLessThanOrEqual(64);
+    await expect(page.locator('.s-junto__fotos img.s-foto__img')).toHaveCount(2);
 
-    // La acción: navy sobre la ficha clara, blanca sobre la ahumada.
-    const action = card.getByRole('button', { name: 'Ingresar', exact: true });
-    expect(await action.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(scheme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(10, 21, 38)');
-    const title = card.getByRole('heading', { level: 1 });
-    expect(await title.evaluate(el => getComputedStyle(el).color)).toBe(scheme === 'dark' ? 'rgb(255, 255, 255)' : 'rgb(10, 21, 38)');
+    // La página y la acción siguen al dispositivo: tinta sobre blanco, clara sobre casi negro. Nunca azul.
+    expect(await page.locator('.sitio').evaluate(el => getComputedStyle(el).backgroundColor)).toBe(scheme === 'dark' ? 'rgb(13, 15, 20)' : 'rgb(255, 255, 255)');
+    const action = form.getByRole('button', { name: 'Ingresar', exact: true });
+    expect(await action.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(scheme === 'dark' ? 'rgb(236, 238, 242)' : 'rgb(23, 26, 34)');
 
-    // Las demás pantallas de cuenta y los avisos de una acción usan la misma ficha.
-    for (const path of ['/forgot-password', '/reset-password/controlled', '/verify-email', '/payment-success', '/no-existe']) {
+    // Las otras pantallas con formulario usan la misma composición; los
+    // avisos de una sola acción van enteros sobre la foto, con la acción en blanco.
+    for (const [path, kind] of [['/forgot-password', 'formulario'], ['/reset-password/controlled', 'formulario'], ['/verify-email', 'aviso'], ['/payment-success', 'aviso'], ['/no-existe', 'aviso']]) {
       await page.goto(path);
-      await expect(page.locator('main [data-auth-card]'), path).toHaveAttribute('data-auth-card', scheme);
+      await expect(page.locator('main'), path).toHaveAttribute('data-cuenta', kind);
       await expect(page.locator('main h1'), path).toHaveCount(1);
+      await expect(page.locator('main [data-auth-card], main .liquid-glass, main .glass-light'), path).toHaveCount(0);
+      if (kind === 'aviso') {
+        expect((await page.locator('.s-apertura').boundingBox()).height, path).toBeGreaterThanOrEqual(900);
+        expect(await page.locator('.s-apertura .s-cap').first().evaluate(el => getComputedStyle(el).backgroundColor), path).toBe('rgb(255, 255, 255)');
+      } else await expect(page.locator('main form'), path).toBeVisible();
     }
   });
 }
 
-test('account pages fit a small phone and never use the black-and-white fallback photo', async ({ page }) => {
+test('las pantallas de cuenta caben en un teléfono chico y nunca usan la foto de respaldo en blanco y negro', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await isolate(page);
-  await page.goto('/login');
-  const card = page.locator('main [data-auth-card]');
-  await expect(card).toBeVisible();
-  const nav = await page.getByRole('navigation', { name: 'Navegación principal' }).boundingBox();
-  expect((await card.boundingBox()).y).toBeGreaterThan(nav.y + nav.height);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  for (const path of ['/login', '/forgot-password', '/reset-password/controlled']) {
+    await page.goto(path);
+    const form = page.locator('main form');
+    await expect(form, path).toBeVisible();
+    // Bajo la barra, con margen a los dos lados: el formulario no toca el borde.
+    const nav = await page.getByRole('navigation', { name: 'Navegación principal' }).boundingBox();
+    const box = await form.boundingBox();
+    expect(box.y, path).toBeGreaterThan(nav.y + nav.height);
+    expect(box.x, path).toBeGreaterThanOrEqual(16);
+    expect(box.x + box.width, path).toBeLessThanOrEqual(320 - 16);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
+  }
+  for (const path of ['/verify-email', '/payment-success', '/no-existe']) {
+    await page.goto(path);
+    await expect(page.locator('main[data-cuenta="aviso"] h1'), path).toBeVisible();
+    await expect(page.locator('.s-apertura .s-cap').first(), path).toBeInViewport();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
+  }
   const source = readFileSync(fileURLToPath(new URL('../src/components/ui/AuthCard.jsx', import.meta.url)), 'utf8');
   expect(source).not.toContain('comunidad-templo');
 });

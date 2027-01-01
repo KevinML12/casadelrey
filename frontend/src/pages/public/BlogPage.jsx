@@ -3,22 +3,22 @@
 //  (GET /blog/, GET /blog/:slug); si falla, estado vacío/real, NUNCA
 //  posts de mentira (el MOCK_POSTS_FALLBACK anterior mostraba
 //  contenido inventado como si fuera real — se quitó).
-//  Componentes: BlogHero (encabezado) + PostCollage (listado en
-//  collage) + ArticleReader (lectura inmersiva, ruta propia) +
-//  TTSPlayer (lector con IA, usado dentro de ArticleReader).
+//  Componentes: PostCollage (listado en collage) + ArticleReader
+//  (lectura, ruta propia) + TTSPlayer (lectura en voz alta, dentro de
+//  ArticleReader). La foto del apartado (hero_blog) abre la página.
 // ============================================================
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import apiClient from '../../lib/apiClient';
-import BlogHero from '../../components/blog/BlogHero';
 import PostCollage from '../../components/blog/PostCollage';
 import ArticleReader from '../../components/blog/ArticleReader';
 import CollectionStatus from '../../components/ui/CollectionStatus';
-import SectionBg from '../../components/ui/SectionBg';
+import Apertura from '../../components/ui/Apertura';
 import { useSitePhoto } from '../../lib/feed';
 
-// Mismo fallback de categoría que PostCollage.jsx (p.category vacío no
-// debe ser un filtro fantasma "undefined").
+const RESPALDO = '/images/backgrounds/comunidad-templo.webp';
+
+// Un mensaje sin categoría no debe ser un filtro fantasma «undefined».
 function categoryOf(p) {
   return p.category || (p.redirect_url ? 'Red social' : 'Enseñanza');
 }
@@ -32,7 +32,7 @@ export default function BlogPage() {
   const [attempt, setAttempt] = useState(0);
   const [activeCategory, setActiveCategory] = useState(null);
   const { slug } = useParams();
-  const photo = useSitePhoto('hero_blog', '/images/backgrounds/comunidad-templo.webp');
+  const photo = useSitePhoto('hero_blog', RESPALDO);
 
   // Categorías reales derivadas de los posts que existen -- nunca una
   // lista fija: si no hay posts de "Red social" hoy, ese filtro no
@@ -72,28 +72,39 @@ export default function BlogPage() {
 
   if (slug) {
     if (loading || feedError) return (
-      <main className="min-h-screen pt-40 pb-24 px-6 max-w-6xl mx-auto">
-        <CollectionStatus loading={loading} label="el mensaje" onRetry={() => setAttempt(v => v + 1)} />
+      <main>
+        <Apertura forma="baja" foto={photo} respaldo={RESPALDO} titulo="Blog" />
+        <div className="s-ancho s-sec s-sec--fin"><CollectionStatus loading={loading} label="el mensaje" onRetry={() => setAttempt(v => v + 1)} /></div>
       </main>
     );
     if (notFound || !post) {
       return (
-        <main className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
-          <p className="text-d3 text-white/50">Post no encontrado.</p>
-          <Link to="/blog" className="text-white/70 hover:text-white text-15 font-semibold">Volver al blog</Link>
+        <main>
+          <Apertura forma="baja" foto={photo} respaldo={RESPALDO} titulo="Blog" />
+          <div className="s-ancho s-sec s-sec--fin s-vacio">
+            <p className="s-h3">Post no encontrado.</p>
+            <div className="s-botones"><Link to="/blog" className="s-cap s-cap--linea focus-ring">Volver al blog</Link></div>
+          </div>
         </main>
       );
     }
     return <ArticleReader key={post.slug || post.ID} post={post} />;
   }
 
-  const header = <BlogHero categories={categories} activeCategory={activeCategory} onCategoryChange={setActiveCategory} />;
   return (
-    <main className="relative w-full min-h-screen overflow-hidden">
-      {loading || feedError ? <section className="relative isolate min-h-[100svh] pt-32 sm:pt-36 pb-16 px-6 md:px-8">
-        <SectionBg src={photo} opacity="opacity-100" scrimClassName="bg-bg/60" />
-        <div className="relative z-10 max-w-6xl mx-auto">{header}<div className="mt-16 max-w-xl"><CollectionStatus loading={loading} label="los mensajes" onRetry={() => setAttempt(v => v + 1)} /></div></div>
-      </section> : <PostCollage posts={filteredPosts} header={header} fallbackImage={photo} />}
+    <main>
+      <Apertura forma="baja" foto={photo} respaldo={RESPALDO} titulo="Blog" bajada="Mensajes y publicaciones de la iglesia." />
+      <section aria-label="Mensajes" className="s-sec s-sec--fin">
+        <div className="s-ancho">
+          {categories.length > 1 && <div role="group" aria-label="Categoría" className="s-opciones__lista s-blog__filtro">
+            <button type="button" aria-pressed={!activeCategory} onClick={() => setActiveCategory(null)} className="s-elige focus-ring">Todas</button>
+            {categories.map(category => <button key={category} type="button" aria-pressed={activeCategory === category} onClick={() => setActiveCategory(category)} className="s-elige focus-ring">{category}</button>)}
+          </div>}
+          {loading || feedError
+            ? <CollectionStatus loading={loading} label="los mensajes" onRetry={() => setAttempt(v => v + 1)} />
+            : <PostCollage key={activeCategory || 'todas'} posts={filteredPosts} categoryOf={categoryOf} fallbackImage={photo} />}
+        </div>
+      </section>
     </main>
   );
 }

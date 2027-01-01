@@ -18,6 +18,14 @@
     <meta property="og:image" content="https://casadelreyhue.vercel.app/images/bg-hero.jpg" />
     <meta property="og:locale" content="es_GT" />
     <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- El primer pintado ya es del color de la página (clara u oscura,
+         según el dispositivo): sin esto se veía un destello azul marino
+         mientras llegaba el resto. Va sin capa, así que gana al color base;
+         el panel y el sitio fijan después el suyo. -->
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0D0F14" media="(prefers-color-scheme: dark)" />
+    <style>html,body{background:#fff}@media (prefers-color-scheme:dark){html,body{background:#0D0F14}}</style>
   </head>
   <body>
     <div id="root"></div>

@@ -1,16 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
 import apiClient from '../../lib/apiClient';
 import { useSearchParams } from 'react-router-dom';
-import { groupAlbums } from '../../lib/feed';
-import PageHero from '../../components/layout/PageHero';
-import SceneCarousel from '../../components/ui/SceneCarousel';
+import { groupAlbums, useSitePhoto } from '../../lib/feed';
+import { titular } from '../../lib/identidad';
+import Apertura from '../../components/ui/Apertura';
+import Foto from '../../components/ui/Foto';
+import Mosaico from '../../components/ui/Mosaico';
+import Brote, { Palabras, Tocable } from '../../components/ui/Brote';
 import WindowStack from '../../components/ui/WindowStack';
 import CollectionStatus from '../../components/ui/CollectionStatus';
 import PhotoTabs from '../../components/ui/PhotoTabs';
 
+const RESPALDO = '/images/backgrounds/comunidad-templo.webp';
+
+// Galería: los álbumes como mosaico, cada uno con su primera foto y su
+// nombre sobre el humo. Tocar un álbum abre sus fotografías en la ventana.
 export default function GalleryPage() {
   const [params] = useSearchParams();
   const requestedAlbum = params.get('album');
+  const portada = useSitePhoto('hero_galeria', RESPALDO);
   const [gallery, setGallery] = useState([]);
   const [loading, setLoading] = useState(true);
   const [feedError, setFeedError] = useState(false);
@@ -47,19 +55,39 @@ export default function GalleryPage() {
     return () => { active = false; };
   }, [attempt]);
 
-  return <main className="min-h-screen overflow-clip">
-    <PageHero title="Galería" subtitle="Abre un álbum y recorre sus fotografías, una a la vez." photoSlot="hero_galeria" photoFallback="/images/backgrounds/comunidad-templo.webp" />
-    {loading || feedError ? <div className="max-w-4xl mx-auto px-6"><CollectionStatus loading={loading} label="los álbumes" onRetry={() => setAttempt(value => value + 1)} /></div> : <SceneCarousel items={albums} label="Álbumes" empty="Sin fotos publicadas aún." onOpen={key => { setTab('gallery'); setOpenKey(key); }} />}
-    <WindowStack items={albums} openKey={openKey} onChange={setOpenKey} height="min(76svh, 580px)" light photoBackdrop animated neighborTitles renderContent={(album, { photoIndex, photoCount }) => <>
+  const total = gallery.length;
+  const titulo = <>
+    <Palabras as="h2" className="s-h2" texto="Álbumes" />
+    {total > 0 && <p className="s-nota mt-2.5">{albums.length} {albums.length === 1 ? 'álbum' : 'álbumes'} · {total} {total === 1 ? 'fotografía' : 'fotografías'}</p>}
+  </>;
+
+  return <main>
+    <Apertura forma="baja" foto={portada} respaldo={RESPALDO} titulo="Galería" bajada="Abre un álbum y recorre sus fotografías, una a la vez." />
+    <section aria-label="Álbumes" className="s-sec s-sec--fin">
+      <div className="s-ancho">
+        {loading || feedError
+          ? <><Brote>{titulo}</Brote><CollectionStatus loading={loading} label="los álbumes" onRetry={() => setAttempt(value => value + 1)} /></>
+          : albums.length === 0
+            ? <><Brote>{titulo}</Brote><p className="s-estado">Sin fotos publicadas aún.</p></>
+            : <Mosaico titulo={titulo} piezas={albums}>
+              {(album, forma) => <Tocable>
+                <button type="button" aria-haspopup="dialog" onClick={() => { setTab('gallery'); setOpenKey(album.key); }} className="s-tarjeta s-tarjeta--boton focus-ring">
+                  <Foto src={album.image} style={{ aspectRatio: forma }} sizes="(max-width: 720px) 50vw, 360px" rotulo={<><h3>{titular(album.title)}</h3><span>{album.meta}</span></>} />
+                </button>
+              </Tocable>}
+            </Mosaico>}
+      </div>
+    </section>
+    <WindowStack items={albums} openKey={openKey} onChange={setOpenKey} height="min(76svh, 580px)" photoBackdrop animated neighborTitles renderContent={(album, { photoIndex, photoCount }) => <>
       <PhotoTabs value={tab} onChange={setTab} id="gallery" />
-      <div key={tab} role="tabpanel" id="gallery-panel" aria-labelledby={`gallery-tab-${tab}`} tabIndex={0} className="focus-ring rounded-[8px] text-bg">
-        {tab === 'gallery' && <button type="button" className="w-full py-5 text-left focus-ring rounded-[8px]" onClick={() => { setTab('photos'); document.getElementById('gallery-tab-photos')?.focus(); }}><span className="block text-20 font-bold">{album.title}</span><span className="block mt-2 text-14 text-bg/70">{album.meta} · Ver fotos</span></button>}
-        {tab === 'photos' && <div className="py-5 space-y-3" aria-live="polite">
-          <p className="text-17 font-semibold">{album.photos[photoIndex]?.title}</p>
-          {album.photos[photoIndex]?.description && <p className="text-15 text-bg/75 leading-relaxed">{album.photos[photoIndex].description}</p>}
-          {photoCount > 1 && <p className="text-13 text-bg/65">Recorre las fotografías con «Foto anterior» y «Foto siguiente».</p>}
+      <div key={tab} role="tabpanel" id="gallery-panel" aria-labelledby={`gallery-tab-${tab}`} tabIndex={0} className="focus-ring rounded-[8px]">
+        {tab === 'gallery' && <button type="button" className="s-ventana__entrada focus-ring" onClick={() => { setTab('photos'); document.getElementById('gallery-tab-photos')?.focus(); }}><span className="s-h3 block">{album.title}</span><span className="s-nota block mt-2">{album.meta} · Ver fotos</span></button>}
+        {tab === 'photos' && <div className="py-2 space-y-3" aria-live="polite">
+          <p className="s-filas__nombre">{album.photos[photoIndex]?.title}</p>
+          {album.photos[photoIndex]?.description && <p className="s-texto">{album.photos[photoIndex].description}</p>}
+          {photoCount > 1 && <p className="s-nota">Recorre las fotografías con «Foto anterior» y «Foto siguiente».</p>}
         </div>}
-        {tab === 'info' && <div className="space-y-4 py-5">{album.photos.some(photo => photo.description) ? album.photos.filter(photo => photo.description).map(photo => <p key={photo.ID || photo.url} className="text-15 text-bg/80 leading-relaxed">{photo.description}</p>) : <p className="text-15 text-bg/70">Sin descripción publicada.</p>}</div>}
+        {tab === 'info' && <div className="space-y-4 py-2">{album.photos.some(photo => photo.description) ? album.photos.filter(photo => photo.description).map(photo => <p key={photo.ID || photo.url} className="s-texto">{photo.description}</p>) : <p className="s-estado">Sin descripción publicada.</p>}</div>}
       </div>
     </>} />
   </main>;

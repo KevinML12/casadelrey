@@ -1,22 +1,20 @@
 // ============================================================
-//  DonationCard — ACORDEÓN en cascada (Monto → Destino → Pago →
-//  Confirmar). Cada paso es su PROPIA card de cristal apilada:
-//  el activo se despliega hacia abajo, los completados quedan
-//  colapsados mostrando lo elegido (tocar = editar), los futuros
-//  esperan atenuados. Submódulos que emulan los pasos de una
-//  operación — la card refracta directamente la foto de la sección
-//  (nada de cristal anidado: la guía lo prohíbe).
-//  Intención y comprobante se registran juntos; la verificación confirma el importe.
+//  DonationCard — la donación en cuatro pasos (Monto → Destino → Pago →
+//  Confirmar), como renglones de una lista y no como tarjetas apiladas: el
+//  paso en curso se despliega, los hechos quedan en un renglón mostrando
+//  lo elegido (tocar = editar) y los que faltan esperan apagados.
+//  Intención y comprobante se registran juntos; la verificación confirma
+//  el importe.
 // ============================================================
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import apiClient from '../../lib/apiClient';
 import toast from 'react-hot-toast';
-import { FieldLight } from '../ui/Glass';
+import { Campo } from '../ui/Campo';
 import BankDetails from './BankDetails';
 import { useBankInfo } from '../../lib/useBankInfo';
 import { useDonationPurposeResource } from '../../lib/donationPurposes';
-import { PRESS_PRIMARY, PRESS_SECONDARY } from '../../lib/motion';
+import { RESORTE, RESORTE_VIVO } from '../../lib/motion';
 import { submissionKey, clearSubmissionKey } from '../../lib/submissionKey';
 import useFilePreview from '../../hooks/useFilePreview';
 
@@ -155,42 +153,36 @@ export default function DonationCard() {
     step === 2 ? (!isTransfer || (receiptUrl && !uploading)) :
     true;
 
-  if (purposeResource.loading || purposeResource.error || !purposes.length) return <div className="glass-light rounded-[16px] p-6 text-bg"><h2 className="text-24 font-bold">Donar</h2><p role={purposeResource.loading?'status':'alert'} className="mt-3 text-15">{purposeResource.loading?'Cargando los destinos…':purposeResource.error?'No se pudieron cargar los destinos de donación.':'El equipo todavía no ha publicado destinos de donación.'}</p>{purposeResource.error&&<button type="button" onClick={purposeResource.retry} className="mt-4 min-h-11 px-5 rounded-[12px] bg-bg text-white font-semibold focus-ring">Reintentar</button>}</div>;
+  if (purposeResource.loading || purposeResource.error || !purposes.length) return (
+    <div>
+      <h2 className="s-h2">Donar</h2>
+      <p role={purposeResource.loading ? 'status' : 'alert'} className="s-texto mt-3">{purposeResource.loading ? 'Cargando los destinos…' : purposeResource.error ? 'No se pudieron cargar los destinos de donación.' : 'El equipo todavía no ha publicado destinos de donación.'}</p>
+      {purposeResource.error && <button type="button" onClick={purposeResource.retry} className="s-texto-boton focus-ring mt-2">Reintentar</button>}
+    </div>
+  );
 
-  // ── Success state ──────────────────────────────────────────────
+  // ── Hecho ──────────────────────────────────────────────────────
   if (sent) {
     return (
-      <div className="glass-light liquid-shine rounded-[16px] p-8 text-center">
-        <h3 className="text-d3 text-bg">
-          ¡Gracias por sembrar!
-        </h3>
+      <motion.div className="s-junto__hecho" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={RESORTE}>
+        <h3 className="s-h2">¡Gracias por sembrar!</h3>
         {isTransfer ? (
           <>
-            <p className="mt-3 text-15 text-bg/70 leading-relaxed">
-              Registramos tu solicitud de <strong className="text-bg">Q{finalAmount}</strong> para <strong className="text-bg">{purposeLabel}</strong>.
-            </p>
-            <p className="mt-1 text-14 text-bg/50">
-              El pago sigue pendiente. Te avisaremos por correo cuando el equipo revise el comprobante.
-            </p>
+            <p className="s-texto">Registramos tu solicitud de <strong>Q{finalAmount}</strong> para <strong>{purposeLabel}</strong>.</p>
+            <p className="s-nota mt-2">El pago sigue pendiente. Te avisaremos por correo cuando el equipo revise el comprobante.</p>
           </>
         ) : (
           <>
-            <p className="mt-3 text-15 text-bg/70 leading-relaxed">
-              Anotamos tu intención de <strong className="text-bg">Q{finalAmount}</strong> para <strong className="text-bg">{purposeLabel}</strong>.
-            </p>
-            <p className="mt-1 text-14 text-bg/50">
-              El importe permanece pendiente hasta que el equipo registre su recepción.
-            </p>
+            <p className="s-texto">Anotamos tu intención de <strong>Q{finalAmount}</strong> para <strong>{purposeLabel}</strong>.</p>
+            <p className="s-nota mt-2">El importe permanece pendiente hasta que el equipo registre su recepción.</p>
           </>
         )}
-        <motion.button {...PRESS_SECONDARY} onClick={resetForm} className="mt-7 px-6 py-3.5 rounded-pill glass-light-nested text-bg font-bold text-14">
-          Hacer otra donación
-        </motion.button>
-      </div>
+        <div className="s-botones"><button type="button" onClick={resetForm} className="s-cap s-cap--linea focus-ring">Hacer otra donación</button></div>
+      </motion.div>
     );
   }
 
-  // Resumen colapsado de cada paso completado
+  // Resumen de cada paso ya hecho
   const summaries = [
     `Q${finalAmount || '—'}`,
     purposeLabel,
@@ -206,246 +198,149 @@ export default function DonationCard() {
   ];
 
   const ContinueBtn = ({ children = 'Continuar' }) => (
-    <motion.button
-      {...PRESS_PRIMARY}
-      type="button"
-      onClick={next}
-      disabled={!canContinue}
-      className="w-full mt-5 inline-flex items-center justify-center gap-2.5 py-3.5 rounded-pill bg-bg text-white font-bold text-15 disabled:opacity-40 focus-ring"
-    >
+    <motion.button whileTap={{ scale: 0.975 }} transition={RESORTE_VIVO} type="button" onClick={next} disabled={!canContinue} className="s-cap s-cap--ancha s-cap--grande focus-ring">
       {children}
     </motion.button>
   );
 
-  // ── Acordeón en cascada ────────────────────────────────────────
+  // ── Pasos ──────────────────────────────────────────────────────
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
-      {stepDefs.map((def, i) => {
-        const done    = i < step;
-        const current = i === step;
-        return (
-          <div
-            key={def.label}
-            className={`glass-light liquid-shine rounded-[16px] overflow-hidden transition-all duration-200 ${
-              current ? 'border-bg/25' : ''
-            } ${i > step ? 'opacity-40' : ''}`}
-          >
-            {/* Encabezado del paso — colapsado muestra lo elegido */}
-            <button
-              type="button"
-              disabled={!done}
-              onClick={() => done && setStep(i)}
-              className={`w-full flex items-center gap-3.5 px-5 py-4 text-left focus-ring ${done ? 'cursor-pointer hover:bg-bg/5' : 'cursor-default'} transition-colors`}
-            >
-              <span className={`grid place-items-center w-8 h-8 rounded-full text-13 font-bold shrink-0 transition-colors ${
-                current ? 'bg-bg text-white' : done ? 'bg-bg/70 text-white' : 'bg-bg/6 text-bg/40'
-              }`}>
-                {i + 1}
-              </span>
-              <span className={`text-15 font-bold ${current || done ? 'text-bg' : 'text-bg/40'}`}>
-                {def.label}
-              </span>
-              {done && (
-                <>
-                  <span className="ml-auto text-14 font-semibold text-bg/60 truncate">{summaries[i]}</span>
-                  <span className="text-12 font-bold text-bg/40 shrink-0">Editar</span>
-                </>
-              )}
-            </button>
+    <form onSubmit={handleSubmit}>
+      <ol className="s-pasos">
+        {stepDefs.map((def, i) => {
+          const done    = i < step;
+          const current = i === step;
+          return (
+            <li key={def.label} className={current ? 's-paso--actual' : done ? 's-paso--hecho' : 's-paso--espera'}>
+              {/* Encabezado del paso: plegado, muestra lo elegido */}
+              <button type="button" disabled={!done} onClick={() => done && setStep(i)} className="s-paso__cab focus-ring">
+                <span className="s-paso__n">{i + 1}</span>
+                <span className="s-paso__nombre">{def.label}</span>
+                {done && (
+                  <span className="s-paso__resumen">
+                    <span>{summaries[i]}</span>
+                    <span className="s-paso__editar">Editar</span>
+                  </span>
+                )}
+              </button>
 
-            {/* Cuerpo — se despliega hacia abajo */}
-            <AnimatePresence initial={false}>
-              {current && (
-                <motion.div
-                  key="body"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.18 }}
-                  className="overflow-hidden"
-                >
-                  <div className="px-5 pb-5">
-                    <p className="text-14 text-bg/60 mb-4">{def.question}</p>
+              {/* Cuerpo: se despliega hacia abajo */}
+              <AnimatePresence initial={false}>
+                {current && (
+                  <motion.div key="body" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ type: 'spring', stiffness: 210, damping: 28 }} className="overflow-hidden">
+                    <div className="s-paso__cuerpo">
+                      <p className="s-paso__pregunta">{def.question}</p>
 
-                    {/* ── Paso 1 · Monto ── */}
-                    {i === 0 && (
-                      <div>
-                        <div className="grid grid-cols-2 gap-2.5 mb-3">
-                          {AMOUNTS.map(a => {
-                            const active = amount === a && !custom;
-                            return (
-                              <motion.button
-                                key={a}
-                                type="button"
-                                whileHover={{ scale: 1.04 }}
-                                whileTap={{ scale: 0.95 }}
-                                transition={{ duration: 0.14 }}
-                                onClick={() => { setAmount(a); setCustom(''); }}
-                                className={`py-4 rounded-pill text-17 font-bold transition-colors focus-ring ${
-                                  active ? 'bg-bg text-white shadow-card' : 'bg-bg/6 text-bg/70 border border-bg/10 hover:bg-bg/10'
-                                }`}
-                              >
+                      {/* ── Paso 1 · Monto ── */}
+                      {i === 0 && (
+                        <>
+                          <div className="grid grid-cols-2 gap-2.5">
+                            {AMOUNTS.map(a => (
+                              <motion.button key={a} type="button" whileTap={{ scale: 0.96 }} transition={RESORTE_VIVO} aria-pressed={amount === a && !custom} onClick={() => { setAmount(a); setCustom(''); }} className="s-elige s-elige--grande focus-ring">
                                 Q{a}
                               </motion.button>
-                            );
-                          })}
-                        </div>
-                        <input
-                          type="number"
-                          min="10"
-                          placeholder="Otro monto (mínimo Q10)"
-                          value={custom}
-                          onChange={e => { setCustom(e.target.value); setAmount(null); }}
-                          className="input-light"
-                        />
-                        <ContinueBtn />
-                      </div>
-                    )}
+                            ))}
+                          </div>
+                          <Campo type="number" min="10" aria-label="Otro monto" placeholder="Otro monto (mínimo Q10)" value={custom} onChange={e => { setCustom(e.target.value); setAmount(null); }} />
+                          <ContinueBtn />
+                        </>
+                      )}
 
-                    {/* ── Paso 2 · Destino ── */}
-                    {i === 1 && (
-                      <div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {purposes.map(p => {
-                            const active = purpose === p.value;
-                            return (
-                              <motion.button
-                                key={p.value}
-                                type="button"
-                                whileHover={{ opacity: 0.9 }}
-                                whileTap={{ opacity: 0.8 }}
-                                transition={{ duration: 0.14 }}
-                                onClick={() => setPurpose(p.value)}
-                                className={`rounded-pill px-5 py-3.5 text-14 font-bold transition-colors focus-ring ${
-                                  active ? 'bg-bg text-white shadow-card' : 'bg-bg/6 text-bg/70 border border-bg/10 hover:bg-bg/10'
-                                }`}
-                              >
+                      {/* ── Paso 2 · Destino ── */}
+                      {i === 1 && (
+                        <>
+                          <div className="s-opciones__lista">
+                            {purposes.map(p => (
+                              <motion.button key={p.value} type="button" whileTap={{ scale: 0.96 }} transition={RESORTE_VIVO} aria-pressed={purpose === p.value} onClick={() => setPurpose(p.value)} className="s-elige focus-ring">
                                 {p.title}
                               </motion.button>
-                            );
-                          })}
-                        </div>
-                        <ContinueBtn />
-                      </div>
-                    )}
+                            ))}
+                          </div>
+                          <ContinueBtn />
+                        </>
+                      )}
 
-                    {/* ── Paso 3 · Pago ── */}
-                    {i === 2 && (
-                      <div className="space-y-4">
-                        <div className="space-y-2.5">
-                          {PAYMENT_METHODS.map(m => {
-                            const active = method === m.value;
-                            return (
-                              <motion.button
-                                key={m.value}
-                                type="button"
-                                whileHover={{ opacity: 0.9 }}
-                                whileTap={{ opacity: 0.8 }}
-                                transition={{ duration: 0.14 }}
-                                onClick={() => setMethod(m.value)}
-                                className={`w-full flex items-center rounded-[16px] px-4 py-3.5 text-left transition-all border focus-ring ${
-                                  active ? 'bg-bg/8 border-bg/25' : 'bg-bg/4 border-bg/10 hover:border-bg/20'
-                                }`}
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <div className="text-15 font-bold text-bg">{m.label}</div>
-                                  <div className="text-13 text-bg/60 mt-0.5">{m.sub}</div>
-                                </div>
+                      {/* ── Paso 3 · Pago ── */}
+                      {i === 2 && (
+                        <>
+                          <div className="grid gap-2.5">
+                            {PAYMENT_METHODS.map(m => (
+                              <motion.button key={m.value} type="button" whileTap={{ scale: 0.985 }} transition={RESORTE_VIVO} aria-pressed={method === m.value} onClick={() => setMethod(m.value)} className="s-elige s-elige--renglon focus-ring">
+                                <b>{m.label}</b>
+                                <span>{m.sub}</span>
                               </motion.button>
-                            );
-                          })}
-                        </div>
+                            ))}
+                          </div>
 
-                        {isTransfer && (
-                          <>
-                            <BankDetails on="light" />
+                          {isTransfer && (
+                            <>
+                              <BankDetails />
 
-                            {receiptUrl ? (
-                              <div className="flex items-center gap-4 rounded-[14px] bg-bg/4 border border-bg/12 p-4">
-                                {preview?.type.startsWith('image/') ? <img src={preview.url} alt="comprobante" className="h-16 w-16 object-cover rounded-[10px] border border-bg/10" /> : <span className="text-13 text-bg">PDF cargado</span>}
-                                <div className="flex-1 min-w-0">
-                                  <p className="text-14 font-bold text-bg">
-                                    Comprobante cargado
-                                  </p>
-                                  <button
-                                    type="button"
-                                    onClick={() => setReceiptUrl('')}
-                                    className="block mt-1 text-13 font-semibold text-bg/50 hover:text-bg transition-colors"
-                                  >
-                                    Cambiar foto
-                                  </button>
+                              {receiptUrl ? (
+                                <div className="s-archivo s-archivo--lleno">
+                                  {preview?.type.startsWith('image/') ? <img src={preview.url} alt="comprobante" /> : null}
+                                  <div className="min-w-0">
+                                    <b>{preview?.type.startsWith('image/') ? 'Comprobante cargado' : 'PDF cargado'}</b>
+                                    <button type="button" onClick={() => setReceiptUrl('')} className="s-texto-boton focus-ring">Cambiar foto</button>
+                                  </div>
                                 </div>
-                              </div>
-                            ) : (
-                              <label className={`flex items-center rounded-[16px] border-2 border-dashed border-bg/15 bg-bg/4 p-4 cursor-pointer transition-all ${uploading ? 'opacity-60' : 'hover:border-bg/30 hover:bg-bg/8'}`}>
-                                <div className="min-w-0">
-                                  <p className="text-14 font-bold text-bg">
-                                    {uploading ? 'Subiendo…' : 'Sube la foto de tu boleta *'}
-                                  </p>
-                                  <p className="mt-0.5 text-12 text-bg/50">JPG, PNG o PDF · máx. 10 MB</p>
-                                </div>
-                                <input type="file" accept="image/*,.pdf" className="hidden" onChange={handlePhoto} disabled={uploading} />
-                              </label>
-                            )}
-                          </>
-                        )}
-                        <ContinueBtn />
-                      </div>
-                    )}
+                              ) : (
+                                <label className="s-archivo" style={uploading ? { opacity: 0.6 } : undefined}>
+                                  <div className="min-w-0">
+                                    <b>{uploading ? 'Subiendo…' : 'Sube la foto de tu boleta *'}</b>
+                                    <span>JPG, PNG o PDF · máx. 10 MB</span>
+                                  </div>
+                                  <input type="file" accept="image/*,.pdf" className="hidden" onChange={handlePhoto} disabled={uploading} />
+                                </label>
+                              )}
+                            </>
+                          )}
+                          <ContinueBtn />
+                        </>
+                      )}
 
-                    {/* ── Paso 4 · Confirmar ── */}
-                    {i === 3 && (
-                      <div className="space-y-4">
-                        <div className="rounded-[16px] bg-bg/6 p-5 flex justify-between items-center">
-                          <div>
-                            <div className="text-12 font-semibold text-bg/60">{purposeLabel} · {methodLabel}</div>
-                            <div className="text-13 text-bg/70 mt-0.5">
-                              {isTransfer ? 'Con comprobante adjunto' : 'Entrega en persona'}
+                      {/* ── Paso 4 · Confirmar ── */}
+                      {i === 3 && (
+                        <>
+                          <div className="s-fila">
+                            <div>
+                              <p>{purposeLabel} · {methodLabel}</p>
+                              <p className="s-nota">{isTransfer ? 'Con comprobante adjunto' : 'Entrega en persona'}</p>
                             </div>
+                            <span className="s-cifra">Q{finalAmount}</span>
                           </div>
-                          {/* Cifra dentro de una fila de resumen, no un
-                              titular de display: va en la escala numérica
-                              (text-34), no en d1/d2/d3. */}
-                          <span className="text-34 font-bold tracking-tighter leading-none text-bg">
-                            Q{finalAmount}
-                          </span>
-                        </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <FieldLight label="Nombre *" type="text" value={name} onChange={e => setName(e.target.value)} required placeholder="Tu nombre" />
-                          <FieldLight label={isTransfer ? "Correo *" : "Correo"} required={isTransfer} type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Para confirmación" />
-                        </div>
-
-                        {isTransfer && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <FieldLight label="Teléfono" type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+502 …" />
-                            <FieldLight label="No. de boleta" type="text" value={referenceNumber} onChange={e => setReferenceNumber(e.target.value)} placeholder="Opcional" />
+                          <div className="s-form__par">
+                            <Campo label="Nombre *" type="text" autoComplete="name" value={name} onChange={e => setName(e.target.value)} required placeholder="Tu nombre" />
+                            <Campo label={isTransfer ? 'Correo *' : 'Correo'} required={isTransfer} type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Para confirmación" />
                           </div>
-                        )}
 
-                        <motion.button
-                          {...PRESS_PRIMARY}
-                          type="submit"
-                          disabled={loading || uploading || !name.trim()}
-                          className="w-full inline-flex items-center justify-center gap-2.5 py-3.5 rounded-pill bg-bg text-white font-bold text-15 disabled:opacity-40 focus-ring"
-                        >
-                          {loading ? 'Procesando…' : isTransfer ? 'Enviar donación y comprobante' : 'Registrar donación'}
-                        </motion.button>
+                          {isTransfer && (
+                            <div className="s-form__par">
+                              <Campo label="Teléfono" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+502 …" />
+                              <Campo label="No. de boleta" type="text" value={referenceNumber} onChange={e => setReferenceNumber(e.target.value)} placeholder="Opcional" />
+                            </div>
+                          )}
 
-                        <p className="text-13 text-bg/50">
-                          {isTransfer
-                            ? 'El pago sigue pendiente. Te avisaremos por correo cuando el equipo revise el comprobante.'
-                            : 'El importe permanece pendiente hasta que el equipo lo reciba.'}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        );
-      })}
+                          <motion.button whileTap={{ scale: 0.975 }} transition={RESORTE_VIVO} type="submit" disabled={loading || uploading || !name.trim()} className="s-cap s-cap--ancha s-cap--grande focus-ring">
+                            {loading ? 'Procesando…' : isTransfer ? 'Enviar donación y comprobante' : 'Registrar donación'}
+                          </motion.button>
+
+                          <p className="s-form__pie">
+                            {isTransfer
+                              ? 'El pago sigue pendiente. Te avisaremos por correo cuando el equipo revise el comprobante.'
+                              : 'El importe permanece pendiente hasta que el equipo lo reciba.'}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </li>
+          );
+        })}
+      </ol>
     </form>
   );
 }

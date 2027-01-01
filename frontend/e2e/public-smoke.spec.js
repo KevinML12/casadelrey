@@ -48,10 +48,10 @@ test.describe('Sitio público — smoke', () => {
 
   test('células abre su ventana sobrepuesta (WindowStack) accesible', async ({ page }) => {
     await page.goto('/celulas');
-    // Abrir la primera card del collage
-    const card = page.locator('button.liquid-glass').first();
-    await card.waitFor({ state: 'visible', timeout: 15_000 });
-    await card.click();
+    // El buscador de la portada abre la ventana aunque no haya células publicadas
+    const finder = page.getByRole('button', { name: 'Busca por edad y zona', exact: true });
+    await finder.waitFor({ state: 'visible', timeout: 15_000 });
+    await finder.click();
     // La ventana es un dialog modal real (focus trap + aria)
     const dialog = page.locator('[role="dialog"][aria-modal="true"]');
     await expect(dialog).toBeVisible({ timeout: 10_000 });
@@ -62,13 +62,22 @@ test.describe('Sitio público — smoke', () => {
 
   test('cada célula ofrece una solicitud accesible sobre su ficha', async ({ page }) => {
     await page.goto('/celulas');
-    const scene = page.getByRole('region', { name: 'Tipos de células', exact: true });
-    await scene.locator('button.liquid-glass').first().click();
-    const detail = page.getByRole('dialog').first();
-    await detail.getByRole('tab', { name: 'Información', exact: true }).click();
-    await detail.getByRole('button', { name: /^Ver la célula /i }).first().click();
+    // Los tipos son pestañas con foto; las células del elegido van en renglones, en la página.
+    // (Necesita al menos una célula publicada en el tipo que abre la página.)
+    await expect(page.getByRole('tablist', { name: 'Tipos de células', exact: true }).getByRole('tab', { selected: true })).toHaveCount(1);
+    const renglones = page.getByRole('tabpanel').getByRole('button', { name: /^Ver la célula /i });
+    const sinCelulas = page.getByText('Aún no hay células publicadas en este grupo.', { exact: true });
+    await expect(renglones.first().or(sinCelulas)).toBeVisible({ timeout: 15_000 });
+    // Es una prueba de humo sobre contenido real: en una base sin células no
+    // hay ficha que abrir. El flujo completo, con datos simulados, corre en
+    // scene-modules («a newly created cell flow…»).
+    test.skip(await sinCelulas.isVisible(), 'Este entorno no tiene células publicadas en el tipo que abre la página.');
+    await renglones.first().click();
+    // La ficha y la solicitud comparten una sola ventana.
+    const detail = page.getByRole('dialog');
     await detail.getByRole('button', { name: /^Quiero unirme a /i }).click();
-    const application = page.getByRole('dialog').last();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    const application = detail;
     await application.getByLabel('Tu nombre *', { exact: true }).fill('Visitante de verificación');
     await application.getByLabel('Teléfono o WhatsApp *', { exact: true }).fill('00000000');
     await application.getByRole('button', { name: 'Continuar', exact: true }).click();

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import apiClient from '../../lib/apiClient';
-import { ChoiceLight, FieldLight } from '../ui/Glass';
+import { Campo, Opciones, Plegable, Aviso } from '../ui/Campo';
 
 const CATEGORIES = [
   { value: 'salud', label: 'Salud y Sanidad' },
@@ -41,38 +41,28 @@ export default function PrayerForm() {
   };
 
   if (submitted) return (
-    <div role="status" className="pt-7 pb-2">
-      <h2 className="text-24 font-semibold">Petición recibida.</h2>
-      <p className="mt-4 text-16 text-bg/75 leading-relaxed">El equipo de la iglesia ya puede leerla y acompañarte en oración.</p>
-      <button type="button" onClick={() => { setSubmitted(false); setError(''); }} className="ui-action mt-7 inline-flex min-h-11 items-center justify-center rounded-[12px] bg-bg px-5 py-3 text-14 font-bold text-white focus-ring">Enviar otra petición</button>
+    <div role="status" className="s-junto__hecho">
+      <h2 className="s-h2">Petición recibida.</h2>
+      <p className="s-texto">El equipo de la iglesia ya puede leerla y acompañarte en oración.</p>
+      <div className="s-botones"><button type="button" onClick={() => { setSubmitted(false); setError(''); }} className="s-cap focus-ring">Enviar otra petición</button></div>
     </div>
   );
 
   return (
-    <form onSubmit={event => handleSubmit(onSubmit, onInvalid)(event)} noValidate aria-label="Petición de oración" className="mt-3">
-      <p className="mb-7 max-w-md text-15 leading-relaxed text-bg/75">Comparte tu petición de forma privada con el equipo de la iglesia.</p>
+    <form onSubmit={event => handleSubmit(onSubmit, onInvalid)(event)} noValidate aria-label="Petición de oración" className="s-form">
       <fieldset disabled={isSubmitting}>
         <legend className="sr-only">Tu petición</legend>
-        <div className="space-y-5">
-          <FieldLight label="Nombre *" autoComplete="name" error={errors.name} maxLength={100} {...register('name', { setValueAs: trim, required: 'Escribe tu nombre.' })} />
-          <FieldLight label="Asunto *" error={errors.subject} maxLength={200} {...register('subject', { setValueAs: trim, required: 'Escribe el asunto.' })} />
-          <FieldLight as="textarea" rows={4} label="Petición *" error={errors.message} maxLength={10000} {...register('message', { setValueAs: trim, required: 'Escribe tu petición.', minLength: { value: 10, message: 'Escribe al menos 10 caracteres.' } })} />
-          <details ref={optionalRef} className="group border-t border-bg/15 pt-1">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-3 text-14 font-semibold text-bg/70 focus-ring [&::-webkit-details-marker]:hidden">
-              <span>Datos opcionales</span>
-              <span aria-hidden="true" className="text-13 text-bg/55 group-open:hidden">Mostrar</span>
-              <span aria-hidden="true" className="hidden text-13 text-bg/55 group-open:inline">Ocultar</span>
-            </summary>
-            <div className="space-y-4 pt-3 pb-1">
-              <FieldLight label="Correo electrónico" type="email" autoComplete="email" error={errors.email} maxLength={100} {...register('email', { setValueAs: trim, pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Revisa el correo electrónico.' } })} />
-              {/* Opciones a la vista y en texto: Safari pinta un <select> con su
-                  propio control del sistema, distinto a los demás campos. */}
-              <ChoiceLight name="category" label="Categoría" value={category} onChange={event => setValue('category', event.target.value, { shouldDirty: true })} options={CATEGORY_OPTIONS} />
-            </div>
-          </details>
-          {error && <p role="alert" className="rounded-[12px] border border-rose/30 bg-white/40 px-4 py-3 text-14 text-bg">{error}</p>}
-          <button type="submit" disabled={isSubmitting} className="ui-action w-full min-h-12 rounded-[12px] bg-bg px-5 py-3.5 text-15 font-bold text-white focus-ring disabled:opacity-50">{isSubmitting ? 'Enviando…' : 'Enviar petición'}</button>
-        </div>
+        <Campo label="Nombre *" autoComplete="name" error={errors.name} maxLength={100} {...register('name', { setValueAs: trim, required: 'Escribe tu nombre.' })} />
+        <Campo label="Asunto *" error={errors.subject} maxLength={200} {...register('subject', { setValueAs: trim, required: 'Escribe el asunto.' })} />
+        <Campo as="textarea" rows={5} label="Petición *" error={errors.message} maxLength={10000} {...register('message', { setValueAs: trim, required: 'Escribe tu petición.', minLength: { value: 10, message: 'Escribe al menos 10 caracteres.' } })} />
+        <Plegable ref={optionalRef} titulo="Datos opcionales">
+          <Campo label="Correo electrónico" type="email" autoComplete="email" error={errors.email} maxLength={100} {...register('email', { setValueAs: trim, pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Revisa el correo electrónico.' } })} />
+          {/* Opciones a la vista y en texto: Safari pinta un <select> con su
+              propio control del sistema, distinto a los demás campos. */}
+          <Opciones name="category" label="Categoría" value={category} onChange={event => setValue('category', event.target.value, { shouldDirty: true })} options={CATEGORY_OPTIONS} />
+        </Plegable>
+        {error && <Aviso>{error}</Aviso>}
+        <button type="submit" disabled={isSubmitting} className="s-cap s-cap--ancha s-cap--grande focus-ring">{isSubmitting ? 'Enviando…' : 'Enviar petición'}</button>
       </fieldset>
     </form>
   );

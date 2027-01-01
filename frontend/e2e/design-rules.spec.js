@@ -117,8 +117,9 @@ test.describe('Reglas de diseño — anti-eyebrow', () => {
     expect(infractores, `Eyebrow reapareció en: ${infractores.join(', ')}`).toEqual([]);
   });
 
-  test('PageHero no acepta un prop eyebrow', () => {
-    const { texto } = leerCodigo(join(SRC, 'components', 'layout', 'PageHero.jsx'));
+  // La apertura es la pieza que abre toda página pública con su foto y su título.
+  test('la apertura de página no acepta un prop eyebrow', () => {
+    const { texto } = leerCodigo(join(SRC, 'components', 'ui', 'Apertura.jsx'));
     expect(texto).not.toMatch(/\beyebrow\b/i);
   });
 });
@@ -184,5 +185,18 @@ test.describe('Reglas de diseño — estructura editorial', () => {
       );
       expect(rotas, `${ruta} tiene imágenes rotas: ${rotas.join(', ')}`).toEqual([]);
     }
+  });
+});
+
+test.describe('Reglas de diseño — movimiento', () => {
+  // `whileInView` de la librería recuerda por su cuenta que la pieza ya
+  // entró en pantalla. Si React la desmonta y la vuelve a montar (doble
+  // montaje de desarrollo, una espera de carga), no vuelve a avisar y la
+  // pieza se queda en opacidad 0: en Safari se veían fotos y textos que
+  // nunca aparecían. «Entrar en pantalla» lo lleva el estado de React
+  // (useInView + animate), en components/ui/Brote.jsx.
+  test('ninguna pieza usa whileInView', () => {
+    const infractores = FUENTES.map(leerCodigo).filter(({ texto }) => /\bwhileInView\b/.test(texto)).map(({ ruta }) => ruta);
+    expect(infractores, `whileInView reapareció en: ${infractores.join(', ')}`).toEqual([]);
   });
 });

@@ -40,7 +40,7 @@ test('updated sanitizer renders the article without executable attributes or scr
   await isolate(page, path => path === '/blog/mensaje-seguro' ? { body: { ID: 1, title: 'Mensaje seguro', content: '<p>Contenido administrado.</p><img src="/missing-photo" onerror="window.articleSafetyCheck=1"><a href="javascript:window.articleSafetyCheck=2">Enlace</a><script>window.articleSafetyCheck=3</script>' } } : undefined);
   await page.goto('/blog/mensaje-seguro');
   await expect(page.getByRole('heading', { name: 'Mensaje seguro', exact: true })).toBeVisible();
-  const article = page.locator('.prose-light');
+  const article = page.locator('.s-prosa');
   await expect(article).toContainText('Contenido administrado.');
   await expect(article.locator('[onerror],script,a[href^="javascript:"]')).toHaveCount(0);
   expect(await page.evaluate(() => window.articleSafetyCheck)).toBe(0);

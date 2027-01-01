@@ -1,20 +1,24 @@
 // ============================================================
-//  ProfilePage — perfil del usuario en el lenguaje PÚBLICO (Liquid
-//  Glass). Antes estaba construida con los tokens Material Design 3
-//  del panel admin (bg-surf, text-on-surf, bg-pri-con...) — la guía
-//  prohíbe mezclar los dos sistemas en la cara pública.
+//  ProfilePage — el perfil de quien inició sesión: quién es y sus metas.
+//  En la página, sin tarjetas: el nombre, y las metas en renglones.
 // ============================================================
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
 import { useAuth } from '../../context/useAuth';
 import toast from 'react-hot-toast';
 import apiClient from '../../lib/apiClient';
-import Reveal from '../../components/ui/Reveal';
-import PageHero from '../../components/layout/PageHero';
-import { PRESS_MICRO } from '../../lib/motion';
+import Apertura from '../../components/ui/Apertura';
+import Foto from '../../components/ui/Foto';
+import Brote, { BroteLista, BroteItem, Pieza } from '../../components/ui/Brote';
+import { Campo } from '../../components/ui/Campo';
+import { useSitePhoto } from '../../lib/feed';
+import { useVida } from '../../lib/vida';
+
+const RESPALDO = '/images/bg-hero.jpg';
 
 export default function ProfilePage() {
   const { user } = useAuth();
+  const portada = useSitePhoto('hero_perfil', RESPALDO);
+  const vida = useVida(14);
   const [goals,    setGoals]    = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [newTitle, setNewTitle] = useState('');
@@ -58,102 +62,50 @@ export default function ProfilePage() {
     } catch { toast.error('Error al eliminar'); }
   };
 
-  const initial = (user?.name || user?.email || '?')[0].toUpperCase();
-
   return (
-    <main className="relative w-full min-h-screen overflow-hidden">
-      <PageHero
-        title="Mi Perfil"
-        photoSlot="hero_perfil"
-        photoFallback="/images/bg-hero.jpg"
-      />
-
-      <div className="relative z-10 max-w-2xl mx-auto px-6 pb-28">
-        {/* Identidad. Sin Tilt: es un panel de datos que no lleva a
-            ninguna parte -- inclinarlo al cursor prometía una navegación
-            que no existe. El bisel y el reflejo viven en las clases, así
-            que solo se pierde la rotación. */}
-        <Reveal delay={0.05}>
-          <div className="liquid-glass liquid-shine rounded-[22px] p-7 md:p-8 mb-6">
-            <div className="flex items-center gap-5">
-              <div className="w-16 h-16 rounded-full bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
-                <span className="text-26 font-bold text-white">{initial}</span>
-              </div>
-              <div className="min-w-0">
-                <p className="text-20 font-bold text-white leading-tight truncate">{user?.name || 'Sin nombre'}</p>
-                <p className="text-14 text-white/60 truncate">{user?.email}</p>
-                <span className="inline-flex items-center gap-1.5 mt-2 bg-white/10 border border-white/15 text-white/80 px-2.5 py-0.5 rounded-full text-12 font-semibold capitalize">
-                  <span className="w-1.5 h-1.5 rounded-full bg-acento" />
-                  {user?.role || 'usuario'} · cuenta activa
-                </span>
-              </div>
-            </div>
+    <main>
+      <Apertura forma="baja" foto={portada} respaldo={RESPALDO} titulo="Mi Perfil" />
+      <div className="s-ancho s-malla s-junto">
+        <Brote className="s-junto__form">
+          <div className="s-perfil__quien">
+            <h2 className="s-h2">{user?.name || 'Sin nombre'}</h2>
+            <p className="s-nota">{user?.email}</p>
+            <p className="s-nota capitalize">{user?.role || 'usuario'} · cuenta activa</p>
           </div>
-        </Reveal>
 
-        {/* Metas — mismo criterio: es una lista editable, no un enlace. */}
-        <Reveal delay={0.1}>
-          <div className="liquid-glass liquid-shine rounded-[22px] p-7 md:p-8">
-            <h2 className="text-20 font-bold text-white tracking-tight mb-5">
-              Mis metas
-            </h2>
-
-            <form onSubmit={addGoal} className="flex gap-2.5 mb-5">
-              <input
-                type="text"
-                value={newTitle}
-                onChange={e => setNewTitle(e.target.value)}
-                placeholder="Nueva meta..."
-                className="input-squircle flex-1"
-                style={{ background: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.12)', color: '#fff' }}
-              />
-              <motion.button
-                type="submit"
-                {...PRESS_MICRO}
-                disabled={adding || !newTitle.trim()}
-                aria-label="Agregar meta"
-                className="w-11 h-11 rounded-full bg-white text-bg flex items-center justify-center text-22 font-bold focus-ring disabled:opacity-50 shrink-0"
-              >
-                +
-              </motion.button>
+          <section aria-label="Mis metas" className="s-perfil__metas">
+            <h2 className="s-h3">Mis metas</h2>
+            <form onSubmit={addGoal} className="s-perfil__nueva">
+              <Campo aria-label="Nueva meta" value={newTitle} onChange={e => setNewTitle(e.target.value)} placeholder="Nueva meta…" />
+              <button type="submit" disabled={adding || !newTitle.trim()} aria-label="Agregar meta" className="s-cap s-cap--grande focus-ring">Agregar</button>
             </form>
 
             {loading ? (
-              <div className="flex justify-center py-8">
-                <div className="w-5 h-5 rounded-full border-2 border-white/20 border-t-white animate-spin" />
-              </div>
+              <div role="status" aria-label="Cargando metas" className="s-cargando mt-5"><i /><i /><i /></div>
             ) : goals.length === 0 ? (
-              <p className="text-15 text-white/50 py-3">Aún no tienes metas. ¡Agrega una!</p>
+              <p className="s-estado mt-3">Aún no tienes metas. ¡Agrega una!</p>
             ) : (
-              <div className="space-y-2.5">
+              <BroteLista className="s-filas s-perfil__lista">
                 {goals.map(g => (
-                  <div key={g.ID}
-                    className={`flex items-center gap-3.5 p-4 rounded-[16px] bg-white/5 border border-white/10 ${g.completed ? 'opacity-60' : ''}`}>
-                    <button
-                      onClick={() => toggleGoal(g)}
-                      aria-label={g.completed ? 'Marcar como pendiente' : 'Marcar como completada'}
-                      className={`w-6 h-6 rounded-full border-2 shrink-0 transition-colors focus-ring ${
-                        g.completed ? 'bg-acento border-acento text-bg' : 'border-white/30 hover:border-white/60'
-                      }`}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-15 font-medium text-white ${g.completed ? 'line-through text-white/50' : ''}`}>
-                        {g.title}
-                      </p>
-                      {g.target_date && (
-                        <p className="text-12 text-white/50 mt-0.5">Para: {g.target_date}</p>
-                      )}
+                  <BroteItem key={g.ID} data-hecha={Boolean(g.completed)}>
+                    <div>
+                      <p className="s-filas__nombre">{g.title}</p>
+                      {g.target_date && <p className="s-filas__dato">Para: {g.target_date}</p>}
                     </div>
-                    <button onClick={() => deleteGoal(g.ID)} aria-label="Eliminar meta"
-                      className="w-6 h-6 flex items-center justify-center text-white/40 hover:text-white shrink-0 transition-colors focus-ring rounded-full text-16 leading-none">
-                      ×
-                    </button>
-                  </div>
+                    <div className="s-perfil__acciones">
+                      <button type="button" onClick={() => toggleGoal(g)} aria-label={g.completed ? 'Marcar como pendiente' : 'Marcar como completada'} className="s-texto-boton focus-ring">{g.completed ? 'Reabrir' : 'Hecha'}</button>
+                      <button type="button" onClick={() => deleteGoal(g.ID)} aria-label="Eliminar meta" className="s-texto-boton s-texto-boton--tinta focus-ring">Eliminar</button>
+                    </div>
+                  </BroteItem>
                 ))}
-              </div>
+              </BroteLista>
             )}
-          </div>
-        </Reveal>
+          </section>
+        </Brote>
+        <div className="s-junto__fotos">
+          <Pieza fuerza={14} desde="abajo"><Foto src={vida(0)} sizes="(max-width: 720px) 70vw, 420px" /></Pieza>
+          <Pieza fuerza={34} delay={0.25} desde="izquierda" className="s-montada s-junto__chica"><Foto src={vida(1)} sizes="(max-width: 720px) 40vw, 220px" /></Pieza>
+        </div>
       </div>
     </main>
   );

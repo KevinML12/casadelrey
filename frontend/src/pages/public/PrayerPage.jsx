@@ -1,18 +1,26 @@
 import PrayerForm from '../../components/sections/PrayerForm';
-import Reveal from '../../components/ui/Reveal';
+import Apertura from '../../components/ui/Apertura';
+import Foto from '../../components/ui/Foto';
+import Brote, { Pieza } from '../../components/ui/Brote';
 import { useSitePhoto } from '../../lib/feed';
-import SectionBg from '../../components/ui/SectionBg';
+import { useVida } from '../../lib/vida';
 
+const RESPALDO = '/images/backgrounds/congregacion.webp';
+
+// Oración: al revés que Conéctate. Las fotos a la izquierda, más anchas,
+// y la petición a la derecha. Una sola explicación de privacidad, arriba.
 export default function PrayerPage() {
-  const photo = useSitePhoto('hero_oracion', '/images/backgrounds/congregacion.webp');
+  const photo = useSitePhoto('hero_oracion', RESPALDO);
+  const vida = useVida(6);
   return (
-    <main className="relative isolate min-h-[100svh] overflow-hidden px-5 pt-32 pb-16 sm:px-8 sm:pt-36 sm:pb-20">
-      <SectionBg src={photo} fallbackSrc="/images/backgrounds/congregacion.webp" opacity="opacity-100" scrimClassName="bg-gradient-to-r from-bg/20 via-bg/30 to-bg/60" />
-      <div className="relative z-10 mx-auto flex max-w-5xl justify-center lg:justify-end">
-        <Reveal className="w-full max-w-xl glass-light rounded-[16px] p-6 sm:p-8 text-bg">
-          <h1 className="text-32 sm:text-40 font-semibold tracking-tight leading-tight">Oración</h1>
-          <PrayerForm />
-        </Reveal>
+    <main>
+      <Apertura forma="baja" foto={photo} respaldo={RESPALDO} titulo="Oración" bajada="Comparte tu petición de forma privada con el equipo de la iglesia." />
+      <div className="s-ancho s-malla s-junto s-junto--espejo s-junto--apaisada">
+        <Brote className="s-junto__form"><PrayerForm /></Brote>
+        <div className="s-junto__fotos">
+          <Pieza fuerza={12} desde="izquierda"><Foto src={vida(0)} sizes="(max-width: 720px) 74vw, 440px" /></Pieza>
+          <Pieza fuerza={38} delay={0.25} desde="arriba" className="s-montada s-junto__chica"><Foto src={vida(1)} sizes="(max-width: 720px) 40vw, 230px" /></Pieza>
+        </div>
       </div>
     </main>
   );

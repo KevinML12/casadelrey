@@ -1,13 +1,10 @@
-import AuthCard, { AuthHeading, AuthButton } from '../components/ui/AuthCard';
+import AuthCard, { AuthButton } from '../components/ui/AuthCard';
 
-// Pantalla pública: se ve en cualquier URL rota. Usa la ficha de cuenta,
-// con un titular, una línea y una sola acción.
+// Pantalla pública: se ve en cualquier URL rota. Un aviso de una sola
+// acción, sobre la foto.
 export default function NotFound() {
   return (
-    <AuthCard>
-      <AuthHeading title="Página no encontrada" description="La página que buscas no existe o fue movida.">
-        <p className="text-d2 opacity-25" aria-hidden="true">404</p>
-      </AuthHeading>
+    <AuthCard aviso numero="404" title="Página no encontrada" description="La página que buscas no existe o fue movida.">
       <AuthButton to="/">Volver al inicio</AuthButton>
     </AuthCard>
   );

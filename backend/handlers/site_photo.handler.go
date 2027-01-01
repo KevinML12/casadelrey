@@ -67,7 +67,7 @@ var knownSlots = []struct{ Key, Label string }{
 	{"donar_seccion", "Dar — Fondo de la sección del formulario"},
 	{"hero_conectate", "Conéctate — Fondo del encabezado"},
 	{"home_agenda", "Home — Fondo de la sección Agenda"},
-	{"home_celulas", "Home — Fondo de la sección Células"},
+	{"home_celulas", "Home — Células: foto para la categoría que aún no tiene la suya"},
 	{"home_mensajes", "Home — Fondo de la sección Prédicas"},
 	{"home_ubicacion", "Home — Fondo de la sección Ubicación"},
 }
@@ -100,6 +100,9 @@ func (h *SitePhotoHandler) GetAllSitePhotos(c echo.Context) error {
 	out := make([]models.SitePhoto, 0, len(knownSlots))
 	for _, slot := range knownSlots {
 		if p, ok := byKey[slot.Key]; ok {
+			// La etiqueta manda desde aquí: una fila guardada antes de un
+			// cambio de nombre no se queda con el nombre viejo.
+			p.Label = slot.Label
 			out = append(out, p)
 		} else {
 			out = append(out, models.SitePhoto{Key: slot.Key, Label: slot.Label})

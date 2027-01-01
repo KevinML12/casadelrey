@@ -1,15 +1,14 @@
 // ============================================================
 //  Register — no hay auto-registro (las cuentas las crea un líder o
-//  admin), así que esta página EXPLICA el camino como 3 pasos de una
-//  operación (submódulos de cristal), no como un párrafo de texto.
-//  Foto real de fondo (grupo de jóvenes de SABADOS — "únete a la
-//  familia" literal), administrable vía slot hero_registro.
+//  admin), así que esta página EXPLICA el camino en tres pasos en vez de
+//  pedir datos. Foto administrable en el espacio hero_registro.
 // ============================================================
 import { Link } from 'react-router-dom';
-import { GlassButton } from '../../components/ui/Glass';
-import Reveal, { RevealList, RevealItem } from '../../components/ui/Reveal';
-import ParallaxImg from '../../components/ui/ParallaxImg';
+import Apertura from '../../components/ui/Apertura';
+import Foto from '../../components/ui/Foto';
+import { BroteLista, BroteItem, Pieza, Iman } from '../../components/ui/Brote';
 import { useSitePhoto } from '../../lib/feed';
+import { useVida } from '../../lib/vida';
 
 const PASOS = [
   {
@@ -30,63 +29,33 @@ const PASOS = [
 
 export default function Register() {
   const bg = useSitePhoto('hero_registro', '/images/bg-registro.jpg');
+  const vida = useVida(5);
 
   return (
-    <main className="relative min-h-screen pt-32 pb-20 overflow-hidden flex items-center">
-      {/* Foto a color pleno + .scrim-hero: la composición es centrada, así
-          que el óvalo oscuro cae justo donde vive el bloque de texto. Antes
-          la foto iba al 40% bajo otro degradado encima. */}
-      <ParallaxImg src={bg} fallbackSrc="/images/bg-registro.jpg" alt="" />
-      <div className="scrim-hero" />
-
-      <div className="relative z-10 w-full max-w-2xl mx-auto px-6 text-center">
-        {/* Sin Reveal: es el titular de la pantalla, el punto fijo contra el
-            que aterrizan los 3 pasos de abajo. */}
-        <h1 className="text-d2 text-white">
-          Obtener una cuenta.
-        </h1>
-        <p className="mt-5 text-16 text-white/70">
-          Son tres pasos — y el primero no es un formulario.
-        </p>
-
-        {/* Los 3 pasos como submódulos de cristal */}
-        <RevealList className="mt-10 grid gap-3 sm:grid-cols-3 text-left">
-          {PASOS.map((p, i) => (
-            <RevealItem key={p.title} depth>
-
-              <div className="liquid-glass liquid-shine rounded-[16px] p-5 h-full">
-                <div className="flex items-center gap-2.5 mb-3">
-                  {/* font-bold, no extrabold: Arimo topa en 700 y el 800
-                      pintaba el mismo trazo. Radio 22, el de toda card. */}
-                  <span className="grid place-items-center w-8 h-8 rounded-full bg-white text-bg text-13 font-bold shrink-0">
-                    {i + 1}
-                  </span>
+    <main>
+      <Apertura foto={bg} respaldo="/images/bg-registro.jpg" titulo="Obtener una cuenta." bajada="Son tres pasos — y el primero no es un formulario.">
+        <Iman><Link to="/login" className="s-cap s-cap--blanca focus-ring">Ya tengo cuenta · Ingresar</Link></Iman>
+        <Iman><Link to="/volunteering" className="s-cap s-cap--vidrio focus-ring">Quiero servir como voluntario</Link></Iman>
+      </Apertura>
+      <div className="s-ancho s-malla s-junto s-junto--espejo">
+        <div className="s-junto__form">
+          <BroteLista className="s-filas s-numerada">
+            {PASOS.map((paso, index) => (
+              <BroteItem key={paso.title}>
+                <p className="s-numerada__n" aria-hidden="true">{index + 1}</p>
+                <div>
+                  <h2 className="s-filas__nombre">{paso.title}</h2>
+                  <p className="s-filas__dato">{paso.desc}</p>
                 </div>
-                <h3 className="text-16 font-bold text-white leading-tight">{p.title}</h3>
-                <p className="mt-1.5 text-13 text-white/60 leading-relaxed">{p.desc}</p>
-                {p.cta && (
-                  <Link
-                    to={p.cta.to}
-                    className="mt-3 inline-flex items-center text-13 font-bold text-white hover:text-white/70 transition-colors"
-                  >
-                    {p.cta.label}
-                  </Link>
-                )}
-              </div>
-            </RevealItem>
-          ))}
-        </RevealList>
-
-        <Reveal delay={0.15}>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <GlassButton as={Link} to="/login" variant="primary" icon="arrow">
-              Ya tengo cuenta · Ingresar
-            </GlassButton>
-            <GlassButton as={Link} to="/volunteering" variant="glass">
-              Quiero servir como voluntario
-            </GlassButton>
-          </div>
-        </Reveal>
+                {paso.cta ? <Link to={paso.cta.to} className="s-enlace focus-ring">{paso.cta.label}</Link> : <span />}
+              </BroteItem>
+            ))}
+          </BroteLista>
+        </div>
+        <div className="s-junto__fotos">
+          <Pieza fuerza={14} desde="izquierda"><Foto src={vida(0)} sizes="(max-width: 720px) 70vw, 420px" /></Pieza>
+          <Pieza fuerza={34} delay={0.25} desde="abajo" className="s-montada s-junto__chica"><Foto src={vida(1)} sizes="(max-width: 720px) 40vw, 220px" /></Pieza>
+        </div>
       </div>
     </main>
   );

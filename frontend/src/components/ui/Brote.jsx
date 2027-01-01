@@ -30,19 +30,32 @@ const VISTA = { once: true, margin: '0px 0px -10% 0px' };
 // con un pelo de retraso y se asientan, en vez de ir clavadas a la página.
 const ARRASTRE = { stiffness: 120, damping: 24, mass: 0.6 };
 
+// «Ya entró en pantalla» lo guarda React (useInView), no el `whileInView`
+// de framer. Aquel recuerda por su cuenta que la pieza ya entró y no vuelve
+// a avisar: si React desmonta y vuelve a montar la pieza (el doble montaje
+// de desarrollo, o una espera de Suspense), la animación se reinicia y la
+// pieza se queda en opacidad 0 para siempre. Pasaba en Safari.
+function useAlVer(externo) {
+  const propio = useRef(null);
+  const marco = externo || propio;
+  return [marco, useInView(marco, VISTA)];
+}
+
 // Un bloque de texto que llega al aparecer en pantalla.
 export default function Brote({ as = 'div', delay = 0, children, ...props }) {
   const quieto = useReducedMotion();
+  const [marco, visto] = useAlVer();
   const Tag = motion[as];
-  return <Tag initial={quieto ? false : OCULTO} whileInView={quieto ? undefined : VISIBLE} viewport={VISTA} transition={{ ...RESORTE, delay }} {...props}>{children}</Tag>;
+  return <Tag ref={marco} initial={quieto ? false : OCULTO} animate={quieto ? undefined : visto ? VISIBLE : OCULTO} transition={{ ...RESORTE, delay }} {...props}>{children}</Tag>;
 }
 
 // Una lista cuyos renglones llegan uno tras otro, deslizándose desde la
 // izquierda como si alguien los fuera escribiendo.
 export function BroteLista({ as = 'ol', paso = 0.09, children, ...props }) {
   const quieto = useReducedMotion();
+  const [marco, visto] = useAlVer();
   const Tag = motion[as];
-  return <Tag initial={quieto ? false : 'oculto'} whileInView={quieto ? undefined : 'visible'} viewport={VISTA} variants={{ oculto: {}, visible: { transition: { staggerChildren: paso } } }} {...props}>{children}</Tag>;
+  return <Tag ref={marco} initial={quieto ? false : 'oculto'} animate={quieto ? undefined : visto ? 'visible' : 'oculto'} variants={{ oculto: {}, visible: { transition: { staggerChildren: paso } } }} {...props}>{children}</Tag>;
 }
 export function BroteItem({ as = 'li', children, ...props }) {
   const Tag = motion[as];
@@ -56,11 +69,11 @@ export function BroteItem({ as = 'li', children, ...props }) {
 //   al montarse, que es lo que quiere una portada.
 export function Palabras({ as = 'span', texto, delay = 0, paso = 0.055, alVer = true, ...props }) {
   const quieto = useReducedMotion();
+  const [marco, visto] = useAlVer();
   const palabras = String(texto || '').split(/\s+/).filter(Boolean);
   if (quieto) return createElement(as, props, palabras.join(' '));
   const Tag = motion[as];
-  const cuando = alVer ? { whileInView: 'visible', viewport: VISTA } : { animate: 'visible' };
-  return <Tag initial="oculto" {...cuando} variants={{ oculto: {}, visible: { transition: { staggerChildren: paso, delayChildren: delay } } }} {...props}>
+  return <Tag ref={marco} initial="oculto" animate={!alVer || visto ? 'visible' : 'oculto'} variants={{ oculto: {}, visible: { transition: { staggerChildren: paso, delayChildren: delay } } }} {...props}>
     {palabras.map((palabra, index) => <Fragment key={index}>
       <span className="s-pal"><motion.span className="s-pal__sube" variants={{ oculto: { y: '135%' }, visible: { y: '0%', transition: { type: 'spring', stiffness: 120, damping: 20, mass: 0.9 } } }}>{palabra}</motion.span></span>
       {index < palabras.length - 1 ? ' ' : null}
@@ -80,9 +93,10 @@ export function Lectura({ as = 'p', texto, ...props }) {
   const quieto = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: marco, offset: ['start 0.92', 'start 0.42'] });
   const palabras = String(texto || '').split(/\s+/).filter(Boolean);
-  if (quieto) return createElement(as, props, palabras.join(' '));
-  const total = palabras.length;
   const Tag = as;
+  // El elemento lleva su ref también en quieto: useScroll lo exige siempre.
+  if (quieto) return <Tag ref={marco} {...props}>{palabras.join(' ')}</Tag>;
+  const total = palabras.length;
   return <Tag ref={marco} {...props}>{palabras.map((palabra, index) => <Fragment key={index}>
     <Luz progreso={scrollYProgress} desde={index / (total + 2)} hasta={Math.min(1, (index + 3) / (total + 2))}>{palabra}</Luz>
     {index < total - 1 ? ' ' : null}
@@ -166,8 +180,9 @@ export function Iman({ fuerza = 0.32, className = 'inline-flex', children }) {
 // de más o de menos que la página. Cada pieza lleva su propia fuerza, así
 // que las fotos se mueven unas respecto de otras, como objetos a distinta
 // distancia, y ninguna composición se queda rígida.
-export function Flota({ as = 'div', fuerza = 18, children, style, ...props }) {
-  const marco = useRef(null);
+export function Flota({ as = 'div', fuerza = 18, marco: externo, children, style, ...props }) {
+  const propio = useRef(null);
+  const marco = externo || propio;
   const quieto = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: marco, offset: ['start end', 'end start'] });
   const y = useSpring(useTransform(scrollYProgress, [0, 1], [fuerza, -fuerza]), ARRASTRE);
@@ -180,8 +195,9 @@ export function Flota({ as = 'div', fuerza = 18, children, style, ...props }) {
 // `className`) aparece con ella, no antes.
 export function Pieza({ fuerza, delay = 0, desde, className, children }) {
   const quieto = useReducedMotion();
-  const aparece = quieto ? {} : { initial: { opacity: 0 }, whileInView: { opacity: 1 }, viewport: VISTA, transition: { duration: 0.5, delay } };
-  return <Flota fuerza={fuerza} className={className} {...aparece}><Telon desde={desde} delay={delay}>{children}</Telon></Flota>;
+  const [marco, visto] = useAlVer();
+  const aparece = quieto ? {} : { initial: { opacity: 0 }, animate: { opacity: visto ? 1 : 0 }, transition: { duration: 0.5, delay } };
+  return <Flota marco={marco} fuerza={fuerza} className={className} {...aparece}><Telon desde={desde} delay={delay}>{children}</Telon></Flota>;
 }
 
 // Una escena grande crece al entrar: llega encogida desde su borde y

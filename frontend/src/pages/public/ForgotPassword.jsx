@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/useAuth';
-import AuthCard, { AuthHeading, AuthText, AuthField, AuthButton, AuthLink, AuthFooter } from '../../components/ui/AuthCard';
+import AuthCard, { AuthField, AuthButton, AuthLink, AuthFooter } from '../../components/ui/AuthCard';
 
 export default function ForgotPassword() {
   const [email, setEmail]         = useState('');
@@ -16,38 +16,31 @@ export default function ForgotPassword() {
     setSubmitted(true);
   };
 
+  if (submitted) return (
+    <AuthCard aviso title="Correo enviado" description={`Si ${email} está registrado, recibirás un enlace para restablecer tu contraseña en unos minutos.`}>
+      <AuthButton to="/login">Volver a iniciar sesión</AuthButton>
+    </AuthCard>
+  );
+
   return (
-    <AuthCard>
-      {submitted ? (
-        <>
-          <AuthHeading title="Correo enviado" />
-          <AuthText>
-            Si <span className="font-semibold">{email}</span> está registrado, recibirás
-            un enlace para restablecer tu contraseña en unos minutos.
-          </AuthText>
-          <AuthButton to="/login" className="mt-7">Volver a iniciar sesión</AuthButton>
-        </>
-      ) : (
-        <>
-          <AuthHeading title="Recuperar contraseña" description="Ingresa tu correo y te enviamos un enlace de recuperación." />
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <AuthField
-              label="Correo electrónico"
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="tu@correo.com"
-              required
-            />
-            <AuthButton type="submit" disabled={loading} className="w-full">
-              {loading ? 'Enviando…' : 'Enviar enlace'}
-            </AuthButton>
-          </form>
-          <AuthFooter>
-            <AuthLink to="/login">Volver a iniciar sesión</AuthLink>
-          </AuthFooter>
-        </>
-      )}
+    <AuthCard title="Recuperar contraseña" description="Ingresa tu correo y te enviamos un enlace de recuperación.">
+      <form onSubmit={handleSubmit} className="s-form">
+        <AuthField
+          label="Correo electrónico"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+          placeholder="tu@correo.com"
+          required
+        />
+        <AuthButton type="submit" disabled={loading} className="s-cap--ancha s-cap--grande">
+          {loading ? 'Enviando…' : 'Enviar enlace'}
+        </AuthButton>
+      </form>
+      <AuthFooter>
+        <AuthLink to="/login">Volver a iniciar sesión</AuthLink>
+      </AuthFooter>
     </AuthCard>
   );
 }
