@@ -16,14 +16,15 @@ async function isolate(page) {
 }
 
 for (const width of [320, 768, 1024]) {
-  test(`main layouts fit at ${width}px`, async ({ page }) => {
+  test(`main layouts fit at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 850 });
     await isolate(page);
     for (const path of ['/about', '/conectate', '/donate', '/volunteering', '/events', '/gallery', '/blog']) {
       await page.goto(path);
       await expect(page.locator('h1')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path).toBe(true);
-      if (path === '/conectate') await page.screenshot({ path: `../docs/release-2026-10-26/${width}-connect-refined.png`, fullPage: true });
+      // La captura va a la carpeta de salida de la prueba (ignorada por git), no a docs/.
+      if (path === '/conectate') await page.screenshot({ path: testInfo.outputPath(`${width}-connect-refined.png`), fullPage: true });
     }
   });
 }
