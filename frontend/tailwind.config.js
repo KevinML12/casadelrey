@@ -5,7 +5,10 @@ export default {
     extend: {
       colors: {
         // ── LIQUID GLASS NAVY — paleta directa ────────────────────
-        'bg':           '#0A1526',     // Deep Navy Canvas
+        // Va por variable para que el panel la cambie por la tinta del sitio
+        // (ver «Panel: la tinta y el azul del sitio» en index.css). Fuera del
+        // panel vale lo de siempre: 10 21 38, el navy.
+        'bg':           'rgb(var(--bg-rgb) / <alpha-value>)',
         'bg-tint':      '#0F192B',
         'bg-soft':      '#131F33',
 

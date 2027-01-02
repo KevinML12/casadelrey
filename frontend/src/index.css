@@ -12,6 +12,7 @@
 
   /* ── PALETTE ──────────────────────────────────────────────────── */
   --bg:           #0A1526;      /* Deep Navy Canvas */
+  --bg-rgb:       10 21 38;     /* el mismo, para las clases text-bg / bg-bg / border-bg */
   --bg-tint:      #0F192B;      
   --bg-soft:      #131F33;      
 
@@ -568,8 +569,8 @@ html.lenis, html.lenis body { height: auto; }
   .admin-light {
     color-scheme: light;
   }
-  .admin-light ::-webkit-scrollbar-thumb { background: rgba(10, 21, 38, 0.15); }
-  .admin-light ::-webkit-scrollbar-thumb:hover { background: rgba(10, 21, 38, 0.3); }
+  .admin-light ::-webkit-scrollbar-thumb { background: rgb(var(--bg-rgb) / 0.15); }
+  .admin-light ::-webkit-scrollbar-thumb:hover { background: rgb(var(--bg-rgb) / 0.3); }
 
   /* Input claro del panel (NO tocar .input-squircle: esa es la del
      público sobre navy y la usa Field/GlassField de Glass.jsx). */
@@ -583,7 +584,7 @@ html.lenis, html.lenis body { height: auto; }
     font-size: 14.5px;
     transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
   }
-  .input-light::placeholder { color: rgba(10, 21, 38, 0.35); }
+  .input-light::placeholder { color: rgb(var(--bg-rgb) / 0.35); }
   .input-light:focus {
     outline: none;
     background: #FFFFFF;
@@ -690,8 +691,8 @@ html.lenis, html.lenis body { height: auto; }
 }
 .prose a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, 0.4); }
 .prose a:hover { text-decoration-color: var(--ink); }
-.admin-light .prose a { color: var(--bg); text-decoration-color: rgba(10, 21, 38, 0.4); }
-.admin-light .prose a:hover { text-decoration-color: var(--bg); }
+.admin-light .prose a { color: var(--azul-panel, var(--bg)); text-decoration-color: currentColor; }
+.admin-light .prose a:hover { text-decoration-thickness: 2px; }
 .prose img { max-width: 100%; border-radius: var(--r-xl); margin: 2rem 0; }
 .prose strong { font-weight: 700; color: var(--ink); }
 
@@ -811,13 +812,28 @@ html.lenis, html.lenis body { height: auto; }
    página y los nombres. Las ventanas se dibujan fuera de .admin-shell, por eso
    también se miran desde body. */
 .admin-shell, body:has(.admin-shell) { background: #fff; font-family: 'DM Sans', -apple-system, 'Segoe UI', sans-serif; letter-spacing: 0; }
+/* Panel: la tinta y el azul del sitio. La tinta del panel es la del sitio
+   público (--tinta de styles/sitio.css), no el navy del diseño anterior:
+   todo lo que usa text-bg, bg-bg o border-bg la toma de aquí. El azul es el
+   único del sitio y, como allá, solo vive en enlaces y en un filete (la
+   pestaña abierta) y en el foco del teclado. Nunca rellena un botón. */
+.admin-shell, body:has(.admin-shell) {
+  --bg-rgb: 23 26 34;
+  --bg: #171A22;
+  --azul-panel: #295F9D;
+  --sh-ring: 0 0 0 3px rgba(41, 95, 157, .2);
+}
+body:has(.admin-shell) .focus-ring:focus-visible { outline: 2px solid var(--azul-panel); outline-offset: 2px; box-shadow: none; }
+body:has(.admin-shell) .input-light:focus { border-color: var(--azul-panel); }
+.panel-enlace { color: var(--azul-panel); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color .2s ease; }
+@media (hover: hover) { .panel-enlace:hover { text-decoration-color: currentColor; } }
 body:has(.admin-shell) .glass-light, body:has(.admin-shell) .glass-light-nested {
   background: #fff; border: 1px solid #e6e8ec; border-radius: 22px; box-shadow: none;
   -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 body:has(.admin-shell) .glass-light::before { display: none; }
 body:has(.admin-shell) .input-light { background-color: #fff; border-color: #d9dbe0; border-radius: 12px; }
-body:has(.admin-shell) .field-label { font-size: 14px; font-weight: 400; color: rgba(10,21,38,.65); }
+body:has(.admin-shell) .field-label { font-size: 14px; font-weight: 400; color: rgb(var(--bg-rgb) / .65); }
 body:has(.admin-shell) .field-note { font-size: 14px; font-weight: 400; }
 /* En el teléfono se quedan en 16px: con menos, Safari hace zoom al tocar. */
 @media (min-width: 768px) { body:has(.admin-shell) .input-light { font-size: 14px; } }
@@ -828,9 +844,9 @@ body:has(.admin-shell) .field-note { font-size: 14px; font-weight: 400; }
 header.panel-gutter { overflow: hidden; }
 /* Listas abiertas: filas separadas por una línea, sin caja. Las cajas blancas
    quedan para lo que se edita (formularios). */
-.panel-list { border-top: 1px solid rgba(10,21,38,.1); }
-.panel-list > * + * { border-top: 1px solid rgba(10,21,38,.08); }
-.panel-empty { border-top: 1px solid rgba(10,21,38,.1); padding-block: 3rem; }
+.panel-list { border-top: 1px solid rgb(var(--bg-rgb) / .1); }
+.panel-list > * + * { border-top: 1px solid rgb(var(--bg-rgb) / .08); }
+.panel-empty { border-top: 1px solid rgb(var(--bg-rgb) / .1); padding-block: 3rem; }
 .panel-list > * { padding-inline: 0; }
 .admin-content :where(h1,h2,h3,p,a,td) { overflow-wrap: anywhere; }
 .admin-shell .card-spring:hover { transform: none; }
