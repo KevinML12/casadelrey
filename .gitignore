@@ -57,6 +57,8 @@ coverage/
 frontend/test-results/
 frontend/playwright-report/
 frontend/blob-report/
+# Playwright corrido desde la raíz deja aquí su última corrida.
+/test-results/
 
 # ── Media y muestras locales (fotos originales sin optimizar) ───────
 # Regla: las fotos crudas NUNCA van al repo. Solo se commitean las

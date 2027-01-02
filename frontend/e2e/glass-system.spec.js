@@ -15,7 +15,7 @@ async function isolate(page) {
 }
 
 for (const width of [390, 1440]) {
-  test(`public pages keep the shared glass system at ${width}px`, async ({ page }) => {
+  test(`public pages keep the shared glass system at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await isolate(page);
     for (const path of ['/', '/about', '/celulas', '/events', '/donate', '/volunteering', '/gallery', '/blog', '/prayer', '/conectate', '/login', '/register']) {
@@ -23,7 +23,8 @@ for (const width of [390, 1440]) {
       await expect(page.locator('h1, h2').first()).toBeVisible();
       await expect(page.getByText('Unexpected Application Error!', { exact: true })).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), path).toBe(false);
-      if (['/', '/about', '/donate'].includes(path)) await page.screenshot({ path: `../docs/release-2026-10-26/${width}-${path.slice(1) || 'home'}.png` });
+      // La captura va a la carpeta de salida de la prueba (ignorada por git), no a docs/.
+      if (['/', '/about', '/donate'].includes(path)) await page.screenshot({ path: testInfo.outputPath(`${width}-${path.slice(1) || 'home'}.png`) });
     }
   });
 }

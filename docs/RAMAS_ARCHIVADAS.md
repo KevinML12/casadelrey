@@ -1,15 +1,16 @@
-# Ramas archivadas — 28 de diciembre de 2026
+# Ramas archivadas
 
-El repositorio quedó con una sola rama de trabajo: `main`. Todo lo que estaba
-repartido en otras ramas ya está dentro de `main`, y esas ramas se borraron de
-GitHub para que no haya dudas sobre dónde vive el código.
+Última revisión: 2 de enero de 2027.
+
+El repositorio tiene una sola rama: `main`. Todo lo que estaba repartido en
+otras ramas ya está dentro de `main`, y esas ramas se borraron de GitHub para
+que no haya dudas sobre dónde vive el código.
 
 ## Qué quedó
 
 | Rama | Para qué |
 |---|---|
 | `main` | El código publicado. Todo trabajo nuevo sale de aquí y vuelve aquí. |
-| `codex/team-transition-2026-11-17` | Archivo. Guarda evidencias viejas de auditorías, capturas, el archivo de diseño `.pen` y las guías de repaso. No tiene código de la app y no se fusiona. |
 
 ## Ramas borradas
 
@@ -32,6 +33,26 @@ por si alguna vez hiciera falta volver a verla.
 | `panel-defectos-cotejo` | `612c9bc53e812b0f8e3e4d5321f0d0f2bc6b85fd` | 2026-12-27 | PR 10, 11 y 12 |
 | `panel-respuestas-al-dia` | `e37cccbb796c991bc3b89c0996e52accc8a2a160` | 2026-12-27 | PR 14 (antes PR 13) |
 | `correos-diseno-sitio` | El commit de fusión del PR 14 | 2026-12-28 | PR 14 |
+| `panel-cuentas-en-serie` | `b3bf4eca6dcb75a66e7707cd11ac831947cc8f14` | 2026-12-30 | PR 15 |
+| `arreglo-e2e-enlaces-correo` | `01dce05d81ca5f507a16c6b83ff6d0ab9d2a95fe` | 2027-01-01 | PR 16 y 17 |
+| `correos-y-panel-identidad` | `799c99b9e23c7541a76111fc1fab1704f4edfaa7` | 2027-01-02 | PR 18 |
+
+## La rama de archivo
+
+`codex/team-transition-2026-11-17` no era código de la app: guardaba evidencias
+viejas de auditorías, capturas, el archivo de diseño `.pen` y las guías de
+repaso. Nunca se fusionó y se borró el 1 de enero de 2027.
+
+- Último commit: `4ddd0b39ad16e4550bd18640cad116c4ba4a52c5` (2026-11-17).
+- GitHub lo conserva en el PR 5, que quedó cerrado sin fusionar.
+- Sus 111 archivos están copiados fuera del repositorio, en la carpeta
+  `casadelrey-archivo-2026-11-17` del equipo del dueño.
+
+Para traerla de vuelta desde el PR 5:
+
+```bash
+git fetch origin pull/5/head:codex/team-transition-2026-11-17
+```
 
 ## Cómo recuperar una rama borrada
 
