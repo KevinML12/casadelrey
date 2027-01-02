@@ -163,3 +163,38 @@ Se midieron las 255 fotos que pintan las 18 páginas públicas con el contenido 
 - **Nombres del panel.** `knownSlots` dice dónde sale cada foto hoy («Foto que abre la página», «Misión y visión, foto grande», «segunda foto (opcional)») en vez de «fondo del encabezado» o «foto extra para el carrusel», y va en el orden del menú del sitio. Las claves no cambian: no hay nada que migrar.
 - **Pruebas.** En `e2e/scene-modules.spec.js` (corre en CI): una foto sale una sola vez por página aunque el panel la tenga en varios espacios, y el marco es ancho para una horizontal y alto para una vertical.
 - **Pendiente conocido.** Cada foto baja a tamaño completo aunque se pinte como miniatura (recorrer el Inicio en teléfono baja unos 5 MB). Falta generar versiones livianas al subir y regenerar las ya subidas.
+
+## Correos y panel con la identidad del sitio — 1 de enero
+
+El sitio público ya tenía su identidad; los correos y el panel seguían con
+el navy y la letra del diseño anterior. Ahora comparten lo mismo.
+
+### Correos (`backend/email/email.templates.go`)
+
+- Página blanca, sin lienzo gris ni ficha con borde: el contenido va directo
+  sobre la página. La foto (`email_fondo`) sigue arriba, limpia, con las
+  cuatro esquinas de 18 px del sitio y solo el nombre encima.
+- DM Sans con pesos 400 y 500, pedida al sitio con `@font-face` (la cargan
+  Apple Mail y los clientes que aceptan letras remotas; el resto usa la del
+  sistema). No hay negrita 700.
+- Colores de `styles/sitio.css`: tinta `#171A22`, texto `#4E535E`, apagado
+  `#666A75`, línea `#ECEDF0`. De noche, los de la versión oscura del sitio.
+- El botón es la cápsula en tinta (`.s-cap`); de noche, clara.
+- El azul `#295F9D` solo es el enlace y el filete a la izquierda de la nota.
+  Nunca rellena un cajón; `TestEveryTemplateSharesTheSiteDesign` lo vigila,
+  junto con que no vuelva el navy, el lienzo gris, Arimo ni la negrita.
+- El texto de cada correo no cambió.
+
+### Panel (`index.css`, `tailwind.config.js`, `layout/PanelShell.jsx`)
+
+El panel conserva su lenguaje (blanco, DM Sans, líneas finas, sin cajas).
+Solo cambia el color:
+
+- La tinta es la del sitio. El color `bg` de Tailwind va por la variable
+  `--bg-rgb`: vale el navy de siempre en todo el proyecto y `23 26 34`
+  dentro de `.admin-shell` (y en `body:has(.admin-shell)`, por las ventanas).
+- El azul del sitio aparece donde allá: el filete de la pestaña abierta, el
+  enlace «Ver sitio» (`.panel-enlace`) y el foco del teclado y de los campos.
+  Los botones siguen en tinta.
+- Al cambiar `tailwind.config.js` hay que reiniciar el servidor de
+  desarrollo: no vuelve a leer la configuración solo.

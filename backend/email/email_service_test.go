@@ -157,9 +157,11 @@ func TestTemplatesEscapeInputAndUseManagedBackground(t *testing.T) {
 	require.NotContains(t, string(data), "__CDR_EMAIL_BG__")
 }
 // Todos los correos salen de la misma escena y de los mismos bloques: la
-// fotografía administrada, un solo titular y una sola acción. Son claros por
-// defecto y llevan la regla que los pasa a oscuro con el dispositivo.
-// Ninguno conserva el azul de las notas ni la ficha que tapaba la foto.
+// fotografía administrada, un solo titular y una sola acción, con la
+// identidad del sitio público: página blanca, DM Sans liviana y un azul que
+// solo es enlace o filete. Son claros por defecto y llevan la regla que los
+// pasa a oscuro con el dispositivo. Nada queda del diseño anterior: ni el
+// navy, ni el lienzo gris con ficha, ni la negrita.
 func TestEveryTemplateSharesTheSiteDesign(t *testing.T) {
 	digest := []struct{ Name, Subject, Message string }{{"Marta", "Salud", "Por mi mamá."}}
 	templates := map[string]string{
@@ -178,22 +180,31 @@ func TestEveryTemplateSharesTheSiteDesign(t *testing.T) {
 	for name, body := range templates {
 		require.Equal(t, 1, strings.Count(body, "<h1"), name)
 		require.Contains(t, body, "url('__CDR_EMAIL_BG__')", name)
-		require.Contains(t, body, `bgcolor="`+mailPanel+`"`, name)
+		require.Contains(t, body, `bgcolor="`+mailPage+`"`, name)
 		require.Contains(t, body, `content="light dark"`, name)
 		require.Contains(t, body, "@media(prefers-color-scheme:dark){", name)
-		require.Contains(t, body, ".m-panel{background:"+darkPanel+"!important", name)
+		require.Contains(t, body, ".m-page{background:"+darkPage+"!important", name)
+		require.Contains(t, body, "font-family:'DM Sans'", name)
+		require.Contains(t, body, "/fonts/DMSans-400.woff2", name)
 		require.LessOrEqual(t, strings.Count(body, `class="mail-action`), 1, name)
-		for _, legacy := range []string{"#3B82F6", "box-shadow", "border-left", "rgba(242,245,250"} {
+		for _, legacy := range []string{"#3B82F6", "box-shadow", "rgba(242,245,250", "#0A1526", "#F2F5FA", "Arimo", "font-weight:700", "font-weight:bold"} {
 			require.NotContains(t, body, legacy, name)
 		}
+		// El azul nunca rellena un cajón: es color de texto o el filete.
+		for _, fill := range []string{"background:" + mailBlue, "background-color:" + mailBlue, `bgcolor="` + mailBlue} {
+			require.NotContains(t, body, fill, name)
+		}
 		// Ningún color de texto queda sin su clase de modo oscuro: un color en
-		// línea sin clase se quedaría navy sobre el panel oscuro.
+		// línea sin clase se quedaría en tinta sobre la página oscura.
 		for _, tag := range strings.Split(body, "<")[1:] {
 			if strings.HasPrefix(tag, "style>") {
 				continue
 			}
 			if strings.Contains(tag, "color:"+mailInk) || strings.Contains(tag, "color:"+mailBody) || strings.Contains(tag, "color:"+mailQuiet) {
 				require.Regexp(t, `class="[^"]*m-(ink|body|quiet|code|btn)`, tag, name)
+			}
+			if strings.Contains(tag, "color:"+mailBlue) {
+				require.Regexp(t, `class="[^"]*m-link`, tag, name)
 			}
 		}
 	}

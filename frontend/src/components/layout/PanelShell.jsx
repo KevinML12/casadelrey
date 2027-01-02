@@ -39,7 +39,7 @@ function PanelMenu({ nav, counts, label, pathname, onClose, onLogout }) {
         ))}
       </nav>
       <div className="mt-6 flex gap-6 border-t border-bg/10 pt-3">
-        <Link to="/" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center rounded-lg text-14 font-medium text-bg/70 hover:text-bg">Ver sitio</Link>
+        <Link to="/" target="_blank" rel="noopener noreferrer" className="focus-ring panel-enlace inline-flex min-h-11 items-center rounded-lg text-14 font-medium">Ver sitio</Link>
         <button type="button" onClick={onLogout} className="focus-ring min-h-11 rounded-lg text-14 font-medium text-bg/70 hover:text-bg">Cerrar sesión</button>
       </div>
     </ModalWrapper>
@@ -83,7 +83,7 @@ export default function PanelShell({ nav, home, title, menuLabel }) {
           </nav>
 
           <div className="ml-auto hidden shrink-0 items-center gap-5 min-[1100px]:flex">
-            <Link to="/" target="_blank" rel="noopener noreferrer" className="focus-ring inline-flex min-h-11 items-center rounded-lg text-14 text-bg/65 hover:text-bg">Ver sitio</Link>
+            <Link to="/" target="_blank" rel="noopener noreferrer" className="focus-ring panel-enlace inline-flex min-h-11 items-center rounded-lg text-14">Ver sitio</Link>
             <button type="button" onClick={leave} title={user?.name || user?.email || undefined} className="focus-ring min-h-11 rounded-lg text-14 text-bg/65 hover:text-bg">Cerrar sesión</button>
           </div>
         </div>
@@ -91,7 +91,7 @@ export default function PanelShell({ nav, home, title, menuLabel }) {
         {group && group.items.length > 1 && (
           <nav aria-label={`Apartados de ${group.section}`} className="panel-column hidden flex-wrap gap-x-7 sm:flex">
             {group.items.map((entry) => (
-              <NavLink key={entry.to} to={entry.to} end={entry.exact} className={({ isActive: on }) => `focus-ring -mb-px inline-flex min-h-11 items-center border-b-2 text-14 transition-colors duration-150 ${on ? 'border-bg font-medium text-bg' : 'border-transparent text-bg/65 hover:text-bg'}`}>
+              <NavLink key={entry.to} to={entry.to} end={entry.exact} className={({ isActive: on }) => `focus-ring -mb-px inline-flex min-h-11 items-center border-b-2 text-14 transition-colors duration-150 ${on ? 'border-[color:var(--azul-panel)] font-medium text-bg' : 'border-transparent text-bg/65 hover:text-bg'}`}>
                 {entry.label}<Pending count={counts[entry.badge]} />
               </NavLink>
             ))}

@@ -10,39 +10,47 @@ import (
 	"casadelrey/backend/config"
 )
 
-// Los correos comparten una sola escena: la fotografía a color arriba, sin
-// nada encima de las caras, y debajo el contenido con un titular, el texto y
-// una sola acción.
+// Los correos llevan la identidad del sitio público (frontend/src/styles/
+// sitio.css): DM Sans liviana, página blanca con tinta y un solo azul, que
+// vive en el enlace y en el filete de la nota. Nunca en un cajón relleno.
 //
-// Son claros por defecto, como el panel de administración (lienzo bg-paper,
-// ficha blanca, tinta navy, botón navy), y pasan a la versión oscura del
-// sitio cuando el dispositivo está en modo oscuro: lienzo navy, el ahumado
-// del cristal sin desenfoque (--glass-dark-flat en index.css), texto blanco
-// y botón blanco. Los colores claros van en línea, porque así los lee
-// cualquier cliente; los oscuros viven en una sola regla
+// La escena es la misma de siempre: la fotografía que administra el equipo
+// (email_fondo) arriba, sin nada encima de las caras, y debajo el titular,
+// el texto y una sola acción. El contenido va directo sobre la página: no
+// hay lienzo gris ni ficha con borde.
+//
+// Son claros por defecto y pasan a la versión de noche del sitio cuando el
+// dispositivo está en modo oscuro. Los colores claros van en línea, porque
+// así los lee cualquier cliente; los oscuros viven en una sola regla
 // prefers-color-scheme, que aplican Apple Mail y los clientes que la
-// respetan. Gmail no la respeta y muestra la versión clara.
+// respetan. Gmail no la respeta: muestra la versión clara o la invierte él.
+//
+// DM Sans se pide al sitio con @font-face. La cargan Apple Mail y los
+// clientes que aceptan letras remotas; el resto cae en la letra del sistema
+// con los mismos pesos (400 y 500). No hay negrita 700 en ningún bloque.
 //
 // Todas las plantillas se arman con los mismos bloques (mailLead, mailText,
 // mailDetails, mailButton, mailLink, mailNote, mailCode). Un correo nuevo
 // los reutiliza; no escribe estilos propios.
 const (
-	mailCanvas = "#F2F5FA" // bg-paper: el lienzo del panel
-	mailPanel  = "#FFFFFF" // la ficha
-	mailLine   = "#DFE5EE" // filo fino entre bloques
-	mailInk    = "#0A1526" // --bg: titulares, datos y el botón
-	mailBody   = "#27344A" // texto de lectura
-	mailQuiet  = "#5A667B" // texto secundario: 5.9:1 sobre blanco
-	mailOnInk  = "#FFFFFF" // texto del botón
+	mailPage  = "#FFFFFF" // --pagina
+	mailInk   = "#171A22" // --tinta: titulares, datos y el botón
+	mailBody  = "#4E535E" // --callada: texto de lectura
+	mailQuiet = "#666A75" // --apagada: texto secundario, 5.4:1 sobre blanco
+	mailLine  = "#ECEDF0" // --linea: filo fino entre bloques
+	mailSoft  = "#F6F7F9" // --suave: fondo del código
+	mailBlue  = "#295F9D" // --azul: enlaces y el filete de la nota
+	mailOnInk = "#FFFFFF" // texto del botón
 
-	darkCanvas = "#0A1526" // --bg: el lienzo del sitio
-	darkPanel  = "#0F192B" // --glass-dark-flat: cristal ahumado sin desenfoque
-	darkLine   = "#27334A"
-	darkInk    = "#FFFFFF"
-	darkBody   = "#DDE2EA"
-	darkQuiet  = "#A9B1C0" // 8:1 sobre el panel oscuro
+	darkPage  = "#0D0F14"
+	darkInk   = "#ECEEF2"
+	darkBody  = "#B4B8C2"
+	darkQuiet = "#9FA4AF"
+	darkLine  = "#23262E"
+	darkSoft  = "#14171D"
+	darkLink  = "#8DBDEB" // --enlace de noche
 
-	mailFont = "Arimo,Arial,Helvetica,sans-serif"
+	mailFont = "'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 )
 
 func baseURL() string {
@@ -53,19 +61,25 @@ func baseURL() string {
 }
 
 // Cada clase m-* marca un color que cambia en modo oscuro. El bloque lleva
-// su color claro en línea y la clase; la regla de abajo lo sustituye.
-const darkRules = `.m-canvas{background:` + darkCanvas + `!important}.m-panel{background:` + darkPanel + `!important;border-color:` + darkLine + `!important}.m-line{border-color:` + darkLine + `!important}.m-ink{color:` + darkInk + `!important}.m-body{color:` + darkBody + `!important}.m-quiet{color:` + darkQuiet + `!important}.m-btn{background:` + darkInk + `!important}.m-btn-text{color:` + darkCanvas + `!important}.m-code{background:` + darkCanvas + `!important;border-color:` + darkLine + `!important;color:` + darkInk + `!important}`
+// su color claro en línea y la clase; la regla de abajo lo sustituye. El
+// filete azul de la nota no lleva clase: es el mismo de día y de noche.
+const darkRules = `.m-page{background:` + darkPage + `!important}.m-line{border-color:` + darkLine + `!important}.m-ink{color:` + darkInk + `!important}.m-body{color:` + darkBody + `!important}.m-quiet{color:` + darkQuiet + `!important}.m-link{color:` + darkLink + `!important}.m-btn{background:` + darkInk + `!important}.m-btn-text{color:` + darkPage + `!important}.m-code{background:` + darkSoft + `!important;color:` + darkInk + `!important}`
+
+// La letra va dentro de @media screen: el Outlook de escritorio no la
+// entiende y, sin ese cerco, cambia todo el correo a Times New Roman.
+const fontRules = `@media screen{@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;src:url('{{SITE}}/fonts/DMSans-400.woff2') format('woff2')}@font-face{font-family:'DM Sans';font-style:normal;font-weight:500;src:url('{{SITE}}/fonts/DMSans-500.woff2') format('woff2')}}`
 
 const shellMarkup = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>{{TITLE}} — Casa del Rey</title>
-<style>:root{color-scheme:light dark;supported-color-schemes:light dark}@media(max-width:600px){.mail-outside{padding:14px 10px!important}.mail-scene{height:188px!important;padding:16px 18px!important}.mail-title{font-size:24px!important}.mail-body{padding:22px 20px 26px!important}.mail-foot{padding:18px 20px 4px!important}.mail-action{display:block!important;text-align:center!important}}@media(prefers-color-scheme:dark){` + darkRules + `}</style></head>
-<body class="m-canvas m-body" style="margin:0;padding:0;background:{{CANVAS}};font-family:{{FONT}};color:{{BODY}}">
+<style>:root{color-scheme:light dark;supported-color-schemes:light dark}` + fontRules + `@media(max-width:600px){.mail-outside{padding:12px 14px 22px!important}.mail-scene{height:196px!important;padding:16px 16px!important}.mail-title{font-size:25px!important}.mail-body{padding:24px 4px 28px!important}.mail-foot{padding:18px 4px 4px!important}.mail-action{display:block!important;text-align:center!important}}@media(prefers-color-scheme:dark){` + darkRules + `}</style>
+<!--[if mso]><style>body,table,td,p,a,h1,span,strong{font-family:Arial,Helvetica,sans-serif!important}</style><![endif]--></head>
+<body class="m-page m-body" style="margin:0;padding:0;background:{{PAGE}};font-family:{{FONT}};color:{{BODY}}">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">{{PREHEADER}}</div>
-<table role="presentation" class="m-canvas" width="100%" cellpadding="0" cellspacing="0" bgcolor="{{CANVAS}}" style="background:{{CANVAS}}"><tr><td class="mail-outside" align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
-<tr><td class="mail-scene m-line" height="240" valign="top" background="__CDR_EMAIL_BG__" bgcolor="#17243A" style="height:240px;padding:20px 26px;background-color:#17243A;background-image:linear-gradient(to bottom,rgba(10,21,38,.42) 0%,rgba(10,21,38,0) 44%),url('__CDR_EMAIL_BG__');background-position:center 40%;background-size:cover;background-repeat:no-repeat;border:1px solid {{LINE}};border-bottom:0;border-radius:20px 20px 0 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#0A1526;border-radius:12px;padding:7px"><img src="{{SITE}}/logo.png" width="32" height="32" alt="" style="display:block"></td><td style="padding-left:11px;font-family:{{FONT}};font-size:15px;font-weight:700;color:#FFFFFF;text-shadow:0 1px 3px rgba(10,21,38,.7)">Casa del Rey</td></tr></table></td></tr>
-<tr><td class="mail-body m-panel m-body" bgcolor="{{PANEL}}" style="background-color:{{PANEL}};border:1px solid {{LINE}};border-top:0;border-radius:0 0 20px 20px;padding:26px 28px 30px;font-family:{{FONT}};font-size:16px;line-height:1.6;color:{{BODY}};overflow-wrap:anywhere;word-break:break-word"><h1 class="mail-title m-ink" style="margin:0 0 16px;font-family:{{FONT}};font-size:27px;line-height:1.18;font-weight:700;letter-spacing:-0.01em;color:{{INK}}">{{TITLE}}</h1>{{CONTENT}}</td></tr>
-<tr><td class="mail-foot m-quiet" style="padding:20px 28px 4px;font-family:{{FONT}};font-size:12px;line-height:1.7;color:{{QUIET}}">Casa del Rey · Huehuetenango<br>Recibes este mensaje por una solicitud o por tu cuenta en el sitio.<br><a class="m-ink" href="{{SITE}}" style="color:{{INK}};text-decoration:underline">Visitar Casa del Rey</a></td></tr>
+<table role="presentation" class="m-page" width="100%" cellpadding="0" cellspacing="0" bgcolor="{{PAGE}}" style="background:{{PAGE}}"><tr><td class="mail-outside" align="center" style="padding:28px 20px 34px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td class="mail-scene" height="232" valign="top" background="__CDR_EMAIL_BG__" bgcolor="#1B1E26" style="height:232px;padding:18px 20px;background-color:#1B1E26;background-image:linear-gradient(to bottom,rgba(6,8,14,.5) 0%,rgba(6,8,14,0) 46%),url('__CDR_EMAIL_BG__');background-position:center 40%;background-size:cover;background-repeat:no-repeat;border-radius:18px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td><img src="{{SITE}}/logo.png" width="30" height="30" alt="" style="display:block"></td><td style="padding-left:10px;font-family:{{FONT}};font-size:15px;font-weight:500;letter-spacing:-.1px;color:#FFFFFF;text-shadow:0 1px 3px rgba(6,8,14,.6)">Casa del Rey</td></tr></table></td></tr>
+<tr><td class="mail-body m-body" style="padding:30px 6px 32px;font-family:{{FONT}};font-size:16px;line-height:1.65;color:{{BODY}};overflow-wrap:anywhere;word-break:break-word"><h1 class="mail-title m-ink" style="margin:0 0 16px;font-family:{{FONT}};font-size:28px;line-height:1.15;font-weight:500;letter-spacing:-.6px;color:{{INK}}">{{TITLE}}</h1>{{CONTENT}}</td></tr>
+<tr><td class="mail-foot m-quiet m-line" style="padding:20px 6px 4px;border-top:1px solid {{LINE}};font-family:{{FONT}};font-size:13px;line-height:1.7;color:{{QUIET}}">Casa del Rey · Huehuetenango<br>Recibes este mensaje por una solicitud o por tu cuenta en el sitio.<br><a class="m-link" href="{{SITE}}" style="color:{{BLUE}};text-decoration:underline">Visitar Casa del Rey</a></td></tr>
 </table></td></tr></table></body></html>`
 
 // emailShell arma el correo completo: la escena con la fotografía que
@@ -78,29 +92,30 @@ func emailShell(title, preheader, content string) string {
 		"{{PREHEADER}}", html.EscapeString(preheader),
 		"{{CONTENT}}", content,
 		"{{SITE}}", html.EscapeString(baseURL()),
-		"{{CANVAS}}", mailCanvas, "{{PANEL}}", mailPanel, "{{LINE}}", mailLine,
+		"{{PAGE}}", mailPage, "{{LINE}}", mailLine, "{{BLUE}}", mailBlue,
 		"{{INK}}", mailInk, "{{BODY}}", mailBody, "{{QUIET}}", mailQuiet, "{{FONT}}", mailFont,
 	).Replace(shellMarkup)
 }
 
 // ── Bloques ──────────────────────────────────────────────────────────────
 // Reciben texto y lo escapan, salvo mailText, que recibe HTML para poder
-// llevar un dato en negrita: quien lo llama escapa lo que venga de fuera.
+// resaltar un dato: quien lo llama escapa lo que venga de fuera.
 
 // mailLead es el saludo. Sin nombre no se escribe.
 func mailLead(name string) string {
 	if strings.TrimSpace(name) == "" {
 		return ""
 	}
-	return fmt.Sprintf(`<p class="m-ink" style="margin:0 0 12px;font-size:16px;font-weight:700;color:%s">Hola, %s</p>`, mailInk, html.EscapeString(strings.TrimSpace(name)))
+	return fmt.Sprintf(`<p class="m-ink" style="margin:0 0 10px;font-size:16px;font-weight:500;color:%s">Hola, %s</p>`, mailInk, html.EscapeString(strings.TrimSpace(name)))
 }
 
 func mailText(markup string) string {
 	return fmt.Sprintf(`<p class="m-body" style="margin:0 0 14px;color:%s">%s</p>`, mailBody, markup)
 }
 
+// mailStrong resalta un dato con la tinta y el peso 500, no con negrita.
 func mailStrong(text string) string {
-	return fmt.Sprintf(`<strong class="m-ink" style="color:%s">%s</strong>`, mailInk, html.EscapeString(text))
+	return fmt.Sprintf(`<strong class="m-ink" style="font-weight:500;color:%s">%s</strong>`, mailInk, html.EscapeString(text))
 }
 
 func mailQuietText(text string) string {
@@ -115,35 +130,37 @@ func mailDetails(rows ...[2]string) string {
 		if strings.TrimSpace(row[1]) == "" {
 			continue
 		}
-		fmt.Fprintf(&out, `<tr><td class="m-quiet m-line" width="34%%" valign="top" style="padding:11px 12px 11px 0;border-top:1px solid %s;font-size:13px;line-height:1.5;color:%s">%s</td><td class="m-ink m-line" valign="top" style="padding:11px 0;border-top:1px solid %s;font-size:15px;line-height:1.5;font-weight:700;color:%s">%s</td></tr>`,
+		fmt.Fprintf(&out, `<tr><td class="m-quiet m-line" width="34%%" valign="top" style="padding:12px 12px 12px 0;border-top:1px solid %s;font-size:13px;line-height:1.5;color:%s">%s</td><td class="m-ink m-line" valign="top" style="padding:12px 0;border-top:1px solid %s;font-size:15px;line-height:1.5;font-weight:500;color:%s">%s</td></tr>`,
 			mailLine, mailQuiet, html.EscapeString(row[0]), mailLine, mailInk, html.EscapeString(row[1]))
 	}
 	if out.Len() == 0 {
 		return ""
 	}
-	return fmt.Sprintf(`<table role="presentation" class="m-line" width="100%%" cellpadding="0" cellspacing="0" style="margin:18px 0;border-bottom:1px solid %s;font-family:%s">%s</table>`, mailLine, mailFont, out.String())
+	return fmt.Sprintf(`<table role="presentation" class="m-line" width="100%%" cellpadding="0" cellspacing="0" style="margin:20px 0;border-bottom:1px solid %s;font-family:%s">%s</table>`, mailLine, mailFont, out.String())
 }
 
-// mailButton es la única acción del correo: navy sobre la ficha clara,
-// como el botón principal del panel; blanca en modo oscuro, como en el sitio.
+// mailButton es la única acción del correo: la cápsula en tinta del sitio,
+// que de noche se vuelve clara. El azul no rellena botones.
 func mailButton(label, link string) string {
-	return fmt.Sprintf(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 6px"><tr><td class="m-btn" align="center" bgcolor="%s" style="background-color:%s;border-radius:999px"><a class="mail-action m-btn-text" href="%s" style="display:inline-block;padding:14px 30px;font-family:%s;font-size:15px;font-weight:700;color:%s;text-decoration:none">%s</a></td></tr></table>`,
+	return fmt.Sprintf(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 6px"><tr><td class="m-btn" align="center" bgcolor="%s" style="background-color:%s;border-radius:999px"><a class="mail-action m-btn-text" href="%s" style="display:inline-block;padding:13px 26px;font-family:%s;font-size:15px;font-weight:500;color:%s;text-decoration:none">%s</a></td></tr></table>`,
 		mailInk, mailInk, html.EscapeString(link), mailFont, mailOnInk, html.EscapeString(label))
 }
 
-// mailLink repite el enlace del botón como texto, para copiarlo.
+// mailLink repite el enlace del botón como texto, para copiarlo. Va en el
+// azul de los enlaces.
 func mailLink(link string) string {
-	return fmt.Sprintf(`<p class="m-quiet" style="margin:14px 0 0;font-size:13px;line-height:1.55;color:%s">Si el botón no abre, copia este enlace:<br><span class="m-ink" style="color:%s;word-break:break-all">%s</span></p>`, mailQuiet, mailInk, html.EscapeString(link))
+	return fmt.Sprintf(`<p class="m-quiet" style="margin:14px 0 0;font-size:13px;line-height:1.55;color:%s">Si el botón no abre, copia este enlace:<br><span class="m-link" style="color:%s;word-break:break-all">%s</span></p>`, mailQuiet, mailBlue, html.EscapeString(link))
 }
 
 // mailNote es el aviso secundario (vencimiento, qué hacer si no fuiste tú).
+// Lleva el filete azul del sitio a la izquierda, como sus citas.
 func mailNote(text string) string {
-	return fmt.Sprintf(`<p class="m-quiet m-line" style="margin:20px 0 0;padding-top:16px;border-top:1px solid %s;font-size:14px;line-height:1.55;color:%s">%s</p>`, mailLine, mailQuiet, html.EscapeString(text))
+	return fmt.Sprintf(`<p class="m-quiet" style="margin:24px 0 0;padding:1px 0 1px 14px;border-left:2px solid %s;font-size:14px;line-height:1.55;color:%s">%s</p>`, mailBlue, mailQuiet, html.EscapeString(text))
 }
 
 // mailCode muestra un código para copiar a mano.
 func mailCode(code string) string {
-	return fmt.Sprintf(`<p class="m-code" style="margin:18px 0;padding:15px 18px;background-color:%s;border:1px solid %s;border-radius:12px;font-family:Menlo,Consolas,monospace;font-size:16px;line-height:1.5;color:%s;word-break:break-all">%s</p>`, mailCanvas, mailLine, mailInk, html.EscapeString(code))
+	return fmt.Sprintf(`<p class="m-code" style="margin:18px 0;padding:15px 18px;background-color:%s;border-radius:12px;font-family:Menlo,Consolas,monospace;font-size:16px;line-height:1.5;color:%s;word-break:break-all">%s</p>`, mailSoft, mailInk, html.EscapeString(code))
 }
 
 // ── Cuenta ───────────────────────────────────────────────────────────────
@@ -283,13 +300,13 @@ func GetWeeklyPetitionsDigestTemplate(weekStart, weekEnd string, petitions []str
 	}
 	var rows strings.Builder
 	for _, p := range petitions {
-		fmt.Fprintf(&rows, `<tr><td class="m-line" style="padding:14px 0;border-top:1px solid %s"><p class="m-ink" style="margin:0 0 4px;font-size:15px;font-weight:700;color:%s">%s <span class="m-quiet" style="font-weight:400;color:%s">· %s</span></p><p class="m-body" style="margin:0;color:%s">%s</p></td></tr>`,
+		fmt.Fprintf(&rows, `<tr><td class="m-line" style="padding:14px 0;border-top:1px solid %s"><p class="m-ink" style="margin:0 0 4px;font-size:15px;font-weight:500;color:%s">%s <span class="m-quiet" style="font-weight:400;color:%s">· %s</span></p><p class="m-body" style="margin:0;color:%s">%s</p></td></tr>`,
 			mailLine, mailInk, html.EscapeString(p.Name), mailQuiet, html.EscapeString(p.Subject), mailBody, html.EscapeString(p.Message))
 	}
 	return emailShell("Peticiones de la semana", "Para orar e interceder esta semana.",
 		period+
 			mailText("Para orar e interceder esta semana:")+
-			fmt.Sprintf(`<table role="presentation" class="m-line" width="100%%" cellpadding="0" cellspacing="0" style="margin:4px 0 0;border-bottom:1px solid %s;font-family:%s">%s</table>`, mailLine, mailFont, rows.String()))
+			fmt.Sprintf(`<table role="presentation" width="100%%" cellpadding="0" cellspacing="0" style="margin:4px 0 0;font-family:%s">%s</table>`, mailFont, rows.String()))
 }
 
 // ── Servicio ─────────────────────────────────────────────────────────────
